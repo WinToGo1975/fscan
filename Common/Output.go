@@ -1,50 +1,59 @@
 package Common
 
 import (
-	"encoding/csv"
-	"encoding/json"
 	"fmt"
-	"os"
-	"path/filepath"
-	"strings"
-	"sync"
 	"time"
+
+	"github.com/shadow1ng/fscan/Common/output"
 )
 
-// 全局输出管理器
+// 全局输出管理器（保持向后兼容）
 var ResultOutput *OutputManager
 
-// OutputManager 输出管理器结构体
+// OutputManager 输出管理器结构体（向后兼容）
 type OutputManager struct {
-	mu            sync.Mutex
-	outputPath    string
-	outputFormat  string
-	file          *os.File
-	csvWriter     *csv.Writer
-	jsonEncoder   *json.Encoder
-	isInitialized bool
+	manager *output.Manager
 }
 
-// ResultType 定义结果类型
-type ResultType string
+// ResultType 定义结果类型（向后兼容）
+type ResultType = output.ResultType
 
 const (
-	HOST    ResultType = "HOST"    // 主机存活
-	PORT    ResultType = "PORT"    // 端口开放
-	SERVICE ResultType = "SERVICE" // 服务识别
-	VULN    ResultType = "VULN"    // 漏洞发现
+	HOST    ResultType = output.TypeHost    // 主机存活
+	PORT    ResultType = output.TypePort    // 端口开放
+	SERVICE ResultType = output.TypeService // 服务识别
+	VULN    ResultType = output.TypeVuln    // 漏洞发现
 )
 
-// ScanResult 扫描结果结构
-type ScanResult struct {
-	Time    time.Time              `json:"time"`    // 发现时间
-	Type    ResultType             `json:"type"`    // 结果类型
-	Target  string                 `json:"target"`  // 目标(IP/域名/URL)
-	Status  string                 `json:"status"`  // 状态描述
-	Details map[string]interface{} `json:"details"` // 详细信息
+// ScanResult 扫描结果结构（向后兼容）
+type ScanResult = output.ScanResult
+
+// createOutputManager 创建输出管理器的内部包装
+func createOutputManager(outputPath, outputFormat string) (*OutputManager, error) {
+	var format output.OutputFormat
+	switch outputFormat {
+	case "txt":
+		format = output.FormatTXT
+	case "json":
+		format = output.FormatJSON
+	case "csv":
+		format = output.FormatCSV
+	default:
+		return nil, fmt.Errorf(GetText("output_format_invalid"), outputFormat)
+	}
+
+	config := output.DefaultManagerConfig(outputPath, format)
+	manager, err := output.NewManager(config)
+	if err != nil {
+		return nil, err
+	}
+
+	return &OutputManager{
+		manager: manager,
+	}, nil
 }
 
-// InitOutput 初始化输出系统
+// InitOutput 初始化输出系统（保持原接口）
 func InitOutput() error {
 	LogDebug(GetText("output_init_start"))
 
@@ -61,71 +70,41 @@ func InitOutput() error {
 		return fmt.Errorf(GetText("output_path_empty"))
 	}
 
-	dir := filepath.Dir(Outputfile)
-	if err := os.MkdirAll(dir, 0755); err != nil {
-		LogDebug(GetText("output_create_dir_failed", err))
-		return fmt.Errorf(GetText("output_create_dir_failed", err))
-	}
-
-	manager := &OutputManager{
-		outputPath:   Outputfile,
-		outputFormat: OutputFormat,
-	}
-
-	if err := manager.initialize(); err != nil {
+	manager, err := createOutputManager(Outputfile, OutputFormat)
+	if err != nil {
 		LogDebug(GetText("output_init_failed", err))
 		return fmt.Errorf(GetText("output_init_failed", err))
 	}
 
 	ResultOutput = manager
+	
+	// 设置全局输出管理器
+	output.SetGlobalManager(manager.manager)
+	
 	LogDebug(GetText("output_init_success"))
 	return nil
 }
 
-func (om *OutputManager) initialize() error {
-	om.mu.Lock()
-	defer om.mu.Unlock()
-
-	if om.isInitialized {
-		LogDebug(GetText("output_already_init"))
-		return nil
+// saveResult 内部方法，使用新的输出管理器保存结果
+func (om *OutputManager) saveResult(result *ScanResult) error {
+	if om.manager == nil {
+		return fmt.Errorf(GetText("output_not_init"))
 	}
 
-	LogDebug(GetText("output_opening_file", om.outputPath))
-	file, err := os.OpenFile(om.outputPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0644)
-	if err != nil {
-		LogDebug(GetText("output_open_file_failed", err))
-		return fmt.Errorf(GetText("output_open_file_failed", err))
-	}
-	om.file = file
-
-	switch om.outputFormat {
-	case "csv":
-		LogDebug(GetText("output_init_csv"))
-		om.csvWriter = csv.NewWriter(file)
-		headers := []string{"Time", "Type", "Target", "Status", "Details"}
-		if err := om.csvWriter.Write(headers); err != nil {
-			LogDebug(GetText("output_write_csv_header_failed", err))
-			file.Close()
-			return fmt.Errorf(GetText("output_write_csv_header_failed", err))
-		}
-		om.csvWriter.Flush()
-	case "json":
-		LogDebug(GetText("output_init_json"))
-		om.jsonEncoder = json.NewEncoder(file)
-		om.jsonEncoder.SetIndent("", "  ")
-	case "txt":
-		LogDebug(GetText("output_init_txt"))
-	default:
-		LogDebug(GetText("output_format_invalid", om.outputFormat))
-	}
-
-	om.isInitialized = true
-	LogDebug(GetText("output_init_complete"))
-	return nil
+	LogDebug(GetText("output_saving_result", result.Type, result.Target))
+	return om.manager.SaveResult(result)
 }
 
-// SaveResult 保存扫描结果
+// getResult 内部方法，获取结果
+func (om *OutputManager) getResult() ([]*ScanResult, error) {
+	if om.manager == nil {
+		return nil, fmt.Errorf(GetText("output_not_init"))
+	}
+
+	return om.manager.GetResults()
+}
+
+// SaveResult 保存扫描结果（保持原接口）
 func SaveResult(result *ScanResult) error {
 	if ResultOutput == nil {
 		LogDebug(GetText("output_not_init"))
@@ -135,152 +114,17 @@ func SaveResult(result *ScanResult) error {
 	LogDebug(GetText("output_saving_result", result.Type, result.Target))
 	return ResultOutput.saveResult(result)
 }
+
+// GetResults 获取扫描结果（保持原接口）
 func GetResults() ([]*ScanResult, error) {
 	if ResultOutput == nil {
 		return nil, fmt.Errorf(GetText("output_not_init"))
 	}
 
-	if ResultOutput.outputFormat == "csv" {
-		return ResultOutput.getResult()
-	}
-	// 其他格式尚未实现读取支持
-	return nil, fmt.Errorf(GetText("output_format_read_not_supported"))
+	return ResultOutput.getResult()
 }
 
-func (om *OutputManager) saveResult(result *ScanResult) error {
-	om.mu.Lock()
-	defer om.mu.Unlock()
-
-	if !om.isInitialized {
-		LogDebug(GetText("output_not_init"))
-		return fmt.Errorf(GetText("output_not_init"))
-	}
-
-	var err error
-	switch om.outputFormat {
-	case "txt":
-		err = om.writeTxt(result)
-	case "json":
-		err = om.writeJson(result)
-	case "csv":
-		err = om.writeCsv(result)
-	default:
-		LogDebug(GetText("output_format_invalid", om.outputFormat))
-		return fmt.Errorf(GetText("output_format_invalid", om.outputFormat))
-	}
-
-	if err != nil {
-		LogDebug(GetText("output_save_failed", err))
-	} else {
-		LogDebug(GetText("output_save_success", result.Type, result.Target))
-	}
-	return err
-}
-func (om *OutputManager) getResult() ([]*ScanResult, error) {
-	om.mu.Lock()
-	defer om.mu.Unlock()
-
-	if !om.isInitialized {
-		LogDebug(GetText("output_not_init"))
-		return nil, fmt.Errorf(GetText("output_not_init"))
-	}
-
-	file, err := os.Open(om.outputPath)
-	if err != nil {
-		LogDebug(GetText("output_open_file_failed", err))
-		return nil, err
-	}
-	defer file.Close()
-
-	reader := csv.NewReader(file)
-	records, err := reader.ReadAll()
-	if err != nil {
-		LogDebug(GetText("output_read_csv_failed", err))
-		return nil, err
-	}
-
-	var results []*ScanResult
-	for i, row := range records {
-		// 跳过 CSV 头部
-		if i == 0 {
-			continue
-		}
-		if len(row) < 5 {
-			continue // 数据不完整
-		}
-
-		t, err := time.Parse("2006-01-02 15:04:05", row[0])
-		if err != nil {
-			continue
-		}
-
-		var details map[string]interface{}
-		if err := json.Unmarshal([]byte(row[4]), &details); err != nil {
-			details = make(map[string]interface{})
-		}
-
-		result := &ScanResult{
-			Time:    t,
-			Type:    ResultType(row[1]),
-			Target:  row[2],
-			Status:  row[3],
-			Details: details,
-		}
-		results = append(results, result)
-	}
-
-	LogDebug(GetText("output_read_csv_success", len(results)))
-	return results, nil
-}
-
-func (om *OutputManager) writeTxt(result *ScanResult) error {
-	// 格式化 Details 为键值对字符串
-	var details string
-	if len(result.Details) > 0 {
-		pairs := make([]string, 0, len(result.Details))
-		for k, v := range result.Details {
-			pairs = append(pairs, fmt.Sprintf("%s=%v", k, v))
-		}
-		details = strings.Join(pairs, ", ")
-	}
-
-	txt := GetText("output_txt_format",
-		result.Time.Format("2006-01-02 15:04:05"),
-		result.Type,
-		result.Target,
-		result.Status,
-		details,
-	) + "\n"
-	_, err := om.file.WriteString(txt)
-	return err
-}
-
-func (om *OutputManager) writeJson(result *ScanResult) error {
-	return om.jsonEncoder.Encode(result)
-}
-
-func (om *OutputManager) writeCsv(result *ScanResult) error {
-	details, err := json.Marshal(result.Details)
-	if err != nil {
-		details = []byte("{}")
-	}
-
-	record := []string{
-		result.Time.Format("2006-01-02 15:04:05"),
-		string(result.Type),
-		result.Target,
-		result.Status,
-		string(details),
-	}
-
-	if err := om.csvWriter.Write(record); err != nil {
-		return err
-	}
-	om.csvWriter.Flush()
-	return om.csvWriter.Error()
-}
-
-// CloseOutput 关闭输出系统
+// CloseOutput 关闭输出系统（保持原接口）
 func CloseOutput() error {
 	if ResultOutput == nil {
 		LogDebug(GetText("output_no_need_close"))
@@ -288,25 +132,158 @@ func CloseOutput() error {
 	}
 
 	LogDebug(GetText("output_closing"))
-	ResultOutput.mu.Lock()
-	defer ResultOutput.mu.Unlock()
-
-	if !ResultOutput.isInitialized {
-		LogDebug(GetText("output_no_need_close"))
-		return nil
-	}
-
-	if ResultOutput.csvWriter != nil {
-		LogDebug(GetText("output_flush_csv"))
-		ResultOutput.csvWriter.Flush()
-	}
-
-	if err := ResultOutput.file.Close(); err != nil {
+	
+	err := ResultOutput.manager.Close()
+	if err != nil {
 		LogDebug(GetText("output_close_failed", err))
 		return fmt.Errorf(GetText("output_close_failed", err))
 	}
 
-	ResultOutput.isInitialized = false
 	LogDebug(GetText("output_closed"))
 	return nil
+}
+
+// 新增功能接口
+
+// SaveResultWithDetails 保存带详细信息的扫描结果
+func SaveResultWithDetails(resultType ResultType, target, status string, details map[string]interface{}) error {
+	result := &ScanResult{
+		Time:    time.Now(),
+		Type:    resultType,
+		Target:  target,
+		Status:  status,
+		Details: details,
+	}
+	return SaveResult(result)
+}
+
+// GetResultsWithFilter 获取过滤后的扫描结果
+func GetResultsWithFilter(filter *output.ResultFilter) ([]*ScanResult, error) {
+	if ResultOutput == nil {
+		return nil, fmt.Errorf(GetText("output_not_init"))
+	}
+
+	return ResultOutput.manager.GetResultsWithFilter(filter)
+}
+
+// GetOutputStatistics 获取输出统计信息
+func GetOutputStatistics() *output.Statistics {
+	if ResultOutput == nil {
+		return nil
+	}
+
+	return ResultOutput.manager.GetStatistics()
+}
+
+// FlushOutput 刷新输出缓冲区
+func FlushOutput() error {
+	if ResultOutput == nil {
+		return nil
+	}
+
+	return ResultOutput.manager.Flush()
+}
+
+// UpdateOutputConfig 更新输出配置
+func UpdateOutputConfig(updates map[string]interface{}) error {
+	if ResultOutput == nil {
+		return fmt.Errorf(GetText("output_not_init"))
+	}
+
+	return ResultOutput.manager.UpdateConfig(updates)
+}
+
+// 便利函数用于快速保存不同类型的结果
+
+// SaveHostResult 保存主机存活结果
+func SaveHostResult(target string, isAlive bool, details map[string]interface{}) error {
+	status := "离线"
+	if isAlive {
+		status = "存活"
+	}
+	return SaveResultWithDetails(HOST, target, status, details)
+}
+
+// SavePortResult 保存端口扫描结果
+func SavePortResult(target string, port int, isOpen bool, service string, details map[string]interface{}) error {
+	status := "关闭"
+	if isOpen {
+		status = "开放"
+	}
+	
+	if details == nil {
+		details = make(map[string]interface{})
+	}
+	details["port"] = port
+	if service != "" {
+		details["service"] = service
+	}
+	
+	targetWithPort := fmt.Sprintf("%s:%d", target, port)
+	return SaveResultWithDetails(PORT, targetWithPort, status, details)
+}
+
+// SaveServiceResult 保存服务识别结果
+func SaveServiceResult(target string, service, version string, details map[string]interface{}) error {
+	status := service
+	if version != "" {
+		status = fmt.Sprintf("%s %s", service, version)
+	}
+	
+	if details == nil {
+		details = make(map[string]interface{})
+	}
+	details["service"] = service
+	if version != "" {
+		details["version"] = version
+	}
+	
+	return SaveResultWithDetails(SERVICE, target, status, details)
+}
+
+// SaveVulnResult 保存漏洞发现结果
+func SaveVulnResult(target, vulnName, severity string, details map[string]interface{}) error {
+	status := vulnName
+	if severity != "" {
+		status = fmt.Sprintf("%s [%s]", vulnName, severity)
+	}
+	
+	if details == nil {
+		details = make(map[string]interface{})
+	}
+	details["vulnerability"] = vulnName
+	if severity != "" {
+		details["severity"] = severity
+	}
+	
+	return SaveResultWithDetails(VULN, target, status, details)
+}
+
+// 导出新的类型和接口供高级用户使用
+type (
+	OutputFormatType = output.OutputFormat
+	ResultFilter     = output.ResultFilter
+	TimeRange        = output.TimeRange
+	Statistics       = output.Statistics
+	ManagerConfig    = output.ManagerConfig
+)
+
+// 导出新的常量
+const (
+	FormatTXT  = output.FormatTXT
+	FormatJSON = output.FormatJSON
+	FormatCSV  = output.FormatCSV
+	
+	TypeInfo  = output.TypeInfo
+	TypeBrute = output.TypeBrute
+)
+
+// CreateOutputManager 创建新的输出管理器（高级接口）
+func CreateOutputManager(config *ManagerConfig) (*output.Manager, error) {
+	return output.NewManager(config)
+}
+
+// DefaultOutputConfig 获取默认输出配置
+func DefaultOutputConfig(outputPath string, format OutputFormatType) *ManagerConfig {
+	return output.DefaultManagerConfig(outputPath, format)
 }

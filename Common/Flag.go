@@ -142,7 +142,7 @@ func Flag(Info *HostInfo) {
 	flag.BoolVar(&DisableSave, "no", false, GetText("flag_disable_save"))
 	flag.BoolVar(&Silent, "silent", false, GetText("flag_silent_mode"))
 	flag.BoolVar(&NoColor, "nocolor", false, GetText("flag_no_color"))
-	flag.StringVar(&LogLevel, "log", LogLevelSuccess, GetText("flag_log_level"))
+	flag.StringVar(&LogLevel, "log", LogLevelBaseInfoSuccess, GetText("flag_log_level"))
 	flag.BoolVar(&ShowProgress, "pg", false, GetText("flag_show_progress"))
 	flag.BoolVar(&ShowScanPlan, "sp", false, GetText("flag_show_scan_plan"))
 	flag.BoolVar(&SlowLogOutput, "slow", false, GetText("flag_slow_log_output"))
