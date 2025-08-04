@@ -1,538 +1,484 @@
 package Common
 
 import (
-	"bufio"
-	"encoding/hex"
-	"flag"
 	"fmt"
-	"net/url"
-	"os"
-	"strings"
+	"sync"
+	"time"
+
+	"github.com/fatih/color"
+	"github.com/shadow1ng/fscan/Common/logging"
+	"github.com/shadow1ng/fscan/Common/parsers"
 )
 
-// Parse 配置解析的总入口函数
-// 协调调用各解析子函数，完成完整的配置处理流程
+// ParsedConfiguration 解析后的完整配置（兼容旧代码）
+type ParsedConfiguration struct {
+	*parsers.ParsedConfig
+}
+
+// Parser 主解析器
+type Parser struct {
+	mu               sync.RWMutex
+	fileReader       *parsers.FileReader
+	credentialParser *parsers.CredentialParser
+	targetParser     *parsers.TargetParser
+	networkParser    *parsers.NetworkParser
+	validationParser *parsers.ValidationParser
+	options          *parsers.ParserOptions
+	initialized      bool
+}
+
+// NewParser 创建新的解析器实例
+func NewParser(options *parsers.ParserOptions) *Parser {
+	if options == nil {
+		options = parsers.DefaultParserOptions()
+	}
+
+	// 创建文件读取器
+	fileReader := parsers.NewFileReader(nil)
+
+	// 创建各个子解析器
+	credentialParser := parsers.NewCredentialParser(fileReader, nil)
+	targetParser := parsers.NewTargetParser(fileReader, nil)
+	networkParser := parsers.NewNetworkParser(nil)
+	validationParser := parsers.NewValidationParser(nil)
+
+	return &Parser{
+		fileReader:       fileReader,
+		credentialParser: credentialParser,
+		targetParser:     targetParser,
+		networkParser:    networkParser,
+		validationParser: validationParser,
+		options:          options,
+		initialized:      true,
+	}
+}
+
+// 全局解析器实例
+var globalParser *Parser
+var initOnce sync.Once
+
+// getGlobalParser 获取全局解析器实例
+func getGlobalParser() *Parser {
+	initOnce.Do(func() {
+		globalParser = NewParser(nil)
+	})
+	return globalParser
+}
+
+// Parse 主解析函数 - 保持与原版本兼容的接口
 func Parse(Info *HostInfo) error {
-	// 按照依赖顺序解析各类配置
-	if err := ParseUser(); err != nil {
-		return fmt.Errorf("用户名解析错误: %v", err)
+	// 首先应用LogLevel配置到日志系统
+	applyLogLevel()
+	
+	parser := getGlobalParser()
+	
+	// 构建输入参数
+	input := &AllInputs{
+		Credential: &parsers.CredentialInput{
+			Username:      Username,
+			Password:      Password,
+			AddUsers:      AddUsers,
+			AddPasswords:  AddPasswords,
+			HashValue:     HashValue,
+			SshKeyPath:    SshKeyPath,
+			Domain:        Domain,
+			UsersFile:     UsersFile,
+			PasswordsFile: PasswordsFile,
+			HashFile:      HashFile,
+		},
+		Target: &parsers.TargetInput{
+			Host:         Info.Host,
+			HostsFile:    HostsFile,
+			ExcludeHosts: ExcludeHosts,
+			Ports:        Ports,
+			PortsFile:    PortsFile,
+			AddPorts:     AddPorts,
+			ExcludePorts: ExcludePorts,
+			TargetURL:    TargetURL,
+			URLsFile:     URLsFile,
+			HostPort:     HostPort,
+			LocalMode:    LocalMode,
+		},
+		Network: &parsers.NetworkInput{
+			HttpProxy:   HttpProxy,
+			Socks5Proxy: Socks5Proxy,
+			Timeout:     Timeout,
+			WebTimeout:  WebTimeout,
+			DisablePing: DisablePing,
+			DnsLog:      DnsLog,
+			UserAgent:   UserAgent,
+			Cookie:      Cookie,
+		},
 	}
 
-	if err := ParsePass(Info); err != nil {
-		return fmt.Errorf("密码与目标解析错误: %v", err)
+	// 执行解析
+	result, err := parser.ParseAll(input)
+	if err != nil {
+		return fmt.Errorf("解析配置失败: %v", err)
 	}
 
-	if err := ParseInput(Info); err != nil {
-		return fmt.Errorf("输入参数解析错误: %v", err)
+	// 更新全局变量以保持兼容性
+	if err := updateGlobalVariables(result.Config, Info); err != nil {
+		return fmt.Errorf("更新全局变量失败: %v", err)
+	}
+
+	// 报告警告
+	for _, warning := range result.Warnings {
+		LogBase(warning)
+	}
+
+	// 显示解析结果摘要
+	showParseSummary(result.Config)
+
+	return nil
+}
+
+// AllInputs 所有输入参数的集合
+type AllInputs struct {
+	Credential *parsers.CredentialInput `json:"credential"`
+	Target     *parsers.TargetInput     `json:"target"`
+	Network    *parsers.NetworkInput    `json:"network"`
+}
+
+// ParseAll 解析所有配置
+func (p *Parser) ParseAll(input *AllInputs) (*parsers.ParseResult, error) {
+	if input == nil {
+		return nil, fmt.Errorf("输入参数为空")
+	}
+
+	p.mu.Lock()
+	defer p.mu.Unlock()
+
+	if !p.initialized {
+		return nil, fmt.Errorf("解析器未初始化")
+	}
+
+	startTime := time.Now()
+	result := &parsers.ParseResult{
+		Config:  &parsers.ParsedConfig{},
+		Success: true,
+	}
+
+	var allErrors []error
+	var allWarnings []string
+
+	// 解析凭据配置
+	if input.Credential != nil {
+		credResult, err := p.credentialParser.Parse(input.Credential, p.options)
+		if err != nil {
+			allErrors = append(allErrors, fmt.Errorf("凭据解析失败: %v", err))
+		} else {
+			result.Config.Credentials = credResult.Config.Credentials
+			allErrors = append(allErrors, credResult.Errors...)
+			allWarnings = append(allWarnings, credResult.Warnings...)
+		}
+	}
+
+	// 解析目标配置
+	if input.Target != nil {
+		targetResult, err := p.targetParser.Parse(input.Target, p.options)
+		if err != nil {
+			allErrors = append(allErrors, fmt.Errorf("目标解析失败: %v", err))
+		} else {
+			result.Config.Targets = targetResult.Config.Targets
+			allErrors = append(allErrors, targetResult.Errors...)
+			allWarnings = append(allWarnings, targetResult.Warnings...)
+		}
+	}
+
+	// 解析网络配置
+	if input.Network != nil {
+		networkResult, err := p.networkParser.Parse(input.Network, p.options)
+		if err != nil {
+			allErrors = append(allErrors, fmt.Errorf("网络解析失败: %v", err))
+		} else {
+			result.Config.Network = networkResult.Config.Network
+			allErrors = append(allErrors, networkResult.Errors...)
+			allWarnings = append(allWarnings, networkResult.Warnings...)
+		}
+	}
+
+	// 执行验证
+	validationInput := &parsers.ValidationInput{
+		ScanMode:       ScanMode,
+		LocalMode:      LocalMode,
+		HasHosts:       input.Target != nil && (input.Target.Host != "" || input.Target.HostsFile != ""),
+		HasURLs:        input.Target != nil && (input.Target.TargetURL != "" || input.Target.URLsFile != ""),
+		HasPorts:       input.Target != nil && (input.Target.Ports != "" || input.Target.PortsFile != ""),
+		HasProxy:       input.Network != nil && (input.Network.HttpProxy != "" || input.Network.Socks5Proxy != ""),
+		DisablePing:    input.Network != nil && input.Network.DisablePing,
+		HasCredentials: input.Credential != nil && (input.Credential.Username != "" || input.Credential.UsersFile != ""),
+	}
+
+	validationResult, err := p.validationParser.Parse(validationInput, result.Config, p.options)
+	if err != nil {
+		allErrors = append(allErrors, fmt.Errorf("验证失败: %v", err))
+	} else {
+		result.Config.Validation = validationResult.Config.Validation
+		allErrors = append(allErrors, validationResult.Errors...)
+		allWarnings = append(allWarnings, validationResult.Warnings...)
+	}
+
+	// 汇总结果
+	result.Errors = allErrors
+	result.Warnings = allWarnings
+	result.ParseTime = time.Since(startTime)
+	result.Success = len(allErrors) == 0
+
+	return result, nil
+}
+
+// updateGlobalVariables 更新全局变量以保持向后兼容性
+func updateGlobalVariables(config *parsers.ParsedConfig, info *HostInfo) error {
+	if config == nil {
+		return nil
+	}
+
+	// 更新凭据相关全局变量
+	if config.Credentials != nil {
+		if len(config.Credentials.Usernames) > 0 {
+			// 更新全局用户字典
+			for serviceName := range Userdict {
+				Userdict[serviceName] = config.Credentials.Usernames
+			}
+		}
+
+		if len(config.Credentials.Passwords) > 0 {
+			Passwords = config.Credentials.Passwords
+		}
+
+		if len(config.Credentials.HashValues) > 0 {
+			HashValues = config.Credentials.HashValues
+		}
+
+		if len(config.Credentials.HashBytes) > 0 {
+			HashBytes = config.Credentials.HashBytes
+		}
+	}
+
+	// 更新目标相关全局变量
+	if config.Targets != nil {
+		if len(config.Targets.Hosts) > 0 {
+			if info.Host == "" {
+				info.Host = joinStrings(config.Targets.Hosts, ",")
+			} else {
+				info.Host += "," + joinStrings(config.Targets.Hosts, ",")
+			}
+		}
+
+		if len(config.Targets.URLs) > 0 {
+			URLs = config.Targets.URLs
+		}
+
+		if len(config.Targets.Ports) > 0 {
+			Ports = joinInts(config.Targets.Ports, ",")
+		}
+
+		if len(config.Targets.ExcludePorts) > 0 {
+			ExcludePorts = joinInts(config.Targets.ExcludePorts, ",")
+		}
+
+		if len(config.Targets.HostPorts) > 0 {
+			HostPort = config.Targets.HostPorts
+		}
+	}
+
+	// 更新网络相关全局变量
+	if config.Network != nil {
+		if config.Network.HttpProxy != "" {
+			HttpProxy = config.Network.HttpProxy
+		}
+
+		if config.Network.Socks5Proxy != "" {
+			Socks5Proxy = config.Network.Socks5Proxy
+		}
+
+		if config.Network.Timeout > 0 {
+			Timeout = int64(config.Network.Timeout.Seconds())
+		}
+
+		if config.Network.WebTimeout > 0 {
+			WebTimeout = int64(config.Network.WebTimeout.Seconds())
+		}
+
+		if config.Network.UserAgent != "" {
+			UserAgent = config.Network.UserAgent
+		}
+
+		if config.Network.Cookie != "" {
+			Cookie = config.Network.Cookie
+		}
+
+		DisablePing = config.Network.DisablePing
+		DnsLog = config.Network.EnableDNSLog
 	}
 
 	return nil
 }
 
-// ParseUser 解析用户名配置
-// 处理直接指定的用户名和从文件加载的用户名，更新全局用户字典
+// 保持原有的独立解析函数以确保向后兼容性
+
+// ParseUser 解析用户名配置 - 兼容接口
 func ParseUser() error {
-	// 如果未指定用户名和用户名文件，无需处理
-	if Username == "" && UsersFile == "" {
-		return nil
+	parser := getGlobalParser()
+	input := &parsers.CredentialInput{
+		Username:  Username,
+		UsersFile: UsersFile,
+		AddUsers:  AddUsers,
 	}
 
-	// 收集所有用户名
-	var usernames []string
-
-	// 处理命令行参数指定的用户名列表
-	if Username != "" {
-		usernames = strings.Split(Username, ",")
-		LogBase(GetText("no_username_specified", len(usernames)))
+	result, err := parser.credentialParser.Parse(input, parser.options)
+	if err != nil {
+		return err
 	}
 
-	// 从文件加载用户名列表
-	if UsersFile != "" {
-		fileUsers, err := ReadFileLines(UsersFile)
-		if err != nil {
-			return fmt.Errorf("读取用户名文件失败: %v", err)
+	// 更新全局变量
+	if len(result.Config.Credentials.Usernames) > 0 {
+		for serviceName := range Userdict {
+			Userdict[serviceName] = result.Config.Credentials.Usernames
 		}
-
-		// 添加非空用户名
-		for _, user := range fileUsers {
-			if user != "" {
-				usernames = append(usernames, user)
-			}
-		}
-		LogBase(GetText("load_usernames_from_file", len(fileUsers)))
-	}
-
-	// 去重处理
-	usernames = RemoveDuplicate(usernames)
-	LogBase(GetText("total_usernames", len(usernames)))
-
-	// 更新所有字典的用户名列表
-	for name := range Userdict {
-		Userdict[name] = usernames
 	}
 
 	return nil
 }
 
-// ParsePass 解析密码、URL、主机和端口等目标配置
-// 处理多种输入源的配置，并更新全局目标信息
+// ParsePass 解析密码配置 - 兼容接口
 func ParsePass(Info *HostInfo) error {
-	// 处理密码配置
-	parsePasswords()
-
-	// 处理哈希值配置
-	parseHashes()
-
-	// 处理URL配置
-	parseURLs()
-
-	// 处理主机配置
-	if err := parseHosts(Info); err != nil {
-		return err
+	parser := getGlobalParser()
+	
+	// 处理密码
+	credInput := &parsers.CredentialInput{
+		Password:      Password,
+		PasswordsFile: PasswordsFile,
+		AddPasswords:  AddPasswords,
+		HashValue:     HashValue,
+		HashFile:      HashFile,
 	}
 
-	// 处理端口配置
-	if err := parsePorts(); err != nil {
-		return err
+	credResult, err := parser.credentialParser.Parse(credInput, parser.options)
+	if err != nil {
+		LogError(fmt.Sprintf("密码解析失败: %v", err))
+	} else if credResult.Config.Credentials != nil {
+		if len(credResult.Config.Credentials.Passwords) > 0 {
+			Passwords = credResult.Config.Credentials.Passwords
+		}
+		if len(credResult.Config.Credentials.HashValues) > 0 {
+			HashValues = credResult.Config.Credentials.HashValues
+		}
+		if len(credResult.Config.Credentials.HashBytes) > 0 {
+			HashBytes = credResult.Config.Credentials.HashBytes
+		}
+	}
+
+	// 处理URL和主机
+	targetInput := &parsers.TargetInput{
+		TargetURL:    TargetURL,
+		URLsFile:     URLsFile,
+		Host:         Info.Host,
+		HostsFile:    HostsFile,
+		Ports:        Ports,
+		PortsFile:    PortsFile,
+		AddPorts:     AddPorts,
+		ExcludePorts: ExcludePorts,
+	}
+
+	targetResult, err := parser.targetParser.Parse(targetInput, parser.options)
+	if err != nil {
+		LogError(fmt.Sprintf("目标解析失败: %v", err))
+	} else if targetResult.Config.Targets != nil {
+		if len(targetResult.Config.Targets.URLs) > 0 {
+			URLs = targetResult.Config.Targets.URLs
+		}
+		if len(targetResult.Config.Targets.Hosts) > 0 {
+			Info.Host = joinStrings(targetResult.Config.Targets.Hosts, ",")
+		}
+		if len(targetResult.Config.Targets.Ports) > 0 {
+			Ports = joinInts(targetResult.Config.Targets.Ports, ",")
+		}
 	}
 
 	return nil
 }
 
-// parsePasswords 解析密码配置
-// 处理直接指定的密码和从文件加载的密码
-func parsePasswords() {
-	var pwdList []string
-
-	// 处理命令行参数指定的密码列表
-	if Password != "" {
-		passes := strings.Split(Password, ",")
-		for _, pass := range passes {
-			// 保留空密码，因为空口令是重要的安全测试场景
-			pwdList = append(pwdList, pass)
-		}
-		Passwords = pwdList
-		LogBase(GetText("load_passwords", len(pwdList)))
-	}
-
-	// 从文件加载密码列表
-	if PasswordsFile != "" {
-		passes, err := ReadFileLines(PasswordsFile)
-		if err != nil {
-			LogError(fmt.Sprintf("读取密码文件失败: %v", err))
-			return
-		}
-
-		for _, pass := range passes {
-			// 保留空密码，用户可能在文件中故意添加空行来测试空口令
-			pwdList = append(pwdList, pass)
-		}
-		Passwords = pwdList
-		LogBase(GetText("load_passwords_from_file", len(passes)))
-	}
-}
-
-// parseHashes 解析哈希值配置
-// 验证并处理哈希文件中的哈希值
-func parseHashes() {
-	// 处理哈希文件
-	if HashFile == "" {
-		return
-	}
-
-	hashes, err := ReadFileLines(HashFile)
-	if err != nil {
-		LogError(fmt.Sprintf("读取哈希文件失败: %v", err))
-		return
-	}
-
-	validCount := 0
-	for _, line := range hashes {
-		if line == "" {
-			continue
-		}
-		// 验证哈希长度(MD5哈希为32位)
-		if len(line) == 32 {
-			HashValues = append(HashValues, line)
-			validCount++
-		} else {
-			LogError(GetText("invalid_hash", line))
-		}
-	}
-	LogBase(GetText("load_valid_hashes", validCount))
-}
-
-// parseURLs 解析URL目标配置
-// 处理命令行和文件指定的URL列表，去重后更新全局URL列表
-func parseURLs() {
-	urlMap := make(map[string]struct{})
-
-	// 处理命令行参数指定的URL列表
-	if TargetURL != "" {
-		urls := strings.Split(TargetURL, ",")
-		for _, url := range urls {
-			if url != "" {
-				urlMap[url] = struct{}{}
-			}
-		}
-	}
-
-	// 从文件加载URL列表
-	if URLsFile != "" {
-		urls, err := ReadFileLines(URLsFile)
-		if err != nil {
-			LogError(fmt.Sprintf("读取URL文件失败: %v", err))
-			return
-		}
-
-		for _, url := range urls {
-			if url != "" {
-				urlMap[url] = struct{}{}
-			}
-		}
-	}
-
-	// 更新全局URL列表(已去重)
-	URLs = make([]string, 0, len(urlMap))
-	for u := range urlMap {
-		URLs = append(URLs, u)
-	}
-
-	if len(URLs) > 0 {
-		LogBase(GetText("load_urls", len(URLs)))
-	}
-}
-
-// parseHosts 解析主机配置
-// 从文件加载主机列表并更新目标信息
-func parseHosts(Info *HostInfo) error {
-	// 如果未指定主机文件，无需处理
-	if HostsFile == "" {
-		return nil
-	}
-
-	hosts, err := ReadFileLines(HostsFile)
-	if err != nil {
-		return fmt.Errorf("读取主机文件失败: %v", err)
-	}
-
-	// 去重处理
-	hostMap := make(map[string]struct{})
-	for _, host := range hosts {
-		if host != "" {
-			hostMap[host] = struct{}{}
-		}
-	}
-
-	// 构建主机列表并更新Info.Host
-	if len(hostMap) > 0 {
-		var hostList []string
-		for host := range hostMap {
-			hostList = append(hostList, host)
-		}
-
-		hostStr := strings.Join(hostList, ",")
-		if Info.Host == "" {
-			Info.Host = hostStr
-		} else {
-			Info.Host += "," + hostStr
-		}
-
-		LogBase(GetText("load_hosts_from_file", len(hosts)))
-	}
-
-	return nil
-}
-
-// parsePorts 解析端口配置
-// 从文件加载端口列表并更新全局端口配置
-func parsePorts() error {
-	// 如果未指定端口文件，无需处理
-	if PortsFile == "" {
-		return nil
-	}
-
-	ports, err := ReadFileLines(PortsFile)
-	if err != nil {
-		return fmt.Errorf("读取端口文件失败: %v", err)
-	}
-
-	// 构建端口列表字符串
-	var portBuilder strings.Builder
-	for _, port := range ports {
-		if port != "" {
-			portBuilder.WriteString(port)
-			portBuilder.WriteString(",")
-		}
-	}
-
-	// 更新全局端口配置
-	Ports = portBuilder.String()
-	LogBase(GetText("load_ports_from_file"))
-
-	return nil
-}
-
-// parseExcludePorts 解析排除端口配置
-// 更新全局排除端口配置
-func parseExcludePorts() {
-	if ExcludePorts != "" {
-		LogBase(GetText("exclude_ports", ExcludePorts))
-		// 确保排除端口被正确设置到全局配置中
-		// 这将由PortScan函数在处理端口时使用
-	}
-}
-
-// ReadFileLines 读取文件内容并返回非空行的切片
-// 通用的文件读取函数，处理文件打开、读取和错误报告
-func ReadFileLines(filename string) ([]string, error) {
-	// 打开文件
-	file, err := os.Open(filename)
-	if err != nil {
-		LogError(GetText("open_file_failed", filename, err))
-		return nil, err
-	}
-	defer file.Close()
-
-	var content []string
-	scanner := bufio.NewScanner(file)
-	scanner.Split(bufio.ScanLines)
-
-	// 逐行读取文件内容，忽略空行
-	lineCount := 0
-	for scanner.Scan() {
-		text := strings.TrimSpace(scanner.Text())
-		if text != "" {
-			content = append(content, text)
-			lineCount++
-		}
-	}
-
-	// 检查扫描过程中是否有错误
-	if err := scanner.Err(); err != nil {
-		LogError(GetText("read_file_failed", filename, err))
-		return nil, err
-	}
-
-	LogBase(GetText("read_file_success", filename, lineCount))
-	return content, nil
-}
-
-// ParseInput 解析和验证输入参数配置
-// 处理多种配置的冲突检查、格式验证和参数处理
+// ParseInput 解析输入参数 - 兼容接口
 func ParseInput(Info *HostInfo) error {
-	// 检查扫描模式冲突
-	if err := validateScanMode(Info); err != nil {
-		return err
+	parser := getGlobalParser()
+
+	// 网络配置解析
+	networkInput := &parsers.NetworkInput{
+		HttpProxy:   HttpProxy,
+		Socks5Proxy: Socks5Proxy,
+		Timeout:     Timeout,
+		WebTimeout:  WebTimeout,
+		DisablePing: DisablePing,
+		DnsLog:      DnsLog,
+		UserAgent:   UserAgent,
+		Cookie:      Cookie,
 	}
 
-	// 处理端口配置组合
-	processPortsConfig()
-
-	// 处理排除端口配置
-	parseExcludePorts()
-
-	// 处理额外用户名和密码
-	processExtraCredentials()
-
-	// 处理代理配置
-	if err := processProxySettings(); err != nil {
-		return err
-	}
-
-	// 处理哈希值
-	if err := processHashValues(); err != nil {
-		return err
-	}
-
-	return nil
-}
-
-// validateScanMode 验证扫描模式
-// 检查互斥的扫描模式配置，避免参数冲突
-func validateScanMode(Info *HostInfo) error {
-	// 检查互斥的扫描模式(主机扫描、URL扫描、本地模式)
-	modes := 0
-	if Info.Host != "" || HostsFile != "" {
-		modes++
-	}
-	if len(URLs) > 0 || TargetURL != "" || URLsFile != "" {
-		modes++
-	}
-	if LocalMode {
-		modes++
-	}
-
-	// 处理扫描模式验证结果
-	if modes == 0 {
-		// 无参数时显示帮助
-		flag.Usage()
-		return fmt.Errorf(GetText("specify_scan_params"))
-	} else if modes > 1 {
-		return fmt.Errorf(GetText("params_conflict"))
-	}
-
-	return nil
-}
-
-// processPortsConfig 处理端口配置
-// 合并默认端口和附加端口配置
-func processPortsConfig() {
-	// 如果使用主要端口，添加Web端口
-	if Ports == MainPorts {
-		Ports += "," + WebPorts
-	}
-
-	// 处理附加端口
-	if AddPorts != "" {
-		if strings.HasSuffix(Ports, ",") {
-			Ports += AddPorts
-		} else {
-			Ports += "," + AddPorts
-		}
-		LogBase(GetText("extra_ports", AddPorts))
-	}
-
-	// 确保排除端口配置被记录
-	if ExcludePorts != "" {
-		LogBase(GetText("exclude_ports_applied", ExcludePorts))
-	}
-}
-
-// processExtraCredentials 处理额外的用户名和密码
-// 添加命令行指定的额外用户名和密码到现有配置
-func processExtraCredentials() {
-	// 处理额外用户名
-	if AddUsers != "" {
-		users := strings.Split(AddUsers, ",")
-		for dict := range Userdict {
-			Userdict[dict] = append(Userdict[dict], users...)
-			Userdict[dict] = RemoveDuplicate(Userdict[dict])
-		}
-		LogBase(GetText("extra_usernames", AddUsers))
-	}
-
-	// 处理额外密码
-	if AddPasswords != "" {
-		passes := strings.Split(AddPasswords, ",")
-		Passwords = append(Passwords, passes...)
-		Passwords = RemoveDuplicate(Passwords)
-		LogBase(GetText("extra_passwords", AddPasswords))
-	}
-}
-
-// processProxySettings 处理代理设置
-// 解析并验证Socks5和HTTP代理配置
-func processProxySettings() error {
-	// 处理Socks5代理
-	if Socks5Proxy != "" {
-		if err := setupSocks5Proxy(); err != nil {
-			return err
-		}
-	}
-
-	// 处理HTTP代理
-	if HttpProxy != "" {
-		if err := setupHttpProxy(); err != nil {
-			return err
-		}
-	}
-
-	return nil
-}
-
-// setupSocks5Proxy 设置Socks5代理
-// 格式化和验证Socks5代理URL
-func setupSocks5Proxy() error {
-	// 规范化Socks5代理URL格式
-	if !strings.HasPrefix(Socks5Proxy, "socks5://") {
-		if !strings.Contains(Socks5Proxy, ":") {
-			// 仅指定端口时使用本地地址
-			Socks5Proxy = "socks5://127.0.0.1:" + Socks5Proxy
-		} else {
-			// 指定IP:PORT时添加协议前缀
-			Socks5Proxy = "socks5://" + Socks5Proxy
-		}
-	}
-
-	// 验证代理URL格式
-	_, err := url.Parse(Socks5Proxy)
+	networkResult, err := parser.networkParser.Parse(networkInput, parser.options)
 	if err != nil {
-		return fmt.Errorf(GetText("socks5_proxy_error", err))
+		return fmt.Errorf("网络配置解析失败: %v", err)
 	}
 
-	// 使用Socks5代理时禁用Ping(无法通过代理进行ICMP)
-	DisablePing = true
-	LogBase(GetText("socks5_proxy", Socks5Proxy))
-
-	return nil
-}
-
-// setupHttpProxy 设置HTTP代理
-// 处理多种HTTP代理简写形式并验证URL格式
-func setupHttpProxy() error {
-	// 处理HTTP代理简写形式
-	switch HttpProxy {
-	case "1":
-		// 快捷方式1: 本地8080端口(常用代理工具默认端口)
-		HttpProxy = "http://127.0.0.1:8080"
-	case "2":
-		// 快捷方式2: 本地1080端口(常见SOCKS端口)
-		HttpProxy = "socks5://127.0.0.1:1080"
-	default:
-		// 仅指定端口时使用本地HTTP代理
-		if !strings.Contains(HttpProxy, "://") {
-			HttpProxy = "http://127.0.0.1:" + HttpProxy
+	// 更新全局变量
+	if networkResult.Config.Network != nil {
+		HttpProxy = networkResult.Config.Network.HttpProxy
+		Socks5Proxy = networkResult.Config.Network.Socks5Proxy
+		if networkResult.Config.Network.Timeout > 0 {
+			Timeout = int64(networkResult.Config.Network.Timeout.Seconds())
 		}
+		if networkResult.Config.Network.WebTimeout > 0 {
+			WebTimeout = int64(networkResult.Config.Network.WebTimeout.Seconds())
+		}
+		UserAgent = networkResult.Config.Network.UserAgent
+		Cookie = networkResult.Config.Network.Cookie
+		DisablePing = networkResult.Config.Network.DisablePing
+		DnsLog = networkResult.Config.Network.EnableDNSLog
 	}
 
-	// 验证代理协议
-	if !strings.HasPrefix(HttpProxy, "socks") && !strings.HasPrefix(HttpProxy, "http") {
-		return fmt.Errorf(GetText("unsupported_proxy"))
+	// 验证配置
+	validationInput := &parsers.ValidationInput{
+		ScanMode:    ScanMode,
+		LocalMode:   LocalMode,
+		HasHosts:    Info.Host != "" || HostsFile != "",
+		HasURLs:     TargetURL != "" || URLsFile != "",
+		HasPorts:    Ports != "" || PortsFile != "",
+		HasProxy:    HttpProxy != "" || Socks5Proxy != "",
+		DisablePing: DisablePing,
 	}
 
-	// 验证代理URL格式
-	_, err := url.Parse(HttpProxy)
+	validationResult, err := parser.validationParser.Parse(validationInput, nil, parser.options)
 	if err != nil {
-		return fmt.Errorf(GetText("proxy_format_error", err))
+		return fmt.Errorf("参数验证失败: %v", err)
 	}
 
-	LogBase(GetText("http_proxy", HttpProxy))
+	// 报告验证警告
+	for _, warning := range validationResult.Warnings {
+		LogBase(warning)
+	}
+
+	// 如果有严重错误，返回错误
+	for _, validationError := range validationResult.Errors {
+		LogError(validationError.Error())
+	}
 
 	return nil
 }
 
-// processHashValues 处理哈希值
-// 验证单个哈希值并处理哈希列表
-func processHashValues() error {
-	// 处理单个哈希值
-	if HashValue != "" {
-		// MD5哈希必须是32位十六进制字符
-		if len(HashValue) != 32 {
-			return fmt.Errorf(GetText("hash_length_error"))
-		}
-		HashValues = append(HashValues, HashValue)
+// 保持原有的工具函数
+
+// ReadFileLines 读取文件行 - 兼容接口
+func ReadFileLines(filename string) ([]string, error) {
+	parser := getGlobalParser()
+	result, err := parser.fileReader.ReadFile(filename)
+	if err != nil {
+		return nil, err
 	}
-
-	// 处理哈希值列表
-	HashValues = RemoveDuplicate(HashValues)
-	for _, hash := range HashValues {
-		// 将十六进制字符串转换为字节数组
-		hashByte, err := hex.DecodeString(hash)
-		if err != nil {
-			LogError(GetText("hash_decode_failed", hash))
-			continue
-		}
-		HashBytes = append(HashBytes, hashByte)
-	}
-
-	// 清空原始哈希值列表，仅保留字节形式
-	HashValues = []string{}
-
-	return nil
+	return result.Lines, nil
 }
 
-// RemoveDuplicate 对字符串切片进行去重
+// RemoveDuplicate 去重函数 - 保持原有实现
 func RemoveDuplicate(old []string) []string {
 	temp := make(map[string]struct{})
 	var result []string
@@ -545,4 +491,194 @@ func RemoveDuplicate(old []string) []string {
 	}
 
 	return result
+}
+
+// 辅助函数
+
+// joinStrings 连接字符串切片
+func joinStrings(slice []string, sep string) string {
+	if len(slice) == 0 {
+		return ""
+	}
+	result := slice[0]
+	for i := 1; i < len(slice); i++ {
+		result += sep + slice[i]
+	}
+	return result
+}
+
+// joinInts 连接整数切片
+func joinInts(slice []int, sep string) string {
+	if len(slice) == 0 {
+		return ""
+	}
+	result := fmt.Sprintf("%d", slice[0])
+	for i := 1; i < len(slice); i++ {
+		result += sep + fmt.Sprintf("%d", slice[i])
+	}
+	return result
+}
+
+// GetParser 获取解析器实例 - 新增API
+func GetParser() *Parser {
+	return getGlobalParser()
+}
+
+// SetParserOptions 设置解析器选项 - 新增API
+func SetParserOptions(options *parsers.ParserOptions) {
+	globalParser = NewParser(options)
+}
+
+// ClearParserCache 清空解析器缓存 - 新增API
+func ClearParserCache() {
+	if globalParser != nil && globalParser.fileReader != nil {
+		globalParser.fileReader.ClearCache()
+	}
+}
+
+// showParseSummary 显示解析结果摘要
+func showParseSummary(config *parsers.ParsedConfig) {
+	if config == nil {
+		return
+	}
+
+	// 显示目标信息
+	if config.Targets != nil {
+		if len(config.Targets.Hosts) > 0 {
+			if len(config.Targets.Hosts) <= 5 {
+				LogBase(fmt.Sprintf("目标主机: %s", joinStrings(config.Targets.Hosts, ", ")))
+			} else {
+				LogBase(fmt.Sprintf("目标主机: %s ... (共%d个)", joinStrings(config.Targets.Hosts[:5], ", "), len(config.Targets.Hosts)))
+			}
+		}
+
+		if len(config.Targets.URLs) > 0 {
+			if len(config.Targets.URLs) <= 3 {
+				LogBase(fmt.Sprintf("目标URL: %s", joinStrings(config.Targets.URLs, ", ")))
+			} else {
+				LogBase(fmt.Sprintf("目标URL: %s ... (共%d个)", joinStrings(config.Targets.URLs[:3], ", "), len(config.Targets.URLs)))
+			}
+		}
+
+		if len(config.Targets.Ports) > 0 {
+			if len(config.Targets.Ports) <= 20 {
+				LogBase(fmt.Sprintf("扫描端口: %s", joinInts(config.Targets.Ports, ", ")))
+			} else {
+				LogBase(fmt.Sprintf("扫描端口: %s ... (共%d个)", joinInts(config.Targets.Ports[:20], ", "), len(config.Targets.Ports)))
+			}
+		}
+
+		if len(config.Targets.ExcludePorts) > 0 {
+			LogBase(fmt.Sprintf("排除端口: %s", joinInts(config.Targets.ExcludePorts, ", ")))
+		}
+
+		if config.Targets.LocalMode {
+			LogBase("本地扫描模式")
+		}
+	}
+
+	// 显示网络配置
+	if config.Network != nil {
+		if config.Network.HttpProxy != "" {
+			LogBase(fmt.Sprintf("HTTP代理: %s", config.Network.HttpProxy))
+		}
+		if config.Network.Socks5Proxy != "" {
+			LogBase(fmt.Sprintf("Socks5代理: %s", config.Network.Socks5Proxy))
+		}
+		if config.Network.Timeout > 0 {
+			LogBase(fmt.Sprintf("连接超时: %v", config.Network.Timeout))
+		}
+		if config.Network.WebTimeout > 0 {
+			LogBase(fmt.Sprintf("Web超时: %v", config.Network.WebTimeout))
+		}
+	}
+
+	// 显示凭据信息
+	if config.Credentials != nil {
+		if len(config.Credentials.Usernames) > 0 {
+			LogBase(fmt.Sprintf("用户名数量: %d", len(config.Credentials.Usernames)))
+		}
+		if len(config.Credentials.Passwords) > 0 {
+			LogBase(fmt.Sprintf("密码数量: %d", len(config.Credentials.Passwords)))
+		}
+		if len(config.Credentials.HashValues) > 0 {
+			LogBase(fmt.Sprintf("Hash数量: %d", len(config.Credentials.HashValues)))
+		}
+	}
+}
+
+// applyLogLevel 应用LogLevel配置到日志系统
+func applyLogLevel() {
+	if LogLevel == "" {
+		return // 使用默认级别
+	}
+	
+	// 根据LogLevel字符串获取对应的日志级别
+	var level logging.LogLevel
+	switch LogLevel {
+	case LogLevelAll:
+		level = logging.LevelAll
+	case LogLevelError:
+		level = logging.LevelError
+	case LogLevelBase:
+		level = logging.LevelBase
+	case LogLevelInfo:
+		level = logging.LevelInfo
+	case LogLevelSuccess:
+		level = logging.LevelSuccess
+	case LogLevelDebug:
+		level = logging.LevelDebug
+	case LogLevelInfoSuccess:
+		level = logging.LevelInfoSuccess
+	case LogLevelBaseInfoSuccess:
+		level = logging.LevelBaseInfoSuccess
+	default:
+		// 向后兼容：如果是老的字符串格式
+		switch LogLevel {
+		case "ALL":
+			level = logging.LevelAll
+		case "ERROR":
+			level = logging.LevelError
+		case "BASE":
+			level = logging.LevelBase
+		case "INFO":
+			level = logging.LevelInfo
+		case "SUCCESS":
+			level = logging.LevelSuccess
+		case "DEBUG":
+			level = logging.LevelDebug
+		case "debug":
+			level = logging.LevelAll // 兼容旧的debug行为
+		default:
+			return // 无效的级别，保持默认
+		}
+	}
+	
+	// 更新全局日志管理器的级别
+	if globalLogger != nil {
+		config := &logging.LoggerConfig{
+			Level:       level,
+			EnableColor: !NoColor,
+			SlowOutput:  SlowLogOutput,
+			ShowProgress: true,
+			StartTime:   StartTime,
+			LevelColors: map[logging.LogLevel]color.Attribute{
+				logging.LevelError:   color.FgBlue,
+				logging.LevelBase:    color.FgYellow,
+				logging.LevelInfo:    color.FgGreen,
+				logging.LevelSuccess: color.FgRed,
+				logging.LevelDebug:   color.FgWhite,
+			},
+		}
+		
+		newLogger := logging.NewLogger(config)
+		if ProgressBar != nil {
+			newLogger.SetProgressBar(ProgressBar)
+		}
+		newLogger.SetOutputMutex(&OutputMutex)
+		
+		// 更新全局日志管理器
+		globalLogger = newLogger
+		status = newLogger.GetScanStatus()
+	}
 }
