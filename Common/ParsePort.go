@@ -1,84 +1,44 @@
 package Common
 
+/*
+ParsePort.go - 端口解析器（重构版）
+
+此文件现在作为向后兼容的包装层，内部委托给新的parsers模块。
+原有的端口解析逻辑已迁移到parsers/TargetParser.go中，
+提供更好的错误处理、线程安全和功能扩展。
+
+向后兼容性：
+- 保持原有函数签名不变
+- 保持原有返回值格式
+- 支持所有原有功能（端口范围、预定义端口组等）
+*/
+
 import (
-	"sort"
-	"strconv"
-	"strings"
+	"github.com/shadow1ng/fscan/Common/parsers"
 )
 
-// ParsePort 解析端口配置字符串为端口号列表
+// ParsePort 解析端口配置字符串为端口号列表（向后兼容包装函数）
+// 参数:
+//   - ports: 端口配置字符串（可以是单个端口、端口范围或预定义组）
+//
+// 返回:
+//   - []int: 解析后的端口号列表
 func ParsePort(ports string) []int {
-	// 预定义的端口组
-	portGroups := map[string]string{
-		"service": ServicePorts,
-		"db":      DbPorts,
-		"web":     WebPorts,
-		"all":     AllPorts,
-		"main":    MainPorts,
+	// 委托给新的parsers模块
+	portList := parsers.ParsePort(ports)
+	
+	// 记录解析结果
+	if len(portList) > 0 {
+		LogBase(GetText("valid_port_count", len(portList)))
 	}
-
-	// 检查是否匹配预定义组
-	if definedPorts, exists := portGroups[ports]; exists {
-		ports = definedPorts
-	}
-
-	if ports == "" {
-		return nil
-	}
-
-	var scanPorts []int
-	slices := strings.Split(ports, ",")
-
-	// 处理每个端口配置
-	for _, port := range slices {
-		port = strings.TrimSpace(port)
-		if port == "" {
-			continue
-		}
-
-		// 处理端口范围
-		upper := port
-		if strings.Contains(port, "-") {
-			ranges := strings.Split(port, "-")
-			if len(ranges) < 2 {
-				LogError(GetText("port_range_format_error", port))
-				continue
-			}
-
-			// 确保起始端口小于结束端口
-			startPort, _ := strconv.Atoi(ranges[0])
-			endPort, _ := strconv.Atoi(ranges[1])
-			if startPort < endPort {
-				port = ranges[0]
-				upper = ranges[1]
-			} else {
-				port = ranges[1]
-				upper = ranges[0]
-			}
-		}
-
-		// 生成端口列表
-		start, _ := strconv.Atoi(port)
-		end, _ := strconv.Atoi(upper)
-		for i := start; i <= end; i++ {
-			if i > 65535 || i < 1 {
-				LogError(GetText("ignore_invalid_port", i))
-				continue
-			}
-			scanPorts = append(scanPorts, i)
-		}
-	}
-
-	// 去重并排序
-	scanPorts = removeDuplicate(scanPorts)
-	sort.Ints(scanPorts)
-
-	LogBase(GetText("valid_port_count", len(scanPorts)))
-	return scanPorts
+	
+	return portList
 }
 
-// removeDuplicate 对整数切片进行去重
+// removeDuplicate 对整数切片进行去重（已弃用）
+// 此函数已迁移到parsers模块，保留以确保向后兼容性
 func removeDuplicate(old []int) []int {
+	// 使用parsers模块的去重功能
 	temp := make(map[int]struct{})
 	var result []int
 
