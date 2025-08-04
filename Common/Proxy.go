@@ -1,191 +1,155 @@
 package Common
 
+/*
+Proxy.go - 代理连接管理器（重构版）
+
+此文件现在作为向后兼容的包装层，内部委托给新的proxy模块。
+原有的代理逻辑已迁移到proxy/模块中，提供更好的错误处理、
+连接管理、HTTP代理支持和统计功能。
+
+向后兼容性：
+- 保持原有函数签名不变
+- 保持原有返回值格式
+- 支持所有原有功能（SOCKS5代理等）
+- 新增HTTP代理支持
+*/
+
 import (
 	"context"
 	"crypto/tls"
-	"errors"
 	"fmt"
 	"net"
-	"net/url"
-	"strings"
 	"time"
 
-	"golang.org/x/net/proxy"
+	"github.com/shadow1ng/fscan/Common/proxy"
 )
 
-// WrapperTcpWithTimeout 创建一个带超时的TCP连接
+// WrapperTcpWithTimeout 创建一个带超时的TCP连接（向后兼容包装函数）
 func WrapperTcpWithTimeout(network, address string, timeout time.Duration) (net.Conn, error) {
-	d := &net.Dialer{Timeout: timeout}
-	return WrapperTCP(network, address, d)
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	
+	return proxy.DialContextWithProxy(ctx, network, address)
 }
 
-// WrapperTcpWithContext 创建一个带上下文的TCP连接
+// WrapperTcpWithContext 创建一个带上下文的TCP连接（向后兼容包装函数）
 func WrapperTcpWithContext(ctx context.Context, network, address string) (net.Conn, error) {
-	d := &net.Dialer{}
-	return WrapperTCPWithContext(ctx, network, address, d)
+	return proxy.DialContextWithProxy(ctx, network, address)
 }
 
-// WrapperTCP 根据配置创建TCP连接
+// WrapperTCP 根据配置创建TCP连接（向后兼容包装函数）
 func WrapperTCP(network, address string, forward *net.Dialer) (net.Conn, error) {
-	// 直连模式
-	if Socks5Proxy == "" {
-		conn, err := forward.Dial(network, address)
-		if err != nil {
-			return nil, fmt.Errorf(GetText("tcp_conn_failed"), err)
-		}
-		return conn, nil
+	// 确保代理配置是最新的
+	if err := syncProxyConfig(); err != nil {
+		LogError(GetText("proxy_config_sync_failed") + ": " + err.Error())
 	}
-
-	// Socks5代理模式
-	dialer, err := Socks5Dialer(forward)
+	
+	conn, err := proxy.DialWithProxy(network, address)
 	if err != nil {
-		return nil, fmt.Errorf(GetText("socks5_create_failed"), err)
+		LogError(GetText("tcp_conn_failed") + ": " + err.Error())
+		return nil, fmt.Errorf(GetText("tcp_conn_failed"), err)
 	}
-
-	conn, err := dialer.Dial(network, address)
-	if err != nil {
-		return nil, fmt.Errorf(GetText("socks5_conn_failed"), err)
-	}
-
+	
 	return conn, nil
 }
 
-// WrapperTCPWithContext 根据配置创建支持上下文的TCP连接
+// WrapperTCPWithContext 根据配置创建支持上下文的TCP连接（向后兼容包装函数）
 func WrapperTCPWithContext(ctx context.Context, network, address string, forward *net.Dialer) (net.Conn, error) {
-	// 直连模式
-	if Socks5Proxy == "" {
-		conn, err := forward.DialContext(ctx, network, address)
-		if err != nil {
-			return nil, fmt.Errorf(GetText("tcp_conn_failed"), err)
-		}
-		return conn, nil
+	// 确保代理配置是最新的
+	if err := syncProxyConfig(); err != nil {
+		LogError(GetText("proxy_config_sync_failed") + ": " + err.Error())
 	}
-
-	// Socks5代理模式
-	dialer, err := Socks5Dialer(forward)
+	
+	conn, err := proxy.DialContextWithProxy(ctx, network, address)
 	if err != nil {
-		return nil, fmt.Errorf(GetText("socks5_create_failed"), err)
+		LogError(GetText("tcp_conn_failed") + ": " + err.Error())
+		return nil, fmt.Errorf(GetText("tcp_conn_failed"), err)
 	}
-
-	// 创建一个结果通道来处理连接和取消
-	connChan := make(chan struct {
-		conn net.Conn
-		err  error
-	}, 1)
-
-	go func() {
-		conn, err := dialer.Dial(network, address)
-		select {
-		case <-ctx.Done():
-			if conn != nil {
-				conn.Close()
-			}
-		case connChan <- struct {
-			conn net.Conn
-			err  error
-		}{conn, err}:
-		}
-	}()
-
-	select {
-	case <-ctx.Done():
-		return nil, ctx.Err()
-	case result := <-connChan:
-		if result.err != nil {
-			return nil, fmt.Errorf(GetText("socks5_conn_failed"), result.err)
-		}
-		return result.conn, nil
-	}
+	
+	return conn, nil
 }
 
-// Socks5Dialer 创建Socks5代理拨号器
-func Socks5Dialer(forward *net.Dialer) (proxy.Dialer, error) {
-	// 解析代理URL
-	u, err := url.Parse(Socks5Proxy)
-	if err != nil {
-		return nil, fmt.Errorf(GetText("socks5_parse_failed"), err)
+// Socks5Dialer 创建Socks5代理拨号器（已弃用，重定向到proxy模块）
+// 保留此函数以确保向后兼容性，但建议使用proxy模块的功能
+func Socks5Dialer(forward *net.Dialer) (interface{}, error) {
+	// 确保代理配置是最新的
+	if err := syncProxyConfig(); err != nil {
+		return nil, fmt.Errorf(GetText("socks5_create_failed"), err)
 	}
-
-	// 验证代理类型
-	if strings.ToLower(u.Scheme) != "socks5" {
-		return nil, errors.New(GetText("socks5_only"))
-	}
-
-	address := u.Host
-	var dialer proxy.Dialer
-
-	// 根据认证信息创建代理
-	if u.User.String() != "" {
-		// 使用用户名密码认证
-		auth := proxy.Auth{
-			User: u.User.Username(),
-		}
-		auth.Password, _ = u.User.Password()
-		dialer, err = proxy.SOCKS5("tcp", address, &auth, forward)
-	} else {
-		// 无认证模式
-		dialer, err = proxy.SOCKS5("tcp", address, nil, forward)
-	}
-
+	
+	// 获取全局代理管理器的拨号器
+	manager := proxy.GetGlobalProxy()
+	dialer, err := manager.GetDialer()
 	if err != nil {
 		return nil, fmt.Errorf(GetText("socks5_create_failed"), err)
 	}
-
+	
 	return dialer, nil
 }
 
-// WrapperTlsWithContext 创建一个通过代理的TLS连接
+// WrapperTlsWithContext 创建一个通过代理的TLS连接（向后兼容包装函数）
 func WrapperTlsWithContext(ctx context.Context, network, address string, tlsConfig *tls.Config) (net.Conn, error) {
-	// 直连模式
-	if Socks5Proxy == "" {
-		dialer := &net.Dialer{}
-
-		tcpConn, err := dialer.DialContext(ctx, network, address)
-		if err != nil {
-			return nil, fmt.Errorf("直连TCP连接失败: %v", err)
-		}
-
-		// 在TCP连接上进行TLS握手
-		tlsConn := tls.Client(tcpConn, tlsConfig)
-
-		// 使用ctx的deadline设置TLS握手超时
-		if deadline, ok := ctx.Deadline(); ok {
-			tlsConn.SetDeadline(deadline)
-		}
-
-		if err := tlsConn.Handshake(); err != nil {
-			tcpConn.Close()
-			return nil, fmt.Errorf("TLS握手失败: %v", err)
-		}
-
-		// 清除deadline，让上层代码自己管理超时
-		tlsConn.SetDeadline(time.Time{})
-
-		return tlsConn, nil
+	// 确保代理配置是最新的
+	if err := syncProxyConfig(); err != nil {
+		LogError(GetText("proxy_config_sync_failed") + ": " + err.Error())
 	}
-
-	// Socks5代理模式
-	// 首先通过代理建立到目标的TCP连接
-	tcpConn, err := WrapperTcpWithContext(ctx, network, address)
+	
+	conn, err := proxy.DialTLSContextWithProxy(ctx, network, address, tlsConfig)
 	if err != nil {
-		return nil, fmt.Errorf("通过代理建立TCP连接失败: %v", err)
+		LogError(GetText("tls_conn_failed") + ": " + err.Error())
+		return nil, fmt.Errorf(GetText("tls_conn_failed"), err)
 	}
+	
+	return conn, nil
+}
 
-	// 在TCP连接上进行TLS握手
-	tlsConn := tls.Client(tcpConn, tlsConfig)
-
-	// 使用ctx的deadline设置TLS握手超时
-	if deadline, ok := ctx.Deadline(); ok {
-		tlsConn.SetDeadline(deadline)
+// syncProxyConfig 同步代理配置到proxy模块
+func syncProxyConfig() error {
+	// 构建代理URL
+	var proxyURL string
+	
+	if Socks5Proxy != "" {
+		proxyURL = Socks5Proxy
+	} else if HttpProxy != "" {
+		proxyURL = HttpProxy
 	}
-
-	if err := tlsConn.Handshake(); err != nil {
-		tcpConn.Close()
-		return nil, fmt.Errorf("TLS握手失败: %v", err)
+	
+	// 如果代理配置没有变化，则无需更新
+	if proxy.IsProxyEnabledGlobally() {
+		currentAddr := proxy.GetGlobalProxyAddress()
+		if (proxyURL == "" && currentAddr == "") || 
+		   (proxyURL != "" && currentAddr != "" && 
+		    (Socks5Proxy == currentAddr || HttpProxy == currentAddr)) {
+			return nil
+		}
 	}
+	
+	// 初始化全局代理
+	if err := proxy.InitGlobalProxy(proxyURL); err != nil {
+		return fmt.Errorf("初始化代理配置失败: %v", err)
+	}
+	
+	// 记录代理状态
+	if proxyURL != "" {
+		LogBase(GetText("proxy_enabled", proxy.GetGlobalProxyType(), proxy.GetGlobalProxyAddress()))
+	} else {
+		LogBase(GetText("proxy_disabled"))
+	}
+	
+	return nil
+}
 
-	// 清除deadline，让上层代码自己管理超时
-	tlsConn.SetDeadline(time.Time{})
+// GetProxyStats 获取代理统计信息
+func GetProxyStats() *proxy.ProxyStats {
+	return proxy.GetGlobalProxyStats()
+}
 
-	return tlsConn, nil
+// IsProxyEnabled 检查是否启用了代理
+func IsProxyEnabled() bool {
+	return proxy.IsProxyEnabledGlobally()
+}
+
+// CloseProxy 关闭代理连接
+func CloseProxy() error {
+	return proxy.CloseGlobalProxy()
 }
