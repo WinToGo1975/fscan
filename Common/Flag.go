@@ -7,7 +7,73 @@ import (
 	"strings"
 
 	"github.com/fatih/color"
+	"github.com/shadow1ng/fscan/Common/config"
 )
+
+// Flag专用变量 (只在Flag.go中使用的变量直接定义在这里)
+var (
+	ExcludeHosts string
+	Ports        string
+	ExcludePorts string
+	AddPorts     string
+	HostsFile    string
+	PortsFile    string
+	
+	ModuleThreadNum   int
+	GlobalTimeout     int64
+	LiveTop           int
+	UsePing           bool
+	EnableFingerprint bool
+	
+	AddUsers      string
+	AddPasswords  string
+	UsersFile     string
+	PasswordsFile string
+	HashFile      string
+	HashValue     string
+	Domain        string
+	SshKeyPath    string
+	
+	TargetURL    string
+	URLsFile     string
+	Cookie       string
+	WebTimeout   int64
+	UserAgent    string
+	Accept       string
+	
+	PocPath        string
+	PocFull        bool
+	DnsLog         bool
+	PocNum         int
+	DisablePocScan bool
+	
+	RedisFile         string
+	RedisShell        string
+	DisableRedis      bool
+	RedisWritePath    string
+	RedisWriteContent string
+	RedisWriteFile    string
+	
+	DisableBrute bool
+	MaxRetries   int
+	
+	DisableSave   bool
+	Silent        bool
+	ShowProgress  bool
+	ShowScanPlan  bool
+	SlowLogOutput bool
+	
+	Shellcode string
+	
+	// Parse.go 使用的变量
+	HostPort   []string
+	URLs       []string
+	HashValues []string
+	HashBytes  [][]byte
+)
+
+// Pocinfo POC信息变量
+var Pocinfo config.PocInfo
 
 func Banner() {
 	// 定义暗绿色系
