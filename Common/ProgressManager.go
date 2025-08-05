@@ -207,15 +207,15 @@ func (pm *ProgressManager) generateProgressBar() string {
 		}
 	} else {
 		// 彩色版本
-		bar = "│"
+		bar = "|"
 		for i := 0; i < barWidth; i++ {
 			if i < filled {
-				bar += "█"
+				bar += "#"
 			} else {
-				bar += "░"
+				bar += "."
 			}
 		}
-		bar += "│"
+		bar += "|"
 	}
 	
 	return fmt.Sprintf("%s %6.1f%% %s (%d/%d)%s%s", 
@@ -231,10 +231,10 @@ func (pm *ProgressManager) showCompletionInfo() {
 	
 	completionMsg := i18n.GetText("progress_scan_completed")
 	if NoColor {
-		fmt.Printf("✓ %s %d/%d (耗时: %s)\n", 
+		fmt.Printf("[完成] %s %d/%d (耗时: %s)\n", 
 			completionMsg, pm.total, pm.total, formatDuration(elapsed))
 	} else {
-		fmt.Printf("\033[32m✓ %s %d/%d\033[0m \033[90m(耗时: %s)\033[0m\n", 
+		fmt.Printf("\033[32m[完成] %s %d/%d\033[0m \033[90m(耗时: %s)\033[0m\n", 
 			completionMsg, pm.total, pm.total, formatDuration(elapsed))
 	}
 }

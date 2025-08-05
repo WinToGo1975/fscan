@@ -751,12 +751,12 @@ var coreMessages = map[string]map[string]string{
 		LangEN: "Port Scanning",
 	},
 	"progress_scan_completed": {
-		LangZH: "✅ 扫描完成:",
-		LangEN: "✅ Scan Completed:",
+		LangZH: "扫描完成:",
+		LangEN: "Scan Completed:",
 	},
 	"progress_port_scan_completed": {
-		LangZH: "🔍 端口扫描完成:",
-		LangEN: "🔍 Port Scan Completed:",
+		LangZH: "端口扫描完成:",
+		LangEN: "Port Scan Completed:",
 	},
 	"progress_open_ports": {
 		LangZH: "开放端口",

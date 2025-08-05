@@ -213,14 +213,14 @@ func read(text []byte, host string) error {
 	if len(ipv4Addrs) > 0 {
 		output.WriteString("\n   IPv4地址:")
 		for _, addr := range ipv4Addrs {
-			output.WriteString(fmt.Sprintf("\n      └─ %s", addr))
+			output.WriteString(fmt.Sprintf("\n      - %s", addr))
 		}
 	}
 
 	if len(ipv6Addrs) > 0 {
 		output.WriteString("\n   IPv6地址:")
 		for _, addr := range ipv6Addrs {
-			output.WriteString(fmt.Sprintf("\n      └─ %s", addr))
+			output.WriteString(fmt.Sprintf("\n      - %s", addr))
 		}
 	}
 
