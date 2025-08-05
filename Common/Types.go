@@ -1,59 +1,49 @@
-// Config/types.go
 package Common
 
-type HostInfo struct {
-	Host    string
-	Ports   string
-	Url     string
-	Infostr []string
-}
+import "github.com/shadow1ng/fscan/Common/Core"
 
-// 在 Common/const.go 中添加
-// 插件类型常量
+/*
+Types.go - 类型定义（向后兼容层）
+
+此文件保持向后兼容，实际类型定义和插件系统已迁移到Core/Plugin.go
+*/
+
+// =============================================================================
+// 向后兼容的类型别名
+// =============================================================================
+
+// HostInfo 主机信息结构 - 引用Core包中的定义
+type HostInfo = Core.HostInfo
+
+// ScanPlugin 扫描插件结构 - 引用Core包中的定义
+type ScanPlugin = Core.ScanPlugin
+
+// =============================================================================
+// 向后兼容的插件类型常量
+// =============================================================================
+
 const (
-	PluginTypeService = "service" // 服务类型插件
-	PluginTypeWeb     = "web"     // Web类型插件
-	PluginTypeLocal   = "local"   // 本地类型插件
+	PluginTypeService = Core.PluginTypeService // 服务类型插件
+	PluginTypeWeb     = Core.PluginTypeWeb     // Web类型插件
+	PluginTypeLocal   = Core.PluginTypeLocal   // 本地类型插件
+	PluginTypeBrute   = Core.PluginTypeBrute   // 暴力破解插件
+	PluginTypePoc     = Core.PluginTypePoc     // POC验证插件
+	PluginTypeScan    = Core.PluginTypeScan    // 扫描探测插件
 )
 
-// ScanPlugin 定义扫描插件的结构
-type ScanPlugin struct {
-	Name     string                // 插件名称
-	Ports    []int                 // 适用端口
-	Types    []string              // 插件类型标签，一个插件可以有多个类型
-	ScanFunc func(*HostInfo) error // 扫描函数
-}
+// =============================================================================
+// 向后兼容的插件管理函数
+// =============================================================================
 
-// 添加一个用于检查插件类型的辅助方法
-func (p ScanPlugin) HasType(typeName string) bool {
-	for _, t := range p.Types {
-		if t == typeName {
-			return true
-		}
-	}
-	return false
-}
-
-// HasPort 检查插件是否支持指定端口
-func (p *ScanPlugin) HasPort(port int) bool {
-	// 如果没有指定端口列表，表示支持所有端口
-	if len(p.Ports) == 0 {
-		return true
-	}
-
-	// 检查端口是否在支持列表中
-	for _, supportedPort := range p.Ports {
-		if port == supportedPort {
-			return true
-		}
-	}
-	return false
-}
-
-// PluginManager 管理插件注册
-var PluginManager = make(map[string]ScanPlugin)
-
-// RegisterPlugin 注册插件
+// RegisterPlugin 注册插件到全局管理器 - 保持向后兼容
 func RegisterPlugin(name string, plugin ScanPlugin) {
-	PluginManager[name] = plugin
+	Core.RegisterPlugin(name, plugin)
 }
+
+// GetGlobalPluginManager 获取全局插件管理器
+func GetGlobalPluginManager() *Core.PluginManager {
+	return Core.GetGlobalPluginManager()
+}
+
+// 向后兼容的全局变量 - 引用Core包中的定义
+var PluginManager = Core.LegacyPluginManager

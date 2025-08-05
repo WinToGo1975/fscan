@@ -1,71 +1,96 @@
 package Common
 
-/*
-Variables.go - 核心全局变量
+import "github.com/shadow1ng/fscan/Common/Core"
 
-只保留最核心的10-15个变量，其他变量直接内联到使用点或移除。
+/*
+Variables.go - 全局变量（向后兼容层）
+
+此文件保持向后兼容，实际变量管理已迁移到Core/Manager.go
+建议新代码使用Core.GetGlobalConfigManager()获取配置管理器
 */
 
-import "github.com/shadow1ng/fscan/Common/config"
+// =============================================================================
+// 向后兼容的全局变量 - 直接引用Core包中的定义
+// =============================================================================
 
-// 核心扫描配置 (保留最关键的)
+// 核心扫描配置
 var (
-	ScanMode    string // 扫描模式
-	ThreadNum   int    // 线程数
-	Timeout     int64  // 超时时间
-	DisablePing bool   // 禁用ping
-	LocalMode   bool   // 本地模式
+	ScanMode    = Core.ScanMode    // 扫描模式
+	ThreadNum   = Core.ThreadNum   // 线程数
+	Timeout     = Core.Timeout     // 超时时间
+	DisablePing = Core.DisablePing // 禁用ping
+	LocalMode   = Core.LocalMode   // 本地模式
 )
 
-// 基础认证配置 (合并最常用的)
+// 基础认证配置
 var (
-	Username string   // 用户名
-	Password string   // 密码
-	Userdict map[string][]string // 用户字典
-	Passwords []string // 密码列表
+	Username  = Core.Username  // 用户名
+	Password  = Core.Password  // 密码
+	Userdict  = Core.Userdict  // 用户字典
+	Passwords = Core.Passwords // 密码列表
 )
 
-// 网络配置 
+// 网络配置
 var (
-	HttpProxy   string // HTTP代理
-	Socks5Proxy string // SOCKS5代理
+	HttpProxy   = Core.HttpProxy   // HTTP代理
+	Socks5Proxy = Core.Socks5Proxy // SOCKS5代理
 )
 
 // 显示控制
 var (
-	NoColor  bool   // 禁用颜色
-	Language string // 语言
-	LogLevel string // 日志级别
+	NoColor  = Core.NoColor  // 禁用颜色
+	Language = Core.Language // 语言
+	LogLevel = Core.LogLevel // 日志级别
 )
 
-// 端口映射 (核心功能)
+// 端口映射
 var (
-	PortMap    map[int][]string
-	DefaultMap []string
+	PortMap    = Core.PortMap    // 端口映射
+	DefaultMap = Core.DefaultMap // 默认映射
 )
 
-// 初始化函数
-func init() {
-	// 设置默认值
-	ScanMode = "all"
-	ThreadNum = 600
-	Timeout = 3
-	LogLevel = LogLevelBaseInfoSuccess
-	Language = "zh"
-	
-	// 初始化映射和切片
-	Userdict = make(map[string][]string)
-	PortMap = make(map[int][]string)
-	DefaultMap = make([]string, 0)
-	
-	// 从config模块获取字典和映射
-	if serviceDict := config.GetGlobalServiceDict(); serviceDict != nil {
-		Userdict = serviceDict.GetAllUserDicts()
-		Passwords = serviceDict.GetPasswords()
-	}
-	
-	if probeMapping := config.GetGlobalProbeMapping(); probeMapping != nil {
-		PortMap = probeMapping.GetAllPortMappings()
-		DefaultMap = probeMapping.GetDefaultProbes()
-	}
+// 输出配置 (已在Bridge.go中定义，此处不重复声明)
+// var Outputfile, OutputFormat
+
+// 其他全局状态 (已在Flag.go中定义，此处不重复声明)  
+// var SlowLogOutput
+
+// =============================================================================
+// 向后兼容的访问函数
+// =============================================================================
+
+// GetGlobalConfigManager 获取全局配置管理器
+func GetGlobalConfigManager() *Core.ConfigManager {
+	return Core.GetGlobalConfigManager()
 }
+
+// InitGlobalConfig 初始化全局配置
+func InitGlobalConfig() {
+	Core.InitGlobalConfig()
+}
+
+// GetScanMode 获取扫描模式
+func GetScanMode() string {
+	return Core.GetScanMode()
+}
+
+// SetScanMode 设置扫描模式
+func SetScanMode(mode string) {
+	Core.SetScanMode(mode)
+}
+
+// GetThreadNum 获取线程数
+func GetThreadNum() int {
+	return Core.GetThreadNum()
+}
+
+// SetThreadNum 设置线程数
+func SetThreadNum(num int) {
+	Core.SetThreadNum(num)
+}
+
+// =============================================================================
+// 向后兼容的日志级别常量 (已在Bridge.go中定义，此处不重复声明)
+// =============================================================================
+
+// const LogLevelAll, LogLevelError, etc. - 已在Bridge.go中定义
