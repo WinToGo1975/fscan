@@ -1,49 +1,5 @@
 package config
 
-// 版本相关常量
-const (
-	// 版本信息
-	VersionMajor = 2
-	VersionMinor = 0
-	VersionPatch = 2
-	VersionFull  = "2.0.2"
-)
-
-// 默认扫描参数常量
-const (
-	// 线程数配置
-	DefaultThreadNum       = 600 // 默认扫描线程数
-	DefaultModuleThreadNum = 10  // 默认模块线程数
-	
-	// 超时配置
-	DefaultTimeout       = 3   // 默认超时时间(秒)
-	DefaultGlobalTimeout = 300 // 默认全局超时时间(秒) - 5分钟
-	DefaultWebTimeout    = 5   // 默认Web超时时间(秒)
-	
-	// 重试配置
-	DefaultMaxRetries    = 3   // 默认最大重试次数
-	
-	// 其他配置
-	DefaultPocNum        = 20  // 默认POC并发数
-)
-
-// 显示相关常量
-const (
-	DefaultLogLevel     = "SUCCESS"
-	DefaultLanguage     = "zh"
-	DefaultOutputFormat = "txt"
-	DefaultOutputFile   = "result.txt"
-)
-
-// 网络相关常量
-const (
-	// 默认User-Agent
-	DefaultUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/104.0.0.0 Safari/537.36"
-	
-	// 默认Accept头部
-	DefaultAccept = "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9"
-)
-
 // 默认探测器列表
 var DefaultProbeMap = []string{
 	"GenericLines",
@@ -234,13 +190,3 @@ var DefaultPasswords = []string{
 	"2wsx@WSX", "qwe123!@#", "Aa123456!", "A123456s!", "sa123456",
 	"1q2w3e", "Charge123", "Aa123456789", "elastic123",
 }
-
-// 默认通用用户名（当没有找到特定服务用户名时使用）
-var DefaultGenericUsers = []string{"admin", "root", "test", "user"}
-
-// 配置验证相关常量
-const (
-	MaxThreadNumWarning  = 1000 // 线程数警告阈值
-	MinTimeoutWarning    = 1    // 最小超时时间警告阈值
-	MinGlobalTimeout     = 60   // 最小全局超时时间
-)

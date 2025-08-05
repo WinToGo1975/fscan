@@ -152,27 +152,3 @@ type Config struct {
 	LastUpdated   time.Time            `json:"last_updated"`
 }
 
-// NewConfig 创建默认配置
-func NewConfig() *Config {
-	return &Config{
-		Application: &ApplicationConfig{
-			Version: Version{
-				Major: VersionMajor,
-				Minor: VersionMinor,
-				Patch: VersionPatch,
-				Full:  VersionFull,
-			},
-		},
-		ScanTarget:    &ScanTargetConfig{},
-		Credential:    &CredentialConfig{},
-		ScanControl:   &ScanControlConfig{},
-		InputFile:     &InputFileConfig{},
-		WebScan:       &WebScanConfig{},
-		VulnExploit:   &VulnExploitConfig{},
-		BruteForce:    &BruteForceConfig{},
-		Display:       &DisplayConfig{},
-		Output:        &OutputConfig{},
-		Network:       &NetworkConfig{},
-		LastUpdated:   time.Now(),
-	}
-}
