@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/shadow1ng/fscan/Common"
+	"github.com/shadow1ng/fscan/common"
 	"github.com/tomatome/grdp/core"
 	"github.com/tomatome/grdp/glog"
 	"github.com/tomatome/grdp/protocol/nla"
@@ -38,43 +38,43 @@ type RDPScanResult struct {
 }
 
 // RdpScan 执行RDP服务扫描
-func RdpScan(info *Common.HostInfo) error {
+func RdpScan(info *common.HostInfo) error {
 	defer func() {
 		if r := recover(); r != nil {
-			Common.LogError(fmt.Sprintf("RDP扫描panic: %v", r))
+			common.LogError(fmt.Sprintf("RDP扫描panic: %v", r))
 		}
 	}()
 
-	if Common.DisableBrute {
+	if common.DisableBrute {
 		return nil
 	}
 
 	port, _ := strconv.Atoi(info.Ports)
 	target := fmt.Sprintf("%v:%v", info.Host, port)
-	Common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
+	common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
 
 	// 设置全局超时上下文
-	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(Common.GlobalTimeout)*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(common.GlobalTimeout)*time.Second)
 	defer cancel()
 
 	// 构建凭据列表
 	var credentials []RDPCredential
-	for _, user := range Common.Userdict["rdp"] {
-		for _, pass := range Common.Passwords {
+	for _, user := range common.Userdict["rdp"] {
+		for _, pass := range common.Passwords {
 			actualPass := strings.Replace(pass, "{user}", user, -1)
 			credentials = append(credentials, RDPCredential{
 				Username: user,
 				Password: actualPass,
-				Domain:   Common.Domain,
+				Domain:   common.Domain,
 			})
 		}
 	}
 
-	Common.LogDebug(fmt.Sprintf("开始尝试用户名密码组合 (总用户数: %d, 总密码数: %d, 总组合数: %d)",
-		len(Common.Userdict["rdp"]), len(Common.Passwords), len(credentials)))
+	common.LogDebug(fmt.Sprintf("开始尝试用户名密码组合 (总用户数: %d, 总密码数: %d, 总组合数: %d)",
+		len(common.Userdict["rdp"]), len(common.Passwords), len(credentials)))
 
 	// 使用工作池并发扫描
-	result := concurrentRdpScan(ctx, info, credentials, port, Common.Timeout)
+	result := concurrentRdpScan(ctx, info, credentials, port, common.Timeout)
 	if result != nil {
 		// 记录成功结果
 		saveRdpResult(info, target, port, result.Credential)
@@ -84,18 +84,18 @@ func RdpScan(info *Common.HostInfo) error {
 	// 检查是否因为全局超时而退出
 	select {
 	case <-ctx.Done():
-		Common.LogDebug("RDP扫描全局超时")
+		common.LogDebug("RDP扫描全局超时")
 		return fmt.Errorf("全局超时")
 	default:
-		Common.LogDebug(fmt.Sprintf("扫描完成，共尝试 %d 个组合", len(credentials)))
+		common.LogDebug(fmt.Sprintf("扫描完成，共尝试 %d 个组合", len(credentials)))
 		return nil
 	}
 }
 
 // concurrentRdpScan 并发扫描RDP服务
-func concurrentRdpScan(ctx context.Context, info *Common.HostInfo, credentials []RDPCredential, port int, timeoutSeconds int64) *RDPScanResult {
+func concurrentRdpScan(ctx context.Context, info *common.HostInfo, credentials []RDPCredential, port int, timeoutSeconds int64) *RDPScanResult {
 	// 使用ModuleThreadNum控制并发数
-	maxConcurrent := Common.ModuleThreadNum
+	maxConcurrent := common.ModuleThreadNum
 	if maxConcurrent <= 0 {
 		maxConcurrent = 10 // 默认值
 	}
@@ -141,7 +141,7 @@ func concurrentRdpScan(ctx context.Context, info *Common.HostInfo, credentials [
 			case <-scanCtx.Done():
 				break
 			default:
-				Common.LogDebug(fmt.Sprintf("[%d/%d] 尝试: %s:%s", i+1, len(credentials), cred.Username, cred.Password))
+				common.LogDebug(fmt.Sprintf("[%d/%d] 尝试: %s:%s", i+1, len(credentials), cred.Username, cred.Password))
 				workChan <- cred
 			}
 		}
@@ -162,7 +162,7 @@ func concurrentRdpScan(ctx context.Context, info *Common.HostInfo, credentials [
 		}
 		return nil
 	case <-ctx.Done():
-		Common.LogDebug("RDP并发扫描全局超时")
+		common.LogDebug("RDP并发扫描全局超时")
 		scanCancel() // 确保取消所有未完成工作
 		return nil
 	}
@@ -229,7 +229,7 @@ func RdpConn(ip, domain, user, password string, port int, timeout int64) (bool, 
 }
 
 // saveRdpResult 保存RDP扫描结果
-func saveRdpResult(info *Common.HostInfo, target string, port int, credential RDPCredential) {
+func saveRdpResult(info *common.HostInfo, target string, port int, credential RDPCredential) {
 	var successMsg string
 
 	if credential.Domain != "" {
@@ -240,7 +240,7 @@ func saveRdpResult(info *Common.HostInfo, target string, port int, credential RD
 			target, credential.Username, credential.Password)
 	}
 
-	Common.LogSuccess(successMsg)
+	common.LogSuccess(successMsg)
 
 	// 保存结果
 	details := map[string]interface{}{
@@ -255,14 +255,14 @@ func saveRdpResult(info *Common.HostInfo, target string, port int, credential RD
 		details["domain"] = credential.Domain
 	}
 
-	vulnResult := &Common.ScanResult{
+	vulnResult := &common.ScanResult{
 		Time:    time.Now(),
-		Type:    Common.VULN,
+		Type:    common.VULN,
 		Target:  info.Host,
 		Status:  "vulnerable",
 		Details: details,
 	}
-	Common.SaveResult(vulnResult)
+	common.SaveResult(vulnResult)
 }
 
 // Client RDP客户端结构
@@ -291,7 +291,7 @@ func NewClient(host string, logLevel glog.LEVEL) *Client {
 // Login 执行RDP登录
 func (g *Client) Login(domain, user, pwd string, timeout int64) error {
 	// 建立TCP连接
-	conn, err := Common.WrapperTcpWithTimeout("tcp", g.Host, time.Duration(timeout)*time.Second)
+	conn, err := common.WrapperTcpWithTimeout("tcp", g.Host, time.Duration(timeout)*time.Second)
 	if err != nil {
 		return fmt.Errorf("[连接错误] %v", err)
 	}

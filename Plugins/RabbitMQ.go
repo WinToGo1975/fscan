@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 	amqp "github.com/rabbitmq/amqp091-go"
-	"github.com/shadow1ng/fscan/Common"
+	"github.com/shadow1ng/fscan/common"
 	"net"
 	"strings"
 	"sync"
@@ -26,35 +26,35 @@ type RabbitMQScanResult struct {
 }
 
 // RabbitMQScan 执行 RabbitMQ 服务扫描
-func RabbitMQScan(info *Common.HostInfo) error {
-	if Common.DisableBrute {
+func RabbitMQScan(info *common.HostInfo) error {
+	if common.DisableBrute {
 		return nil
 	}
 
 	target := fmt.Sprintf("%v:%v", info.Host, info.Ports)
-	Common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
+	common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
 
 	// 设置全局超时上下文
-	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(Common.GlobalTimeout)*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(common.GlobalTimeout)*time.Second)
 	defer cancel()
 
 	// 先测试默认账号 guest/guest
-	Common.LogDebug("尝试默认账号 guest/guest")
+	common.LogDebug("尝试默认账号 guest/guest")
 	defaultCredential := RabbitMQCredential{Username: "guest", Password: "guest"}
-	defaultResult := tryRabbitMQCredential(ctx, info, defaultCredential, Common.Timeout, Common.MaxRetries)
+	defaultResult := tryRabbitMQCredential(ctx, info, defaultCredential, common.Timeout, common.MaxRetries)
 
 	if defaultResult.Success {
 		saveRabbitMQResult(info, target, defaultResult.Credential)
 		return nil
 	} else if defaultResult.Error != nil {
 		// 打印默认账号的详细错误信息
-		Common.LogDebug(fmt.Sprintf("默认账号 guest/guest 失败，详细错误: %s", defaultResult.ErrorMsg))
+		common.LogDebug(fmt.Sprintf("默认账号 guest/guest 失败，详细错误: %s", defaultResult.ErrorMsg))
 	}
 
 	// 构建其他凭据列表
 	var credentials []RabbitMQCredential
-	for _, user := range Common.Userdict["rabbitmq"] {
-		for _, pass := range Common.Passwords {
+	for _, user := range common.Userdict["rabbitmq"] {
+		for _, pass := range common.Passwords {
 			actualPass := strings.Replace(pass, "{user}", user, -1)
 			credentials = append(credentials, RabbitMQCredential{
 				Username: user,
@@ -63,11 +63,11 @@ func RabbitMQScan(info *Common.HostInfo) error {
 		}
 	}
 
-	Common.LogDebug(fmt.Sprintf("开始尝试用户名密码组合 (总用户数: %d, 总密码数: %d, 总组合数: %d)",
-		len(Common.Userdict["rabbitmq"]), len(Common.Passwords), len(credentials)))
+	common.LogDebug(fmt.Sprintf("开始尝试用户名密码组合 (总用户数: %d, 总密码数: %d, 总组合数: %d)",
+		len(common.Userdict["rabbitmq"]), len(common.Passwords), len(credentials)))
 
 	// 使用工作池并发扫描
-	result := concurrentRabbitMQScan(ctx, info, credentials, Common.Timeout, Common.MaxRetries)
+	result := concurrentRabbitMQScan(ctx, info, credentials, common.Timeout, common.MaxRetries)
 	if result != nil {
 		// 记录成功结果
 		saveRabbitMQResult(info, target, result.Credential)
@@ -77,18 +77,18 @@ func RabbitMQScan(info *Common.HostInfo) error {
 	// 检查是否因为全局超时而退出
 	select {
 	case <-ctx.Done():
-		Common.LogDebug("RabbitMQ扫描全局超时")
+		common.LogDebug("RabbitMQ扫描全局超时")
 		return fmt.Errorf("全局超时")
 	default:
-		Common.LogDebug(fmt.Sprintf("扫描完成，共尝试 %d 个组合", len(credentials)+1)) // +1 是因为还尝试了默认账号
+		common.LogDebug(fmt.Sprintf("扫描完成，共尝试 %d 个组合", len(credentials)+1)) // +1 是因为还尝试了默认账号
 		return nil
 	}
 }
 
 // concurrentRabbitMQScan 并发扫描RabbitMQ服务
-func concurrentRabbitMQScan(ctx context.Context, info *Common.HostInfo, credentials []RabbitMQCredential, timeoutSeconds int64, maxRetries int) *RabbitMQScanResult {
+func concurrentRabbitMQScan(ctx context.Context, info *common.HostInfo, credentials []RabbitMQCredential, timeoutSeconds int64, maxRetries int) *RabbitMQScanResult {
 	// 使用ModuleThreadNum控制并发数
-	maxConcurrent := Common.ModuleThreadNum
+	maxConcurrent := common.ModuleThreadNum
 	if maxConcurrent <= 0 {
 		maxConcurrent = 10 // 默认值
 	}
@@ -134,7 +134,7 @@ func concurrentRabbitMQScan(ctx context.Context, info *Common.HostInfo, credenti
 			case <-scanCtx.Done():
 				break
 			default:
-				Common.LogDebug(fmt.Sprintf("[%d/%d] 尝试: %s:%s", i+1, len(credentials), cred.Username, cred.Password))
+				common.LogDebug(fmt.Sprintf("[%d/%d] 尝试: %s:%s", i+1, len(credentials), cred.Username, cred.Password))
 				workChan <- cred
 			}
 		}
@@ -155,14 +155,14 @@ func concurrentRabbitMQScan(ctx context.Context, info *Common.HostInfo, credenti
 		}
 		return nil
 	case <-ctx.Done():
-		Common.LogDebug("RabbitMQ并发扫描全局超时")
+		common.LogDebug("RabbitMQ并发扫描全局超时")
 		scanCancel() // 确保取消所有未完成工作
 		return nil
 	}
 }
 
 // tryRabbitMQCredential 尝试单个RabbitMQ凭据
-func tryRabbitMQCredential(ctx context.Context, info *Common.HostInfo, credential RabbitMQCredential, timeoutSeconds int64, maxRetries int) *RabbitMQScanResult {
+func tryRabbitMQCredential(ctx context.Context, info *common.HostInfo, credential RabbitMQCredential, timeoutSeconds int64, maxRetries int) *RabbitMQScanResult {
 	var lastErr error
 	var errorMsg string
 
@@ -177,7 +177,7 @@ func tryRabbitMQCredential(ctx context.Context, info *Common.HostInfo, credentia
 			}
 		default:
 			if retry > 0 {
-				Common.LogDebug(fmt.Sprintf("第%d次重试: %s:%s", retry+1, credential.Username, credential.Password))
+				common.LogDebug(fmt.Sprintf("第%d次重试: %s:%s", retry+1, credential.Username, credential.Password))
 				time.Sleep(500 * time.Millisecond) // 重试前等待
 			}
 
@@ -197,19 +197,19 @@ func tryRabbitMQCredential(ctx context.Context, info *Common.HostInfo, credentia
 			errorMsg = detailErr
 
 			// 打印详细的错误信息，包括所有原始错误信息
-			Common.LogDebug(fmt.Sprintf("凭据 %s:%s 失败，错误详情: %s",
+			common.LogDebug(fmt.Sprintf("凭据 %s:%s 失败，错误详情: %s",
 				credential.Username, credential.Password, errorMsg))
 
 			if err != nil {
 				// 可以根据错误信息类型来决定是否需要重试
 				// 例如，如果错误是认证错误，则无需重试
 				if strings.Contains(errorMsg, "ACCESS_REFUSED") {
-					Common.LogDebug("认证错误，无需重试")
+					common.LogDebug("认证错误，无需重试")
 					break
 				}
 
 				// 检查是否需要重试
-				if retryErr := Common.CheckErrs(err); retryErr == nil {
+				if retryErr := common.CheckErrs(err); retryErr == nil {
 					break // 不需要重试的错误
 				}
 			}
@@ -225,7 +225,7 @@ func tryRabbitMQCredential(ctx context.Context, info *Common.HostInfo, credentia
 }
 
 // RabbitMQConn 尝试 RabbitMQ 连接
-func RabbitMQConn(ctx context.Context, info *Common.HostInfo, user string, pass string) (bool, error, string) {
+func RabbitMQConn(ctx context.Context, info *common.HostInfo, user string, pass string) (bool, error, string) {
 	host, port := info.Host, info.Ports
 
 	// 构造 AMQP URL
@@ -243,7 +243,7 @@ func RabbitMQConn(ctx context.Context, info *Common.HostInfo, user string, pass 
 		// 配置连接
 		config := amqp.Config{
 			Dial: func(network, addr string) (net.Conn, error) {
-				dialer := &net.Dialer{Timeout: time.Duration(Common.Timeout) * time.Second}
+				dialer := &net.Dialer{Timeout: time.Duration(common.Timeout) * time.Second}
 				return dialer.DialContext(ctx, network, addr)
 			},
 		}
@@ -285,15 +285,15 @@ func RabbitMQConn(ctx context.Context, info *Common.HostInfo, user string, pass 
 }
 
 // saveRabbitMQResult 保存RabbitMQ扫描结果
-func saveRabbitMQResult(info *Common.HostInfo, target string, credential RabbitMQCredential) {
+func saveRabbitMQResult(info *common.HostInfo, target string, credential RabbitMQCredential) {
 	successMsg := fmt.Sprintf("RabbitMQ服务 %s 连接成功 用户名: %v 密码: %v",
 		target, credential.Username, credential.Password)
-	Common.LogSuccess(successMsg)
+	common.LogSuccess(successMsg)
 
 	// 保存结果
-	vulnResult := &Common.ScanResult{
+	vulnResult := &common.ScanResult{
 		Time:   time.Now(),
-		Type:   Common.VULN,
+		Type:   common.VULN,
 		Target: info.Host,
 		Status: "vulnerable",
 		Details: map[string]interface{}{
@@ -304,5 +304,5 @@ func saveRabbitMQResult(info *Common.HostInfo, target string, credential RabbitM
 			"type":     "weak-password",
 		},
 	}
-	Common.SaveResult(vulnResult)
+	common.SaveResult(vulnResult)
 }

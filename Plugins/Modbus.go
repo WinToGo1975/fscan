@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/shadow1ng/fscan/Common"
+	"github.com/shadow1ng/fscan/common"
 )
 
 // ModbusScanResult 表示 Modbus 扫描结果
@@ -17,16 +17,16 @@ type ModbusScanResult struct {
 }
 
 // ModbusScan 执行 Modbus 服务扫描
-func ModbusScan(info *Common.HostInfo) error {
+func ModbusScan(info *common.HostInfo) error {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
-	Common.LogDebug(fmt.Sprintf("开始 Modbus 扫描: %s", target))
+	common.LogDebug(fmt.Sprintf("开始 Modbus 扫描: %s", target))
 
 	// 设置全局超时上下文
-	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(Common.GlobalTimeout)*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(common.GlobalTimeout)*time.Second)
 	defer cancel()
 
 	// 执行扫描
-	result := tryModbusScan(ctx, info, Common.Timeout, Common.MaxRetries)
+	result := tryModbusScan(ctx, info, common.Timeout, common.MaxRetries)
 
 	if result.Success {
 		// 保存扫描结果
@@ -37,20 +37,20 @@ func ModbusScan(info *Common.HostInfo) error {
 	// 检查是否因为全局超时而退出
 	select {
 	case <-ctx.Done():
-		Common.LogDebug("Modbus 扫描全局超时")
+		common.LogDebug("Modbus 扫描全局超时")
 		return fmt.Errorf("全局超时")
 	default:
 		if result.Error != nil {
-			Common.LogDebug(fmt.Sprintf("Modbus 扫描失败: %v", result.Error))
+			common.LogDebug(fmt.Sprintf("Modbus 扫描失败: %v", result.Error))
 			return result.Error
 		}
-		Common.LogDebug("Modbus 扫描完成，未发现服务")
+		common.LogDebug("Modbus 扫描完成，未发现服务")
 		return nil
 	}
 }
 
 // tryModbusScan 尝试单个 Modbus 扫描
-func tryModbusScan(ctx context.Context, info *Common.HostInfo, timeoutSeconds int64, maxRetries int) *ModbusScanResult {
+func tryModbusScan(ctx context.Context, info *common.HostInfo, timeoutSeconds int64, maxRetries int) *ModbusScanResult {
 	var lastErr error
 	host, port := info.Host, info.Ports
 	target := fmt.Sprintf("%s:%s", host, port)
@@ -64,7 +64,7 @@ func tryModbusScan(ctx context.Context, info *Common.HostInfo, timeoutSeconds in
 			}
 		default:
 			if retry > 0 {
-				Common.LogDebug(fmt.Sprintf("第%d次重试 Modbus 扫描: %s", retry+1, target))
+				common.LogDebug(fmt.Sprintf("第%d次重试 Modbus 扫描: %s", retry+1, target))
 				time.Sleep(500 * time.Millisecond) // 重试前等待
 			}
 
@@ -77,7 +77,7 @@ func tryModbusScan(ctx context.Context, info *Common.HostInfo, timeoutSeconds in
 			// 在协程中执行扫描
 			go func() {
 				// 尝试建立连接
-				conn, err := Common.WrapperTcpWithContext(connCtx, "tcp", target)
+				conn, err := common.WrapperTcpWithContext(connCtx, "tcp", target)
 				if err != nil {
 					select {
 					case <-connCtx.Done():
@@ -171,7 +171,7 @@ func tryModbusScan(ctx context.Context, info *Common.HostInfo, timeoutSeconds in
 			lastErr = result.Error
 			if result.Error != nil {
 				// 检查是否需要重试
-				if retryErr := Common.CheckErrs(result.Error); retryErr == nil {
+				if retryErr := common.CheckErrs(result.Error); retryErr == nil {
 					break // 不需要重试的错误
 				}
 			}
@@ -249,11 +249,11 @@ func parseModbusResponse(response []byte) string {
 }
 
 // saveModbusResult 保存Modbus扫描结果
-func saveModbusResult(info *Common.HostInfo, target string, result *ModbusScanResult) {
+func saveModbusResult(info *common.HostInfo, target string, result *ModbusScanResult) {
 	// 保存扫描结果
-	scanResult := &Common.ScanResult{
+	scanResult := &common.ScanResult{
 		Time:   time.Now(),
-		Type:   Common.VULN,
+		Type:   common.VULN,
 		Target: info.Host,
 		Status: "vulnerable",
 		Details: map[string]interface{}{
@@ -263,11 +263,11 @@ func saveModbusResult(info *Common.HostInfo, target string, result *ModbusScanRe
 			"device_info": result.DeviceInfo,
 		},
 	}
-	Common.SaveResult(scanResult)
+	common.SaveResult(scanResult)
 
 	// 控制台输出
-	Common.LogSuccess(fmt.Sprintf("Modbus服务 %s 无认证访问", target))
+	common.LogSuccess(fmt.Sprintf("Modbus服务 %s 无认证访问", target))
 	if result.DeviceInfo != "" {
-		Common.LogSuccess(fmt.Sprintf("设备信息: %s", result.DeviceInfo))
+		common.LogSuccess(fmt.Sprintf("设备信息: %s", result.DeviceInfo))
 	}
 }

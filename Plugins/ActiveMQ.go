@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/shadow1ng/fscan/Common"
+	"github.com/shadow1ng/fscan/common"
 )
 
 // ActiveMQCredential 表示一个ActiveMQ凭据
@@ -23,23 +23,23 @@ type ActiveMQScanResult struct {
 	Credential ActiveMQCredential
 }
 
-func ActiveMQScan(info *Common.HostInfo) (tmperr error) {
-	if Common.DisableBrute {
+func ActiveMQScan(info *common.HostInfo) (tmperr error) {
+	if common.DisableBrute {
 		return
 	}
 
 	target := fmt.Sprintf("%v:%v", info.Host, info.Ports)
-	Common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
+	common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
 
 	// 设置全局超时上下文
-	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(Common.GlobalTimeout)*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(common.GlobalTimeout)*time.Second)
 	defer cancel()
 
 	// 先尝试默认账户
-	Common.LogDebug("尝试默认账户 admin:admin")
+	common.LogDebug("尝试默认账户 admin:admin")
 
 	defaultCredential := ActiveMQCredential{Username: "admin", Password: "admin"}
-	defaultResult := tryActiveCredential(ctx, info, defaultCredential, Common.Timeout, Common.MaxRetries)
+	defaultResult := tryActiveCredential(ctx, info, defaultCredential, common.Timeout, common.MaxRetries)
 
 	if defaultResult.Success {
 		saveActiveMQSuccess(info, target, defaultResult.Credential)
@@ -47,12 +47,12 @@ func ActiveMQScan(info *Common.HostInfo) (tmperr error) {
 	}
 
 	// 生成所有凭据组合
-	credentials := generateActiveMQCredentials(Common.Userdict["activemq"], Common.Passwords)
-	Common.LogDebug(fmt.Sprintf("开始尝试用户名密码组合 (总用户数: %d, 总密码数: %d, 总组合数: %d)",
-		len(Common.Userdict["activemq"]), len(Common.Passwords), len(credentials)))
+	credentials := generateActiveMQCredentials(common.Userdict["activemq"], common.Passwords)
+	common.LogDebug(fmt.Sprintf("开始尝试用户名密码组合 (总用户数: %d, 总密码数: %d, 总组合数: %d)",
+		len(common.Userdict["activemq"]), len(common.Passwords), len(credentials)))
 
 	// 使用工作池并发扫描
-	result := concurrentActiveMQScan(ctx, info, credentials, Common.Timeout, Common.MaxRetries)
+	result := concurrentActiveMQScan(ctx, info, credentials, common.Timeout, common.MaxRetries)
 	if result != nil {
 		// 记录成功结果
 		saveActiveMQSuccess(info, target, result.Credential)
@@ -62,10 +62,10 @@ func ActiveMQScan(info *Common.HostInfo) (tmperr error) {
 	// 检查是否因为全局超时而退出
 	select {
 	case <-ctx.Done():
-		Common.LogDebug("ActiveMQ扫描全局超时")
+		common.LogDebug("ActiveMQ扫描全局超时")
 		return fmt.Errorf("全局超时")
 	default:
-		Common.LogDebug(fmt.Sprintf("扫描完成，共尝试 %d 个组合", len(credentials)+1)) // +1 是因为还尝试了默认凭据
+		common.LogDebug(fmt.Sprintf("扫描完成，共尝试 %d 个组合", len(credentials)+1)) // +1 是因为还尝试了默认凭据
 		return nil
 	}
 }
@@ -86,9 +86,9 @@ func generateActiveMQCredentials(users, passwords []string) []ActiveMQCredential
 }
 
 // concurrentActiveMQScan 并发扫描ActiveMQ服务
-func concurrentActiveMQScan(ctx context.Context, info *Common.HostInfo, credentials []ActiveMQCredential, timeoutSeconds int64, maxRetries int) *ActiveMQScanResult {
+func concurrentActiveMQScan(ctx context.Context, info *common.HostInfo, credentials []ActiveMQCredential, timeoutSeconds int64, maxRetries int) *ActiveMQScanResult {
 	// 使用ModuleThreadNum控制并发数
-	maxConcurrent := Common.ModuleThreadNum
+	maxConcurrent := common.ModuleThreadNum
 	if maxConcurrent <= 0 {
 		maxConcurrent = 10 // 默认值
 	}
@@ -134,7 +134,7 @@ func concurrentActiveMQScan(ctx context.Context, info *Common.HostInfo, credenti
 			case <-scanCtx.Done():
 				break
 			default:
-				Common.LogDebug(fmt.Sprintf("[%d/%d] 尝试: %s:%s", i+1, len(credentials), cred.Username, cred.Password))
+				common.LogDebug(fmt.Sprintf("[%d/%d] 尝试: %s:%s", i+1, len(credentials), cred.Username, cred.Password))
 				workChan <- cred
 			}
 		}
@@ -155,14 +155,14 @@ func concurrentActiveMQScan(ctx context.Context, info *Common.HostInfo, credenti
 		}
 		return nil
 	case <-ctx.Done():
-		Common.LogDebug("ActiveMQ并发扫描全局超时")
+		common.LogDebug("ActiveMQ并发扫描全局超时")
 		scanCancel() // 确保取消所有未完成工作
 		return nil
 	}
 }
 
 // tryActiveCredential 尝试单个ActiveMQ凭据
-func tryActiveCredential(ctx context.Context, info *Common.HostInfo, credential ActiveMQCredential, timeoutSeconds int64, maxRetries int) *ActiveMQScanResult {
+func tryActiveCredential(ctx context.Context, info *common.HostInfo, credential ActiveMQCredential, timeoutSeconds int64, maxRetries int) *ActiveMQScanResult {
 	var lastErr error
 
 	for retry := 0; retry < maxRetries; retry++ {
@@ -175,7 +175,7 @@ func tryActiveCredential(ctx context.Context, info *Common.HostInfo, credential 
 			}
 		default:
 			if retry > 0 {
-				Common.LogDebug(fmt.Sprintf("第%d次重试: %s:%s", retry+1, credential.Username, credential.Password))
+				common.LogDebug(fmt.Sprintf("第%d次重试: %s:%s", retry+1, credential.Username, credential.Password))
 				time.Sleep(500 * time.Millisecond) // 重试前等待
 			}
 
@@ -194,7 +194,7 @@ func tryActiveCredential(ctx context.Context, info *Common.HostInfo, credential 
 			lastErr = err
 			if err != nil {
 				// 检查是否需要重试
-				if retryErr := Common.CheckErrs(err); retryErr == nil {
+				if retryErr := common.CheckErrs(err); retryErr == nil {
 					break // 不需要重试的错误
 				}
 			}
@@ -209,11 +209,11 @@ func tryActiveCredential(ctx context.Context, info *Common.HostInfo, credential 
 }
 
 // ActiveMQConn 尝试ActiveMQ连接
-func ActiveMQConn(ctx context.Context, info *Common.HostInfo, user string, pass string) (bool, error) {
+func ActiveMQConn(ctx context.Context, info *common.HostInfo, user string, pass string) (bool, error) {
 	addr := fmt.Sprintf("%s:%v", info.Host, info.Ports)
 
 	// 使用上下文创建带超时的连接
-	conn, err := Common.WrapperTcpWithTimeout("tcp", addr, time.Duration(Common.Timeout)*time.Second)
+	conn, err := common.WrapperTcpWithTimeout("tcp", addr, time.Duration(common.Timeout)*time.Second)
 	if err != nil {
 		return false, err
 	}
@@ -231,7 +231,7 @@ func ActiveMQConn(ctx context.Context, info *Common.HostInfo, user string, pass 
 		stompConnect := fmt.Sprintf("CONNECT\naccept-version:1.0,1.1,1.2\nhost:/\nlogin:%s\npasscode:%s\n\n\x00", user, pass)
 
 		// 发送认证请求
-		conn.SetWriteDeadline(time.Now().Add(time.Duration(Common.Timeout) * time.Second))
+		conn.SetWriteDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
 		if _, err := conn.Write([]byte(stompConnect)); err != nil {
 			select {
 			case <-ctx.Done():
@@ -244,7 +244,7 @@ func ActiveMQConn(ctx context.Context, info *Common.HostInfo, user string, pass 
 		}
 
 		// 读取响应
-		conn.SetReadDeadline(time.Now().Add(time.Duration(Common.Timeout) * time.Second))
+		conn.SetReadDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
 		respBuf := make([]byte, 1024)
 		n, err := conn.Read(respBuf)
 		if err != nil {
@@ -294,15 +294,15 @@ func ActiveMQConn(ctx context.Context, info *Common.HostInfo, user string, pass 
 }
 
 // saveActiveMQSuccess 记录并保存ActiveMQ成功结果
-func saveActiveMQSuccess(info *Common.HostInfo, target string, credential ActiveMQCredential) {
+func saveActiveMQSuccess(info *common.HostInfo, target string, credential ActiveMQCredential) {
 	successMsg := fmt.Sprintf("ActiveMQ服务 %s 成功爆破 用户名: %v 密码: %v",
 		target, credential.Username, credential.Password)
-	Common.LogSuccess(successMsg)
+	common.LogSuccess(successMsg)
 
 	// 保存结果
-	result := &Common.ScanResult{
+	result := &common.ScanResult{
 		Time:   time.Now(),
-		Type:   Common.VULN,
+		Type:   common.VULN,
 		Target: info.Host,
 		Status: "vulnerable",
 		Details: map[string]interface{}{
@@ -313,5 +313,5 @@ func saveActiveMQSuccess(info *Common.HostInfo, target string, credential Active
 			"type":     "weak-password",
 		},
 	}
-	Common.SaveResult(result)
+	common.SaveResult(result)
 }

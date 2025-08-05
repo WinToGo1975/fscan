@@ -3,7 +3,7 @@ package Plugins
 import (
 	"context"
 	"fmt"
-	"github.com/shadow1ng/fscan/Common"
+	"github.com/shadow1ng/fscan/common"
 	"golang.org/x/crypto/ssh"
 	"io/ioutil"
 	"net"
@@ -26,16 +26,16 @@ type SshScanResult struct {
 }
 
 // SshScan 扫描SSH服务弱密码
-func SshScan(info *Common.HostInfo) error {
-	if Common.DisableBrute {
+func SshScan(info *common.HostInfo) error {
+	if common.DisableBrute {
 		return nil
 	}
 
 	target := fmt.Sprintf("%v:%v", info.Host, info.Ports)
-	Common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
+	common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
 
 	// 创建全局超时上下文
-	globalCtx, globalCancel := context.WithTimeout(context.Background(), time.Duration(Common.GlobalTimeout)*time.Second)
+	globalCtx, globalCancel := context.WithTimeout(context.Background(), time.Duration(common.GlobalTimeout)*time.Second)
 	defer globalCancel()
 
 	// 创建结果通道
@@ -44,19 +44,19 @@ func SshScan(info *Common.HostInfo) error {
 	// 启动一个协程进行扫描
 	go func() {
 		// 如果指定了SSH密钥，使用密钥认证而非密码爆破
-		if Common.SshKeyPath != "" {
-			Common.LogDebug(fmt.Sprintf("使用SSH密钥认证: %s", Common.SshKeyPath))
+		if common.SshKeyPath != "" {
+			common.LogDebug(fmt.Sprintf("使用SSH密钥认证: %s", common.SshKeyPath))
 
 			// 尝试使用密钥连接各个用户
-			for _, user := range Common.Userdict["ssh"] {
+			for _, user := range common.Userdict["ssh"] {
 				select {
 				case <-globalCtx.Done():
-					Common.LogDebug("全局超时，中止密钥认证")
+					common.LogDebug("全局超时，中止密钥认证")
 					return
 				default:
-					Common.LogDebug(fmt.Sprintf("尝试使用密钥认证用户: %s", user))
+					common.LogDebug(fmt.Sprintf("尝试使用密钥认证用户: %s", user))
 
-					success, err := attemptKeyAuth(info, user, Common.SshKeyPath, Common.Timeout)
+					success, err := attemptKeyAuth(info, user, common.SshKeyPath, common.Timeout)
 					if success {
 						credential := SshCredential{
 							Username: user,
@@ -69,23 +69,23 @@ func SshScan(info *Common.HostInfo) error {
 						}
 						return
 					} else {
-						Common.LogDebug(fmt.Sprintf("密钥认证失败: %s, 错误: %v", user, err))
+						common.LogDebug(fmt.Sprintf("密钥认证失败: %s, 错误: %v", user, err))
 					}
 				}
 			}
 
-			Common.LogDebug("所有用户密钥认证均失败")
+			common.LogDebug("所有用户密钥认证均失败")
 			resultChan <- nil
 			return
 		}
 
 		// 否则使用密码爆破
-		credentials := generateCredentials(Common.Userdict["ssh"], Common.Passwords)
-		Common.LogDebug(fmt.Sprintf("开始尝试用户名密码组合 (总用户数: %d, 总密码数: %d, 总组合数: %d)",
-			len(Common.Userdict["ssh"]), len(Common.Passwords), len(credentials)))
+		credentials := generateCredentials(common.Userdict["ssh"], common.Passwords)
+		common.LogDebug(fmt.Sprintf("开始尝试用户名密码组合 (总用户数: %d, 总密码数: %d, 总组合数: %d)",
+			len(common.Userdict["ssh"]), len(common.Passwords), len(credentials)))
 
 		// 使用工作池并发扫描
-		result := concurrentSshScan(globalCtx, info, credentials, Common.Timeout, Common.MaxRetries, Common.ModuleThreadNum)
+		result := concurrentSshScan(globalCtx, info, credentials, common.Timeout, common.MaxRetries, common.ModuleThreadNum)
 		resultChan <- result
 	}()
 
@@ -98,16 +98,16 @@ func SshScan(info *Common.HostInfo) error {
 			return nil
 		}
 	case <-globalCtx.Done():
-		Common.LogDebug(fmt.Sprintf("扫描 %s 全局超时", target))
+		common.LogDebug(fmt.Sprintf("扫描 %s 全局超时", target))
 		return fmt.Errorf("全局超时，扫描未完成")
 	}
 
-	Common.LogDebug(fmt.Sprintf("扫描完成，未发现有效凭据"))
+	common.LogDebug(fmt.Sprintf("扫描完成，未发现有效凭据"))
 	return nil
 }
 
 // attemptKeyAuth 尝试使用SSH密钥认证
-func attemptKeyAuth(info *Common.HostInfo, username, keyPath string, timeoutSeconds int64) (bool, error) {
+func attemptKeyAuth(info *common.HostInfo, username, keyPath string, timeoutSeconds int64) (bool, error) {
 	pemBytes, err := ioutil.ReadFile(keyPath)
 	if err != nil {
 		return false, fmt.Errorf("读取密钥失败: %v", err)
@@ -158,7 +158,7 @@ func generateCredentials(users, passwords []string) []SshCredential {
 }
 
 // concurrentSshScan 并发扫描SSH服务
-func concurrentSshScan(ctx context.Context, info *Common.HostInfo, credentials []SshCredential, timeout int64, maxRetries, maxThreads int) *SshScanResult {
+func concurrentSshScan(ctx context.Context, info *common.HostInfo, credentials []SshCredential, timeout int64, maxRetries, maxThreads int) *SshScanResult {
 	// 限制并发数
 	if maxThreads <= 0 {
 		maxThreads = 10 // 默认值
@@ -206,7 +206,7 @@ func concurrentSshScan(ctx context.Context, info *Common.HostInfo, credentials [
 			case <-scanCtx.Done():
 				break
 			default:
-				Common.LogDebug(fmt.Sprintf("[%d/%d] 尝试: %s:%s", i+1, len(credentials), cred.Username, cred.Password))
+				common.LogDebug(fmt.Sprintf("[%d/%d] 尝试: %s:%s", i+1, len(credentials), cred.Username, cred.Password))
 				workChan <- cred
 			}
 		}
@@ -226,19 +226,19 @@ func concurrentSshScan(ctx context.Context, info *Common.HostInfo, credentials [
 			return result
 		}
 	case <-ctx.Done():
-		Common.LogDebug("父上下文取消，中止所有扫描")
+		common.LogDebug("父上下文取消，中止所有扫描")
 	}
 
 	return nil
 }
 
 // trySshCredential 尝试单个SSH凭据
-func trySshCredential(info *Common.HostInfo, credential SshCredential, timeout int64, maxRetries int) *SshScanResult {
+func trySshCredential(info *common.HostInfo, credential SshCredential, timeout int64, maxRetries int) *SshScanResult {
 	var lastErr error
 
 	for retry := 0; retry < maxRetries; retry++ {
 		if retry > 0 {
-			Common.LogDebug(fmt.Sprintf("第%d次重试: %s:%s", retry+1, credential.Username, credential.Password))
+			common.LogDebug(fmt.Sprintf("第%d次重试: %s:%s", retry+1, credential.Username, credential.Password))
 			time.Sleep(500 * time.Millisecond) // 重试前等待
 		}
 
@@ -253,7 +253,7 @@ func trySshCredential(info *Common.HostInfo, credential SshCredential, timeout i
 		lastErr = err
 		if err != nil {
 			// 检查是否需要重试
-			if retryErr := Common.CheckErrs(err); retryErr == nil {
+			if retryErr := common.CheckErrs(err); retryErr == nil {
 				break // 不需要重试的错误
 			}
 		}
@@ -267,7 +267,7 @@ func trySshCredential(info *Common.HostInfo, credential SshCredential, timeout i
 }
 
 // attemptSshConnection 尝试SSH连接
-func attemptSshConnection(info *Common.HostInfo, username, password string, timeoutSeconds int64) (bool, error) {
+func attemptSshConnection(info *common.HostInfo, username, password string, timeoutSeconds int64) (bool, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(timeoutSeconds)*time.Second)
 	defer cancel()
 
@@ -296,7 +296,7 @@ func attemptSshConnection(info *Common.HostInfo, username, password string, time
 }
 
 // sshConnect 建立SSH连接并验证
-func sshConnect(info *Common.HostInfo, username, password string, timeoutSeconds int64) (bool, error) {
+func sshConnect(info *common.HostInfo, username, password string, timeoutSeconds int64) (bool, error) {
 	auth := []ssh.AuthMethod{ssh.Password(password)}
 
 	config := &ssh.ClientConfig{
@@ -324,7 +324,7 @@ func sshConnect(info *Common.HostInfo, username, password string, timeoutSeconds
 }
 
 // logAndSaveSuccess 记录并保存成功结果
-func logAndSaveSuccess(info *Common.HostInfo, target string, result *SshScanResult) {
+func logAndSaveSuccess(info *common.HostInfo, target string, result *SshScanResult) {
 	var successMsg string
 	details := map[string]interface{}{
 		"port":     info.Ports,
@@ -334,11 +334,11 @@ func logAndSaveSuccess(info *Common.HostInfo, target string, result *SshScanResu
 	}
 
 	// 区分密钥认证和密码认证
-	if Common.SshKeyPath != "" {
+	if common.SshKeyPath != "" {
 		successMsg = fmt.Sprintf("SSH密钥认证成功 %s User:%v KeyPath:%v",
-			target, result.Credential.Username, Common.SshKeyPath)
+			target, result.Credential.Username, common.SshKeyPath)
 		details["auth_type"] = "key"
-		details["key_path"] = Common.SshKeyPath
+		details["key_path"] = common.SshKeyPath
 	} else {
 		successMsg = fmt.Sprintf("SSH密码认证成功 %s User:%v Pass:%v",
 			target, result.Credential.Username, result.Credential.Password)
@@ -346,14 +346,14 @@ func logAndSaveSuccess(info *Common.HostInfo, target string, result *SshScanResu
 		details["password"] = result.Credential.Password
 	}
 
-	Common.LogSuccess(successMsg)
+	common.LogSuccess(successMsg)
 
-	vulnResult := &Common.ScanResult{
+	vulnResult := &common.ScanResult{
 		Time:    time.Now(),
-		Type:    Common.VULN,
+		Type:    common.VULN,
 		Target:  info.Host,
 		Status:  "vulnerable",
 		Details: details,
 	}
-	Common.SaveResult(vulnResult)
+	common.SaveResult(vulnResult)
 }

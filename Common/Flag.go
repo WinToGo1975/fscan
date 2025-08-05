@@ -1,4 +1,4 @@
-package Common
+package common
 
 import (
 	"flag"
@@ -7,7 +7,8 @@ import (
 	"strings"
 
 	"github.com/fatih/color"
-	"github.com/shadow1ng/fscan/Common/config"
+	"github.com/shadow1ng/fscan/common/config"
+	"github.com/shadow1ng/fscan/common/i18n"
 )
 
 // Flag专用变量 (只在Flag.go中使用的变量直接定义在这里)
@@ -132,107 +133,107 @@ func Flag(Info *HostInfo) {
 	// ═════════════════════════════════════════════════
 	// 目标配置参数
 	// ═════════════════════════════════════════════════
-	flag.StringVar(&Info.Host, "h", "", GetText("flag_host"))
-	flag.StringVar(&ExcludeHosts, "eh", "", GetText("flag_exclude_hosts"))
-	flag.StringVar(&Ports, "p", MainPorts, GetText("flag_ports"))
-	flag.StringVar(&ExcludePorts, "ep", "", GetText("flag_exclude_ports"))
-	flag.StringVar(&HostsFile, "hf", "", GetText("flag_hosts_file"))
-	flag.StringVar(&PortsFile, "pf", "", GetText("flag_ports_file"))
+	flag.StringVar(&Info.Host, "h", "", i18n.GetText("flag_host"))
+	flag.StringVar(&ExcludeHosts, "eh", "", i18n.GetText("flag_exclude_hosts"))
+	flag.StringVar(&Ports, "p", MainPorts, i18n.GetText("flag_ports"))
+	flag.StringVar(&ExcludePorts, "ep", "", i18n.GetText("flag_exclude_ports"))
+	flag.StringVar(&HostsFile, "hf", "", i18n.GetText("flag_hosts_file"))
+	flag.StringVar(&PortsFile, "pf", "", i18n.GetText("flag_ports_file"))
 
 	// ═════════════════════════════════════════════════
 	// 扫描控制参数
 	// ═════════════════════════════════════════════════
-	flag.StringVar(&ScanMode, "m", "all", GetText("flag_scan_mode"))
-	flag.IntVar(&ThreadNum, "t", 600, GetText("flag_thread_num"))
-	flag.Int64Var(&Timeout, "time", 3, GetText("flag_timeout"))
-	flag.IntVar(&ModuleThreadNum, "mt", 10, GetText("flag_module_thread_num"))
-	flag.Int64Var(&GlobalTimeout, "gt", 180, GetText("flag_global_timeout"))
-	flag.IntVar(&LiveTop, "top", 10, GetText("flag_live_top"))
-	flag.BoolVar(&DisablePing, "np", false, GetText("flag_disable_ping"))
-	flag.BoolVar(&UsePing, "ping", false, GetText("flag_use_ping"))
-	flag.BoolVar(&EnableFingerprint, "fingerprint", false, GetText("flag_enable_fingerprint"))
-	flag.BoolVar(&LocalMode, "local", false, GetText("flag_local_mode"))
+	flag.StringVar(&ScanMode, "m", "all", i18n.GetText("flag_scan_mode"))
+	flag.IntVar(&ThreadNum, "t", 600, i18n.GetText("flag_thread_num"))
+	flag.Int64Var(&Timeout, "time", 3, i18n.GetText("flag_timeout"))
+	flag.IntVar(&ModuleThreadNum, "mt", 10, i18n.GetText("flag_module_thread_num"))
+	flag.Int64Var(&GlobalTimeout, "gt", 180, i18n.GetText("flag_global_timeout"))
+	flag.IntVar(&LiveTop, "top", 10, i18n.GetText("flag_live_top"))
+	flag.BoolVar(&DisablePing, "np", false, i18n.GetText("flag_disable_ping"))
+	flag.BoolVar(&UsePing, "ping", false, i18n.GetText("flag_use_ping"))
+	flag.BoolVar(&EnableFingerprint, "fingerprint", false, i18n.GetText("flag_enable_fingerprint"))
+	flag.BoolVar(&LocalMode, "local", false, i18n.GetText("flag_local_mode"))
 
 	// ═════════════════════════════════════════════════
 	// 认证与凭据参数
 	// ═════════════════════════════════════════════════
-	flag.StringVar(&Username, "user", "", GetText("flag_username"))
-	flag.StringVar(&Password, "pwd", "", GetText("flag_password"))
-	flag.StringVar(&AddUsers, "usera", "", GetText("flag_add_users"))
-	flag.StringVar(&AddPasswords, "pwda", "", GetText("flag_add_passwords"))
-	flag.StringVar(&UsersFile, "userf", "", GetText("flag_users_file"))
-	flag.StringVar(&PasswordsFile, "pwdf", "", GetText("flag_passwords_file"))
-	flag.StringVar(&HashFile, "hashf", "", GetText("flag_hash_file"))
-	flag.StringVar(&HashValue, "hash", "", GetText("flag_hash_value"))
-	flag.StringVar(&Domain, "domain", "", GetText("flag_domain"))      // SMB扫描用
-	flag.StringVar(&SshKeyPath, "sshkey", "", GetText("flag_ssh_key")) // SSH扫描用
+	flag.StringVar(&Username, "user", "", i18n.GetText("flag_username"))
+	flag.StringVar(&Password, "pwd", "", i18n.GetText("flag_password"))
+	flag.StringVar(&AddUsers, "usera", "", i18n.GetText("flag_add_users"))
+	flag.StringVar(&AddPasswords, "pwda", "", i18n.GetText("flag_add_passwords"))
+	flag.StringVar(&UsersFile, "userf", "", i18n.GetText("flag_users_file"))
+	flag.StringVar(&PasswordsFile, "pwdf", "", i18n.GetText("flag_passwords_file"))
+	flag.StringVar(&HashFile, "hashf", "", i18n.GetText("flag_hash_file"))
+	flag.StringVar(&HashValue, "hash", "", i18n.GetText("flag_hash_value"))
+	flag.StringVar(&Domain, "domain", "", i18n.GetText("flag_domain"))      // SMB扫描用
+	flag.StringVar(&SshKeyPath, "sshkey", "", i18n.GetText("flag_ssh_key")) // SSH扫描用
 
 	// ═════════════════════════════════════════════════
 	// Web扫描参数
 	// ═════════════════════════════════════════════════
-	flag.StringVar(&TargetURL, "u", "", GetText("flag_target_url"))
-	flag.StringVar(&URLsFile, "uf", "", GetText("flag_urls_file"))
-	flag.StringVar(&Cookie, "cookie", "", GetText("flag_cookie"))
-	flag.Int64Var(&WebTimeout, "wt", 5, GetText("flag_web_timeout"))
-	flag.StringVar(&HttpProxy, "proxy", "", GetText("flag_http_proxy"))
-	flag.StringVar(&Socks5Proxy, "socks5", "", GetText("flag_socks5_proxy"))
+	flag.StringVar(&TargetURL, "u", "", i18n.GetText("flag_target_url"))
+	flag.StringVar(&URLsFile, "uf", "", i18n.GetText("flag_urls_file"))
+	flag.StringVar(&Cookie, "cookie", "", i18n.GetText("flag_cookie"))
+	flag.Int64Var(&WebTimeout, "wt", 5, i18n.GetText("flag_web_timeout"))
+	flag.StringVar(&HttpProxy, "proxy", "", i18n.GetText("flag_http_proxy"))
+	flag.StringVar(&Socks5Proxy, "socks5", "", i18n.GetText("flag_socks5_proxy"))
 
 	// ═════════════════════════════════════════════════
 	// POC测试参数
 	// ═════════════════════════════════════════════════
-	flag.StringVar(&PocPath, "pocpath", "", GetText("flag_poc_path"))
-	flag.StringVar(&Pocinfo.PocName, "pocname", "", GetText("flag_poc_name"))
-	flag.BoolVar(&PocFull, "full", false, GetText("flag_poc_full"))
-	flag.BoolVar(&DnsLog, "dns", false, GetText("flag_dns_log"))
-	flag.IntVar(&PocNum, "num", 20, GetText("flag_poc_num"))
-	flag.BoolVar(&DisablePocScan, "nopoc", false, GetText("flag_no_poc"))
+	flag.StringVar(&PocPath, "pocpath", "", i18n.GetText("flag_poc_path"))
+	flag.StringVar(&Pocinfo.PocName, "pocname", "", i18n.GetText("flag_poc_name"))
+	flag.BoolVar(&PocFull, "full", false, i18n.GetText("flag_poc_full"))
+	flag.BoolVar(&DnsLog, "dns", false, i18n.GetText("flag_dns_log"))
+	flag.IntVar(&PocNum, "num", 20, i18n.GetText("flag_poc_num"))
+	flag.BoolVar(&DisablePocScan, "nopoc", false, i18n.GetText("flag_no_poc"))
 
 	// ═════════════════════════════════════════════════
 	// Redis利用参数
 	// ═════════════════════════════════════════════════
-	flag.StringVar(&RedisFile, "rf", "", GetText("flag_redis_file"))
-	flag.StringVar(&RedisShell, "rs", "", GetText("flag_redis_shell"))
-	flag.BoolVar(&DisableRedis, "noredis", false, GetText("flag_disable_redis"))
-	flag.StringVar(&RedisWritePath, "rwp", "", GetText("flag_redis_write_path"))
-	flag.StringVar(&RedisWriteContent, "rwc", "", GetText("flag_redis_write_content"))
-	flag.StringVar(&RedisWriteFile, "rwf", "", GetText("flag_redis_write_file"))
+	flag.StringVar(&RedisFile, "rf", "", i18n.GetText("flag_redis_file"))
+	flag.StringVar(&RedisShell, "rs", "", i18n.GetText("flag_redis_shell"))
+	flag.BoolVar(&DisableRedis, "noredis", false, i18n.GetText("flag_disable_redis"))
+	flag.StringVar(&RedisWritePath, "rwp", "", i18n.GetText("flag_redis_write_path"))
+	flag.StringVar(&RedisWriteContent, "rwc", "", i18n.GetText("flag_redis_write_content"))
+	flag.StringVar(&RedisWriteFile, "rwf", "", i18n.GetText("flag_redis_write_file"))
 
 	// ═════════════════════════════════════════════════
 	// 暴力破解控制参数
 	// ═════════════════════════════════════════════════
-	flag.BoolVar(&DisableBrute, "nobr", false, GetText("flag_disable_brute"))
-	flag.IntVar(&MaxRetries, "retry", 3, GetText("flag_max_retries"))
+	flag.BoolVar(&DisableBrute, "nobr", false, i18n.GetText("flag_disable_brute"))
+	flag.IntVar(&MaxRetries, "retry", 3, i18n.GetText("flag_max_retries"))
 
 	// ═════════════════════════════════════════════════
 	// 输出与显示控制参数
 	// ═════════════════════════════════════════════════
-	flag.StringVar(&Outputfile, "o", "result.txt", GetText("flag_output_file"))
-	flag.StringVar(&OutputFormat, "f", "txt", GetText("flag_output_format"))
-	flag.BoolVar(&DisableSave, "no", false, GetText("flag_disable_save"))
-	flag.BoolVar(&Silent, "silent", false, GetText("flag_silent_mode"))
-	flag.BoolVar(&NoColor, "nocolor", false, GetText("flag_no_color"))
-	flag.StringVar(&LogLevel, "log", LogLevelBaseInfoSuccess, GetText("flag_log_level"))
-	flag.BoolVar(&ShowProgress, "pg", true, GetText("flag_show_progress"))
+	flag.StringVar(&Outputfile, "o", "result.txt", i18n.GetText("flag_output_file"))
+	flag.StringVar(&OutputFormat, "f", "txt", i18n.GetText("flag_output_format"))
+	flag.BoolVar(&DisableSave, "no", false, i18n.GetText("flag_disable_save"))
+	flag.BoolVar(&Silent, "silent", false, i18n.GetText("flag_silent_mode"))
+	flag.BoolVar(&NoColor, "nocolor", false, i18n.GetText("flag_no_color"))
+	flag.StringVar(&LogLevel, "log", LogLevelBaseInfoSuccess, i18n.GetText("flag_log_level"))
+	flag.BoolVar(&ShowProgress, "pg", true, i18n.GetText("flag_show_progress"))
 	var noProgress bool
-	flag.BoolVar(&noProgress, "np-bar", false, GetText("flag_no_progress"))
-	flag.BoolVar(&ShowScanPlan, "sp", false, GetText("flag_show_scan_plan"))
-	flag.BoolVar(&SlowLogOutput, "slow", false, GetText("flag_slow_log_output"))
+	flag.BoolVar(&noProgress, "np-bar", false, i18n.GetText("flag_no_progress"))
+	flag.BoolVar(&ShowScanPlan, "sp", false, i18n.GetText("flag_show_scan_plan"))
+	flag.BoolVar(&SlowLogOutput, "slow", false, i18n.GetText("flag_slow_log_output"))
 
 	// ═════════════════════════════════════════════════
 	// 其他参数
 	// ═════════════════════════════════════════════════
-	flag.StringVar(&Shellcode, "sc", "", GetText("flag_shellcode"))
-	flag.StringVar(&Language, "lang", "zh", GetText("flag_language"))
+	flag.StringVar(&Shellcode, "sc", "", i18n.GetText("flag_shellcode"))
+	flag.StringVar(&Language, "lang", "zh", i18n.GetText("flag_language"))
 
 	// 帮助参数
 	var showHelp bool
-	flag.BoolVar(&showHelp, "help", false, GetText("flag_help"))
+	flag.BoolVar(&showHelp, "help", false, i18n.GetText("flag_help"))
 
 	// 解析命令行参数
 	parseCommandLineArgs()
 
 	// 设置语言
-	SetLanguage(Language)
+	i18n.SetLanguage(Language)
 
 	// 处理进度条禁用逻辑
 	if noProgress {
@@ -313,14 +314,14 @@ func preProcessLanguage() {
 			lang := os.Args[i+1]
 			if lang == "en" || lang == "zh" {
 				Language = lang
-				SetLanguage(lang)
+				i18n.SetLanguage(lang)
 				return
 			}
 		} else if strings.HasPrefix(arg, "-lang=") {
 			lang := strings.TrimPrefix(arg, "-lang=")
 			if lang == "en" || lang == "zh" {
 				Language = lang
-				SetLanguage(lang)
+				i18n.SetLanguage(lang)
 				return
 			}
 		}
@@ -330,7 +331,7 @@ func preProcessLanguage() {
 	envLang := os.Getenv("FS_LANG")
 	if envLang == "en" || envLang == "zh" {
 		Language = envLang
-		SetLanguage(envLang)
+		i18n.SetLanguage(envLang)
 	}
 }
 

@@ -1,9 +1,10 @@
-package Core
+package core
 
 import (
 	"bytes"
 	"fmt"
-	"github.com/shadow1ng/fscan/Common"
+	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/common/i18n"
 	"golang.org/x/net/icmp"
 	"net"
 	"os/exec"
@@ -67,20 +68,20 @@ func handleAliveHosts(chanHosts chan string, hostslist []string, isPing bool) {
 				protocol = "PING"
 			}
 
-			result := &Common.ScanResult{
+			result := &common.ScanResult{
 				Time:   time.Now(),
-				Type:   Common.HOST,
+				Type:   common.HOST,
 				Target: ip,
 				Status: "alive",
 				Details: map[string]interface{}{
 					"protocol": protocol,
 				},
 			}
-			Common.SaveResult(result)
+			common.SaveResult(result)
 
 			// 保留原有的控制台输出
-			if !Common.Silent {
-				Common.LogInfo(Common.GetText("target_alive", ip, protocol))
+			if !common.Silent {
+				common.LogInfo(i18n.GetText("target_alive", ip, protocol))
 			}
 		}
 		livewg.Done()
@@ -96,8 +97,8 @@ func probeWithICMP(hostslist []string, chanHosts chan string) {
 		return
 	}
 
-	Common.LogError(Common.GetText("icmp_listen_failed", err))
-	Common.LogBase(Common.GetText("trying_no_listen_icmp"))
+	common.LogError(i18n.GetText("icmp_listen_failed", err))
+	common.LogBase(i18n.GetText("trying_no_listen_icmp"))
 
 	// 尝试无监听ICMP探测
 	conn2, err := net.DialTimeout("ip4:icmp", "127.0.0.1", 3*time.Second)
@@ -107,9 +108,9 @@ func probeWithICMP(hostslist []string, chanHosts chan string) {
 		return
 	}
 
-	Common.LogBase(Common.GetText("icmp_connect_failed", err))
-	Common.LogBase(Common.GetText("insufficient_privileges"))
-	Common.LogBase(Common.GetText("switching_to_ping"))
+	common.LogBase(i18n.GetText("icmp_connect_failed", err))
+	common.LogBase(i18n.GetText("insufficient_privileges"))
+	common.LogBase(i18n.GetText("switching_to_ping"))
 
 	// 降级使用ping探测
 	RunPing(hostslist, chanHosts)
@@ -119,17 +120,17 @@ func probeWithICMP(hostslist []string, chanHosts chan string) {
 func printAliveStats(hostslist []string) {
 	// 大规模扫描时输出 /16 网段统计
 	if len(hostslist) > 1000 {
-		arrTop, arrLen := ArrayCountValueTop(AliveHosts, Common.LiveTop, true)
+		arrTop, arrLen := ArrayCountValueTop(AliveHosts, common.LiveTop, true)
 		for i := 0; i < len(arrTop); i++ {
-			Common.LogInfo(Common.GetText("subnet_16_alive", arrTop[i], arrLen[i]))
+			common.LogInfo(i18n.GetText("subnet_16_alive", arrTop[i], arrLen[i]))
 		}
 	}
 
 	// 输出 /24 网段统计
 	if len(hostslist) > 256 {
-		arrTop, arrLen := ArrayCountValueTop(AliveHosts, Common.LiveTop, false)
+		arrTop, arrLen := ArrayCountValueTop(AliveHosts, common.LiveTop, false)
 		for i := 0; i < len(arrTop); i++ {
-			Common.LogInfo(Common.GetText("subnet_24_alive", arrTop[i], arrLen[i]))
+			common.LogInfo(i18n.GetText("subnet_24_alive", arrTop[i], arrLen[i]))
 		}
 	}
 }

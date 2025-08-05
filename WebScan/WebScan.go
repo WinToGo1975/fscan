@@ -13,8 +13,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/shadow1ng/fscan/Common"
-	"github.com/shadow1ng/fscan/WebScan/lib"
+	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/webscan/lib"
 )
 
 // 常量定义
@@ -43,25 +43,25 @@ var (
 )
 
 // WebScan 执行Web漏洞扫描
-func WebScan(info *Common.HostInfo) {
+func WebScan(info *common.HostInfo) {
 	// 初始化POC
 	once.Do(initPocs)
 
 	// 验证输入
 	if info == nil {
-		Common.LogError("无效的扫描目标")
+		common.LogError("无效的扫描目标")
 		return
 	}
 
 	if len(allPocs) == 0 {
-		Common.LogError("POC加载失败，无法执行扫描")
+		common.LogError("POC加载失败，无法执行扫描")
 		return
 	}
 
 	// 构建目标URL
 	target, err := buildTargetURL(info)
 	if err != nil {
-		Common.LogError(fmt.Sprintf("构建目标URL失败: %v", err))
+		common.LogError(fmt.Sprintf("构建目标URL失败: %v", err))
 		return
 	}
 
@@ -70,20 +70,20 @@ func WebScan(info *Common.HostInfo) {
 	defer cancel()
 
 	// 根据扫描策略执行POC
-	if Common.Pocinfo.PocName == "" && len(info.Infostr) == 0 {
+	if common.Pocinfo.PocName == "" && len(info.Infostr) == 0 {
 		// 执行所有POC
-		executePOCs(ctx, Common.PocInfo{Target: target})
+		executePOCs(ctx, common.PocInfo{Target: target})
 	} else if len(info.Infostr) > 0 {
 		// 基于指纹信息执行POC
 		scanByFingerprints(ctx, target, info.Infostr)
-	} else if Common.Pocinfo.PocName != "" {
+	} else if common.Pocinfo.PocName != "" {
 		// 基于指定POC名称执行
-		executePOCs(ctx, Common.PocInfo{Target: target, PocName: Common.Pocinfo.PocName})
+		executePOCs(ctx, common.PocInfo{Target: target, PocName: common.Pocinfo.PocName})
 	}
 }
 
 // buildTargetURL 构建规范的目标URL
-func buildTargetURL(info *Common.HostInfo) (string, error) {
+func buildTargetURL(info *common.HostInfo) (string, error) {
 	// 自动构建URL
 	if info.Url == "" {
 		info.Url = fmt.Sprintf("%s%s:%s", protocolHTTP, info.Host, info.Ports)
@@ -117,15 +117,15 @@ func scanByFingerprints(ctx context.Context, target string, fingerprints []strin
 			continue
 		}
 
-		executePOCs(ctx, Common.PocInfo{Target: target, PocName: pocName})
+		executePOCs(ctx, common.PocInfo{Target: target, PocName: pocName})
 	}
 }
 
 // executePOCs 执行POC检测
-func executePOCs(ctx context.Context, pocInfo Common.PocInfo) {
+func executePOCs(ctx context.Context, pocInfo common.PocInfo) {
 	// 验证目标
 	if pocInfo.Target == "" {
-		Common.LogError(ErrEmptyTarget.Error())
+		common.LogError(ErrEmptyTarget.Error())
 		return
 	}
 
@@ -137,26 +137,26 @@ func executePOCs(ctx context.Context, pocInfo Common.PocInfo) {
 	// 验证URL
 	_, err := url.Parse(pocInfo.Target)
 	if err != nil {
-		Common.LogError(fmt.Sprintf("%v %s: %v", ErrInvalidURL, pocInfo.Target, err))
+		common.LogError(fmt.Sprintf("%v %s: %v", ErrInvalidURL, pocInfo.Target, err))
 		return
 	}
 
 	// 创建基础请求
 	req, err := createBaseRequest(ctx, pocInfo.Target)
 	if err != nil {
-		Common.LogError(fmt.Sprintf("创建HTTP请求失败: %v", err))
+		common.LogError(fmt.Sprintf("创建HTTP请求失败: %v", err))
 		return
 	}
 
 	// 筛选POC
 	matchedPocs := filterPocs(pocInfo.PocName)
 	if len(matchedPocs) == 0 {
-		Common.LogDebug(fmt.Sprintf("%v: %s", ErrPocNotFound, pocInfo.PocName))
+		common.LogDebug(fmt.Sprintf("%v: %s", ErrPocNotFound, pocInfo.PocName))
 		return
 	}
 
 	// 执行POC检测
-	lib.CheckMultiPoc(req, matchedPocs, Common.PocNum)
+	lib.CheckMultiPoc(req, matchedPocs, common.PocNum)
 }
 
 // createBaseRequest 创建带上下文的HTTP请求
@@ -167,11 +167,11 @@ func createBaseRequest(ctx context.Context, target string) (*http.Request, error
 	}
 
 	// 设置请求头
-	req.Header.Set("User-agent", Common.UserAgent)
-	req.Header.Set("Accept", Common.Accept)
+	req.Header.Set("User-agent", common.UserAgent)
+	req.Header.Set("Accept", common.Accept)
 	req.Header.Set("Accept-Language", "zh-CN,zh;q=0.9")
-	if Common.Cookie != "" {
-		req.Header.Set("Cookie", Common.Cookie)
+	if common.Cookie != "" {
+		req.Header.Set("Cookie", common.Cookie)
 	}
 
 	return req, nil
@@ -181,10 +181,10 @@ func createBaseRequest(ctx context.Context, target string) (*http.Request, error
 func initPocs() {
 	allPocs = make([]*lib.Poc, 0)
 
-	if Common.PocPath == "" {
+	if common.PocPath == "" {
 		loadEmbeddedPocs()
 	} else {
-		loadExternalPocs(Common.PocPath)
+		loadExternalPocs(common.PocPath)
 	}
 }
 
@@ -192,7 +192,7 @@ func initPocs() {
 func loadEmbeddedPocs() {
 	entries, err := pocsFS.ReadDir("pocs")
 	if err != nil {
-		Common.LogError(fmt.Sprintf("加载内置POC目录失败: %v", err))
+		common.LogError(fmt.Sprintf("加载内置POC目录失败: %v", err))
 		return
 	}
 
@@ -211,7 +211,7 @@ func loadEmbeddedPocs() {
 // loadExternalPocs 从外部路径加载POC
 func loadExternalPocs(pocPath string) {
 	if !directoryExists(pocPath) {
-		Common.LogError(fmt.Sprintf("POC目录不存在: %s", pocPath))
+		common.LogError(fmt.Sprintf("POC目录不存在: %s", pocPath))
 		return
 	}
 
@@ -229,7 +229,7 @@ func loadExternalPocs(pocPath string) {
 	})
 
 	if err != nil {
-		Common.LogError(fmt.Sprintf("遍历POC目录失败: %v", err))
+		common.LogError(fmt.Sprintf("遍历POC目录失败: %v", err))
 		return
 	}
 
@@ -287,7 +287,7 @@ func loadPocsConcurrently(pocFiles []string, isEmbedded bool, pocPath string) {
 	}
 
 	wg.Wait()
-	Common.LogBase(fmt.Sprintf("POC加载完成: 总共%d个，成功%d个，失败%d个",
+	common.LogBase(fmt.Sprintf("POC加载完成: 总共%d个，成功%d个，失败%d个",
 		pocCount, successCount, failCount))
 }
 

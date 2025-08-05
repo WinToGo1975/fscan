@@ -1,10 +1,12 @@
-package Common
+package common
 
 import (
 	"fmt"
 	"os"
 	"sync"
 	"time"
+
+	"github.com/shadow1ng/fscan/common/i18n"
 )
 
 /*
@@ -227,7 +229,7 @@ func (pm *ProgressManager) showCompletionInfo() {
 	// 换行并显示完成信息
 	fmt.Print("\n")
 	
-	completionMsg := GetText("progress_scan_completed")
+	completionMsg := i18n.GetText("progress_scan_completed")
 	if NoColor {
 		fmt.Printf("✓ %s %d/%d (耗时: %s)\n", 
 			completionMsg, pm.total, pm.total, formatDuration(elapsed))

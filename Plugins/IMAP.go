@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/shadow1ng/fscan/Common"
+	"github.com/shadow1ng/fscan/common"
 )
 
 // IMAPCredential 表示一个IMAP凭据
@@ -28,22 +28,22 @@ type IMAPScanResult struct {
 }
 
 // IMAPScan 主扫描函数
-func IMAPScan(info *Common.HostInfo) error {
-	if Common.DisableBrute {
+func IMAPScan(info *common.HostInfo) error {
+	if common.DisableBrute {
 		return nil
 	}
 
 	target := fmt.Sprintf("%v:%v", info.Host, info.Ports)
-	Common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
+	common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
 
 	// 设置全局超时上下文
-	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(Common.GlobalTimeout)*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(common.GlobalTimeout)*time.Second)
 	defer cancel()
 
 	// 构建凭据列表
 	var credentials []IMAPCredential
-	for _, user := range Common.Userdict["imap"] {
-		for _, pass := range Common.Passwords {
+	for _, user := range common.Userdict["imap"] {
+		for _, pass := range common.Passwords {
 			actualPass := strings.Replace(pass, "{user}", user, -1)
 			credentials = append(credentials, IMAPCredential{
 				Username: user,
@@ -52,11 +52,11 @@ func IMAPScan(info *Common.HostInfo) error {
 		}
 	}
 
-	Common.LogDebug(fmt.Sprintf("开始尝试用户名密码组合 (总用户数: %d, 总密码数: %d, 总组合数: %d)",
-		len(Common.Userdict["imap"]), len(Common.Passwords), len(credentials)))
+	common.LogDebug(fmt.Sprintf("开始尝试用户名密码组合 (总用户数: %d, 总密码数: %d, 总组合数: %d)",
+		len(common.Userdict["imap"]), len(common.Passwords), len(credentials)))
 
 	// 并发扫描
-	result := concurrentIMAPScan(ctx, info, credentials, Common.Timeout, Common.MaxRetries)
+	result := concurrentIMAPScan(ctx, info, credentials, common.Timeout, common.MaxRetries)
 	if result != nil {
 		// 记录成功结果
 		saveIMAPResult(info, target, result.Credential)
@@ -66,18 +66,18 @@ func IMAPScan(info *Common.HostInfo) error {
 	// 检查是否因为全局超时而退出
 	select {
 	case <-ctx.Done():
-		Common.LogDebug("IMAP扫描全局超时")
+		common.LogDebug("IMAP扫描全局超时")
 		return fmt.Errorf("全局超时")
 	default:
-		Common.LogDebug(fmt.Sprintf("扫描完成，共尝试 %d 个组合", len(credentials)))
+		common.LogDebug(fmt.Sprintf("扫描完成，共尝试 %d 个组合", len(credentials)))
 		return nil
 	}
 }
 
 // concurrentIMAPScan 并发扫描IMAP服务
-func concurrentIMAPScan(ctx context.Context, info *Common.HostInfo, credentials []IMAPCredential, timeoutSeconds int64, maxRetries int) *IMAPScanResult {
+func concurrentIMAPScan(ctx context.Context, info *common.HostInfo, credentials []IMAPCredential, timeoutSeconds int64, maxRetries int) *IMAPScanResult {
 	// 使用ModuleThreadNum控制并发数
-	maxConcurrent := Common.ModuleThreadNum
+	maxConcurrent := common.ModuleThreadNum
 	if maxConcurrent <= 0 {
 		maxConcurrent = 10 // 默认值
 	}
@@ -123,7 +123,7 @@ func concurrentIMAPScan(ctx context.Context, info *Common.HostInfo, credentials 
 			case <-scanCtx.Done():
 				break
 			default:
-				Common.LogDebug(fmt.Sprintf("[%d/%d] 尝试: %s:%s", i+1, len(credentials), cred.Username, cred.Password))
+				common.LogDebug(fmt.Sprintf("[%d/%d] 尝试: %s:%s", i+1, len(credentials), cred.Username, cred.Password))
 				workChan <- cred
 			}
 		}
@@ -144,14 +144,14 @@ func concurrentIMAPScan(ctx context.Context, info *Common.HostInfo, credentials 
 		}
 		return nil
 	case <-ctx.Done():
-		Common.LogDebug("IMAP并发扫描全局超时")
+		common.LogDebug("IMAP并发扫描全局超时")
 		scanCancel() // 确保取消所有未完成工作
 		return nil
 	}
 }
 
 // tryIMAPCredential 尝试单个IMAP凭据
-func tryIMAPCredential(ctx context.Context, info *Common.HostInfo, credential IMAPCredential, timeoutSeconds int64, maxRetries int) *IMAPScanResult {
+func tryIMAPCredential(ctx context.Context, info *common.HostInfo, credential IMAPCredential, timeoutSeconds int64, maxRetries int) *IMAPScanResult {
 	var lastErr error
 
 	for retry := 0; retry < maxRetries; retry++ {
@@ -164,7 +164,7 @@ func tryIMAPCredential(ctx context.Context, info *Common.HostInfo, credential IM
 			}
 		default:
 			if retry > 0 {
-				Common.LogDebug(fmt.Sprintf("第%d次重试: %s:%s", retry+1, credential.Username, credential.Password))
+				common.LogDebug(fmt.Sprintf("第%d次重试: %s:%s", retry+1, credential.Username, credential.Password))
 				time.Sleep(500 * time.Millisecond) // 重试前等待
 			}
 
@@ -183,7 +183,7 @@ func tryIMAPCredential(ctx context.Context, info *Common.HostInfo, credential IM
 			lastErr = err
 			if err != nil {
 				// 检查是否需要重试
-				if retryErr := Common.CheckErrs(err); retryErr == nil {
+				if retryErr := common.CheckErrs(err); retryErr == nil {
 					break // 不需要重试的错误
 				}
 			}
@@ -198,9 +198,9 @@ func tryIMAPCredential(ctx context.Context, info *Common.HostInfo, credential IM
 }
 
 // IMAPConn 连接测试函数
-func IMAPConn(ctx context.Context, info *Common.HostInfo, user string, pass string) (bool, error) {
+func IMAPConn(ctx context.Context, info *common.HostInfo, user string, pass string) (bool, error) {
 	host, port := info.Host, info.Ports
-	timeout := time.Duration(Common.Timeout) * time.Second
+	timeout := time.Duration(common.Timeout) * time.Second
 	addr := fmt.Sprintf("%s:%s", host, port)
 
 	// 创建结果通道
@@ -212,7 +212,7 @@ func IMAPConn(ctx context.Context, info *Common.HostInfo, user string, pass stri
 	// 在协程中尝试连接
 	go func() {
 		// 先尝试普通连接
-		conn, err := Common.WrapperTcpWithContext(ctx, "tcp", addr)
+		conn, err := common.WrapperTcpWithContext(ctx, "tcp", addr)
 		if err == nil {
 			flag, authErr := tryIMAPAuth(conn, user, pass, timeout)
 			conn.Close()
@@ -234,7 +234,7 @@ func IMAPConn(ctx context.Context, info *Common.HostInfo, user string, pass stri
 		}
 
 		// 使用支持代理的TLS连接
-		tlsConn, tlsErr := Common.WrapperTlsWithContext(ctx, "tcp", addr, tlsConfig)
+		tlsConn, tlsErr := common.WrapperTlsWithContext(ctx, "tcp", addr, tlsConfig)
 		if tlsErr != nil {
 			select {
 			case <-ctx.Done():
@@ -303,15 +303,15 @@ func tryIMAPAuth(conn net.Conn, user string, pass string, timeout time.Duration)
 }
 
 // saveIMAPResult 保存IMAP扫描结果
-func saveIMAPResult(info *Common.HostInfo, target string, credential IMAPCredential) {
+func saveIMAPResult(info *common.HostInfo, target string, credential IMAPCredential) {
 	successMsg := fmt.Sprintf("IMAP服务 %s 爆破成功 用户名: %v 密码: %v",
 		target, credential.Username, credential.Password)
-	Common.LogSuccess(successMsg)
+	common.LogSuccess(successMsg)
 
 	// 保存结果
-	vulnResult := &Common.ScanResult{
+	vulnResult := &common.ScanResult{
 		Time:   time.Now(),
-		Type:   Common.VULN,
+		Type:   common.VULN,
 		Target: info.Host,
 		Status: "vulnerable",
 		Details: map[string]interface{}{
@@ -322,5 +322,5 @@ func saveIMAPResult(info *Common.HostInfo, target string, credential IMAPCredent
 			"type":     "weak-password",
 		},
 	}
-	Common.SaveResult(vulnResult)
+	common.SaveResult(vulnResult)
 }

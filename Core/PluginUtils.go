@@ -1,8 +1,8 @@
-package Core
+package core
 
 import (
 	"fmt"
-	"github.com/shadow1ng/fscan/Common"
+	"github.com/shadow1ng/fscan/common"
 	"strings"
 )
 
@@ -32,20 +32,20 @@ func parsePluginList(pluginStr string) []string {
 // 验证扫描插件的有效性
 func validateScanPlugins() error {
 	// 如果未指定扫描模式或使用All模式，则无需验证
-	if Common.ScanMode == "" || Common.ScanMode == "all" {
+	if common.ScanMode == "" || common.ScanMode == "all" {
 		return nil
 	}
 
 	// 解析插件列表
-	plugins := parsePluginList(Common.ScanMode)
+	plugins := parsePluginList(common.ScanMode)
 	if len(plugins) == 0 {
-		plugins = []string{Common.ScanMode}
+		plugins = []string{common.ScanMode}
 	}
 
 	// 验证每个插件是否有效
 	var invalidPlugins []string
 	for _, plugin := range plugins {
-		if _, exists := Common.PluginManager[plugin]; !exists {
+		if _, exists := common.PluginManager[plugin]; !exists {
 			invalidPlugins = append(invalidPlugins, plugin)
 		}
 	}

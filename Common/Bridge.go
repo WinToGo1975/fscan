@@ -1,4 +1,4 @@
-package Common
+package common
 
 /*
 Bridge.go - 统一桥接模块
@@ -20,10 +20,11 @@ import (
 	"github.com/fatih/color"
 	"github.com/schollz/progressbar/v3"
 
-	"github.com/shadow1ng/fscan/Common/config"
-	"github.com/shadow1ng/fscan/Common/logging"
-	"github.com/shadow1ng/fscan/Common/output"
-	"github.com/shadow1ng/fscan/Common/proxy"
+	"github.com/shadow1ng/fscan/common/config"
+	"github.com/shadow1ng/fscan/common/i18n"
+	"github.com/shadow1ng/fscan/common/logging"
+	"github.com/shadow1ng/fscan/common/output"
+	"github.com/shadow1ng/fscan/common/proxy"
 )
 
 // =============================================================================
@@ -289,7 +290,7 @@ func createOutputManager(outputPath, outputFormat string) (*OutputManager, error
 	case "csv":
 		format = output.FormatCSV
 	default:
-		return nil, fmt.Errorf(GetText("output_format_invalid", outputFormat))
+		return nil, fmt.Errorf(i18n.GetText("output_format_invalid", outputFormat))
 	}
 
 	config := output.DefaultManagerConfig(outputPath, format)
@@ -302,39 +303,39 @@ func createOutputManager(outputPath, outputFormat string) (*OutputManager, error
 
 // 输出相关函数
 func InitOutput() error {
-	LogDebug(GetText("output_init_start"))
+	LogDebug(i18n.GetText("output_init_start"))
 	switch OutputFormat {
 	case "txt", "json", "csv":
 	default:
-		return fmt.Errorf(GetText("output_format_invalid", OutputFormat))
+		return fmt.Errorf(i18n.GetText("output_format_invalid", OutputFormat))
 	}
 	if Outputfile == "" {
-		return fmt.Errorf(GetText("output_path_empty"))
+		return fmt.Errorf(i18n.GetText("output_path_empty"))
 	}
 
 	manager, err := createOutputManager(Outputfile, OutputFormat)
 	if err != nil {
-		LogDebug(GetText("output_init_failed", err))
-		return fmt.Errorf(GetText("output_init_failed", err))
+		LogDebug(i18n.GetText("output_init_failed", err))
+		return fmt.Errorf(i18n.GetText("output_init_failed", err))
 	}
 	ResultOutput = manager
 	output.SetGlobalManager(manager.manager)
-	LogDebug(GetText("output_init_success"))
+	LogDebug(i18n.GetText("output_init_success"))
 	return nil
 }
 
 func (om *OutputManager) saveResult(result *ScanResult) error {
 	if om.manager == nil {
-		return fmt.Errorf(GetText("output_not_init"))
+		return fmt.Errorf(i18n.GetText("output_not_init"))
 	}
-	LogDebug(GetText("output_saving_result", result.Type, result.Target))
+	LogDebug(i18n.GetText("output_saving_result", result.Type, result.Target))
 	return om.manager.SaveResult(result)
 }
 
 func SaveResult(result *ScanResult) error {
 	if ResultOutput == nil {
-		LogDebug(GetText("output_not_init"))
-		return fmt.Errorf(GetText("output_not_init"))
+		LogDebug(i18n.GetText("output_not_init"))
+		return fmt.Errorf(i18n.GetText("output_not_init"))
 	}
 	return ResultOutput.saveResult(result)
 }
@@ -343,12 +344,12 @@ func CloseOutput() error {
 	if ResultOutput == nil {
 		return nil
 	}
-	LogDebug(GetText("output_closing"))
+	LogDebug(i18n.GetText("output_closing"))
 	err := ResultOutput.manager.Close()
 	if err != nil {
-		return fmt.Errorf(GetText("output_close_failed", err))
+		return fmt.Errorf(i18n.GetText("output_close_failed", err))
 	}
-	LogDebug(GetText("output_closed"))
+	LogDebug(i18n.GetText("output_closed"))
 	return nil
 }
 
@@ -369,24 +370,24 @@ func WrapperTcpWithContext(ctx context.Context, network, address string) (net.Co
 
 func Socks5Dialer(forward *net.Dialer) (interface{}, error) {
 	if err := syncProxyConfig(); err != nil {
-		return nil, fmt.Errorf(GetText("socks5_create_failed", err))
+		return nil, fmt.Errorf(i18n.GetText("socks5_create_failed", err))
 	}
 	manager := proxy.GetGlobalProxy()
 	dialer, err := manager.GetDialer()
 	if err != nil {
-		return nil, fmt.Errorf(GetText("socks5_create_failed", err))
+		return nil, fmt.Errorf(i18n.GetText("socks5_create_failed", err))
 	}
 	return dialer, nil
 }
 
 func WrapperTlsWithContext(ctx context.Context, network, address string, tlsConfig *tls.Config) (net.Conn, error) {
 	if err := syncProxyConfig(); err != nil {
-		LogError(GetText("proxy_config_sync_failed", err.Error()))
+		LogError(i18n.GetText("proxy_config_sync_failed", err.Error()))
 	}
 	conn, err := proxy.DialTLSContextWithProxy(ctx, network, address, tlsConfig)
 	if err != nil {
-		LogError(GetText("tls_conn_failed", err.Error()))
-		return nil, fmt.Errorf(GetText("tls_conn_failed", err))
+		LogError(i18n.GetText("tls_conn_failed", err.Error()))
+		return nil, fmt.Errorf(i18n.GetText("tls_conn_failed", err))
 	}
 	return conn, nil
 }
@@ -408,13 +409,13 @@ func syncProxyConfig() error {
 	}
 
 	if err := proxy.InitGlobalProxy(proxyURL); err != nil {
-		return fmt.Errorf(GetText("proxy_init_failed", err))
+		return fmt.Errorf(i18n.GetText("proxy_init_failed", err))
 	}
 
 	if proxyURL != "" {
-		LogBase(GetText("proxy_enabled", proxy.GetGlobalProxyType(), proxy.GetGlobalProxyAddress()))
+		LogBase(i18n.GetText("proxy_enabled", proxy.GetGlobalProxyType(), proxy.GetGlobalProxyAddress()))
 	} else {
-		LogBase(GetText("proxy_disabled"))
+		LogBase(i18n.GetText("proxy_disabled"))
 	}
 	return nil
 }

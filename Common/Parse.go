@@ -1,4 +1,4 @@
-package Common
+package common
 
 import (
 	"fmt"
@@ -6,8 +6,9 @@ import (
 	"time"
 
 	"github.com/fatih/color"
-	"github.com/shadow1ng/fscan/Common/logging"
-	"github.com/shadow1ng/fscan/Common/parsers"
+	"github.com/shadow1ng/fscan/common/i18n"
+	"github.com/shadow1ng/fscan/common/logging"
+	"github.com/shadow1ng/fscan/common/parsers"
 )
 
 // ParsedConfiguration 解析后的完整配置（兼容旧代码）
@@ -114,12 +115,12 @@ func Parse(Info *HostInfo) error {
 	// 执行解析
 	result, err := parser.ParseAll(input)
 	if err != nil {
-		return fmt.Errorf(GetText("parse_error_config_failed", err))
+		return fmt.Errorf(i18n.GetText("parse_error_config_failed", err))
 	}
 
 	// 更新全局变量以保持兼容性
 	if err := updateGlobalVariables(result.Config, Info); err != nil {
-		return fmt.Errorf(GetText("parse_error_update_vars_failed", err))
+		return fmt.Errorf(i18n.GetText("parse_error_update_vars_failed", err))
 	}
 
 	// 报告警告
@@ -143,14 +144,14 @@ type AllInputs struct {
 // ParseAll 解析所有配置
 func (p *Parser) ParseAll(input *AllInputs) (*parsers.ParseResult, error) {
 	if input == nil {
-		return nil, fmt.Errorf(GetText("parse_error_empty_input"))
+		return nil, fmt.Errorf(i18n.GetText("parse_error_empty_input"))
 	}
 
 	p.mu.Lock()
 	defer p.mu.Unlock()
 
 	if !p.initialized {
-		return nil, fmt.Errorf(GetText("parse_error_parser_not_init"))
+		return nil, fmt.Errorf(i18n.GetText("parse_error_parser_not_init"))
 	}
 
 	startTime := time.Now()
@@ -166,7 +167,7 @@ func (p *Parser) ParseAll(input *AllInputs) (*parsers.ParseResult, error) {
 	if input.Credential != nil {
 		credResult, err := p.credentialParser.Parse(input.Credential, p.options)
 		if err != nil {
-			allErrors = append(allErrors, fmt.Errorf(GetText("parse_error_credential_failed", err)))
+			allErrors = append(allErrors, fmt.Errorf(i18n.GetText("parse_error_credential_failed", err)))
 		} else {
 			result.Config.Credentials = credResult.Config.Credentials
 			allErrors = append(allErrors, credResult.Errors...)
@@ -178,7 +179,7 @@ func (p *Parser) ParseAll(input *AllInputs) (*parsers.ParseResult, error) {
 	if input.Target != nil {
 		targetResult, err := p.targetParser.Parse(input.Target, p.options)
 		if err != nil {
-			allErrors = append(allErrors, fmt.Errorf(GetText("parse_error_target_failed", err)))
+			allErrors = append(allErrors, fmt.Errorf(i18n.GetText("parse_error_target_failed", err)))
 		} else {
 			result.Config.Targets = targetResult.Config.Targets
 			allErrors = append(allErrors, targetResult.Errors...)
@@ -190,7 +191,7 @@ func (p *Parser) ParseAll(input *AllInputs) (*parsers.ParseResult, error) {
 	if input.Network != nil {
 		networkResult, err := p.networkParser.Parse(input.Network, p.options)
 		if err != nil {
-			allErrors = append(allErrors, fmt.Errorf(GetText("parse_error_network_failed", err)))
+			allErrors = append(allErrors, fmt.Errorf(i18n.GetText("parse_error_network_failed", err)))
 		} else {
 			result.Config.Network = networkResult.Config.Network
 			allErrors = append(allErrors, networkResult.Errors...)
@@ -212,7 +213,7 @@ func (p *Parser) ParseAll(input *AllInputs) (*parsers.ParseResult, error) {
 
 	validationResult, err := p.validationParser.Parse(validationInput, result.Config, p.options)
 	if err != nil {
-		allErrors = append(allErrors, fmt.Errorf(GetText("parse_error_validation_failed", err)))
+		allErrors = append(allErrors, fmt.Errorf(i18n.GetText("parse_error_validation_failed", err)))
 	} else {
 		result.Config.Validation = validationResult.Config.Validation
 		allErrors = append(allErrors, validationResult.Errors...)
@@ -367,63 +368,63 @@ func showParseSummary(config *parsers.ParsedConfig) {
 	if config.Targets != nil {
 		if len(config.Targets.Hosts) > 0 {
 			if len(config.Targets.Hosts) <= 5 {
-				LogBase(GetText("target_hosts_found", joinStrings(config.Targets.Hosts, ", ")))
+				LogBase(i18n.GetText("target_hosts_found", joinStrings(config.Targets.Hosts, ", ")))
 			} else {
-				LogBase(GetText("target_hosts_count", joinStrings(config.Targets.Hosts[:5], ", "), len(config.Targets.Hosts)))
+				LogBase(i18n.GetText("target_hosts_count", joinStrings(config.Targets.Hosts[:5], ", "), len(config.Targets.Hosts)))
 			}
 		}
 
 		if len(config.Targets.URLs) > 0 {
 			if len(config.Targets.URLs) <= 3 {
-				LogBase(GetText("target_urls_found", joinStrings(config.Targets.URLs, ", ")))
+				LogBase(i18n.GetText("target_urls_found", joinStrings(config.Targets.URLs, ", ")))
 			} else {
-				LogBase(GetText("target_urls_count", joinStrings(config.Targets.URLs[:3], ", "), len(config.Targets.URLs)))
+				LogBase(i18n.GetText("target_urls_count", joinStrings(config.Targets.URLs[:3], ", "), len(config.Targets.URLs)))
 			}
 		}
 
 		if len(config.Targets.Ports) > 0 {
 			if len(config.Targets.Ports) <= 20 {
-				LogBase(GetText("target_ports_found", joinInts(config.Targets.Ports, ", ")))
+				LogBase(i18n.GetText("target_ports_found", joinInts(config.Targets.Ports, ", ")))
 			} else {
-				LogBase(GetText("target_ports_count", joinInts(config.Targets.Ports[:20], ", "), len(config.Targets.Ports)))
+				LogBase(i18n.GetText("target_ports_count", joinInts(config.Targets.Ports[:20], ", "), len(config.Targets.Ports)))
 			}
 		}
 
 		if len(config.Targets.ExcludePorts) > 0 {
-			LogBase(GetText("target_exclude_ports", joinInts(config.Targets.ExcludePorts, ", ")))
+			LogBase(i18n.GetText("target_exclude_ports", joinInts(config.Targets.ExcludePorts, ", ")))
 		}
 
 		if config.Targets.LocalMode {
-			LogBase(GetText("target_local_mode"))
+			LogBase(i18n.GetText("target_local_mode"))
 		}
 	}
 
 	// 显示网络配置
 	if config.Network != nil {
 		if config.Network.HttpProxy != "" {
-			LogBase(GetText("network_http_proxy", config.Network.HttpProxy))
+			LogBase(i18n.GetText("network_http_proxy", config.Network.HttpProxy))
 		}
 		if config.Network.Socks5Proxy != "" {
-			LogBase(GetText("network_socks5_proxy", config.Network.Socks5Proxy))
+			LogBase(i18n.GetText("network_socks5_proxy", config.Network.Socks5Proxy))
 		}
 		if config.Network.Timeout > 0 {
-			LogBase(GetText("network_timeout", config.Network.Timeout))
+			LogBase(i18n.GetText("network_timeout", config.Network.Timeout))
 		}
 		if config.Network.WebTimeout > 0 {
-			LogBase(GetText("network_web_timeout", config.Network.WebTimeout))
+			LogBase(i18n.GetText("network_web_timeout", config.Network.WebTimeout))
 		}
 	}
 
 	// 显示凭据信息
 	if config.Credentials != nil {
 		if len(config.Credentials.Usernames) > 0 {
-			LogBase(GetText("credential_username_count", len(config.Credentials.Usernames)))
+			LogBase(i18n.GetText("credential_username_count", len(config.Credentials.Usernames)))
 		}
 		if len(config.Credentials.Passwords) > 0 {
-			LogBase(GetText("credential_password_count", len(config.Credentials.Passwords)))
+			LogBase(i18n.GetText("credential_password_count", len(config.Credentials.Passwords)))
 		}
 		if len(config.Credentials.HashValues) > 0 {
-			LogBase(GetText("credential_hash_count", len(config.Credentials.HashValues)))
+			LogBase(i18n.GetText("credential_hash_count", len(config.Credentials.HashValues)))
 		}
 	}
 }

@@ -4,7 +4,7 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"fmt"
-	"github.com/shadow1ng/fscan/Common"
+	"github.com/shadow1ng/fscan/common"
 	"os"
 	"strings"
 	"time"
@@ -32,88 +32,88 @@ func init() {
 	// 解密协议请求
 	decrypted, err := AesDecrypt(negotiateProtocolRequest_enc, key)
 	if err != nil {
-		Common.LogError(fmt.Sprintf("协议请求解密错误: %v", err))
+		common.LogError(fmt.Sprintf("协议请求解密错误: %v", err))
 		os.Exit(1)
 	}
 	negotiateProtocolRequest, err = hex.DecodeString(decrypted)
 	if err != nil {
-		Common.LogError(fmt.Sprintf("协议请求解码错误: %v", err))
+		common.LogError(fmt.Sprintf("协议请求解码错误: %v", err))
 		os.Exit(1)
 	}
 
 	// 解密会话请求
 	decrypted, err = AesDecrypt(sessionSetupRequest_enc, key)
 	if err != nil {
-		Common.LogError(fmt.Sprintf("会话请求解密错误: %v", err))
+		common.LogError(fmt.Sprintf("会话请求解密错误: %v", err))
 		os.Exit(1)
 	}
 	sessionSetupRequest, err = hex.DecodeString(decrypted)
 	if err != nil {
-		Common.LogError(fmt.Sprintf("会话请求解码错误: %v", err))
+		common.LogError(fmt.Sprintf("会话请求解码错误: %v", err))
 		os.Exit(1)
 	}
 
 	// 解密连接请求
 	decrypted, err = AesDecrypt(treeConnectRequest_enc, key)
 	if err != nil {
-		Common.LogError(fmt.Sprintf("连接请求解密错误: %v", err))
+		common.LogError(fmt.Sprintf("连接请求解密错误: %v", err))
 		os.Exit(1)
 	}
 	treeConnectRequest, err = hex.DecodeString(decrypted)
 	if err != nil {
-		Common.LogError(fmt.Sprintf("连接请求解码错误: %v", err))
+		common.LogError(fmt.Sprintf("连接请求解码错误: %v", err))
 		os.Exit(1)
 	}
 
 	// 解密管道请求
 	decrypted, err = AesDecrypt(transNamedPipeRequest_enc, key)
 	if err != nil {
-		Common.LogError(fmt.Sprintf("管道请求解密错误: %v", err))
+		common.LogError(fmt.Sprintf("管道请求解密错误: %v", err))
 		os.Exit(1)
 	}
 	transNamedPipeRequest, err = hex.DecodeString(decrypted)
 	if err != nil {
-		Common.LogError(fmt.Sprintf("管道请求解码错误: %v", err))
+		common.LogError(fmt.Sprintf("管道请求解码错误: %v", err))
 		os.Exit(1)
 	}
 
 	// 解密会话设置请求
 	decrypted, err = AesDecrypt(trans2SessionSetupRequest_enc, key)
 	if err != nil {
-		Common.LogError(fmt.Sprintf("会话设置解密错误: %v", err))
+		common.LogError(fmt.Sprintf("会话设置解密错误: %v", err))
 		os.Exit(1)
 	}
 	trans2SessionSetupRequest, err = hex.DecodeString(decrypted)
 	if err != nil {
-		Common.LogError(fmt.Sprintf("会话设置解码错误: %v", err))
+		common.LogError(fmt.Sprintf("会话设置解码错误: %v", err))
 		os.Exit(1)
 	}
 }
 
 // MS17010 扫描入口函数
-func MS17010(info *Common.HostInfo) error {
-	if Common.DisableBrute {
+func MS17010(info *common.HostInfo) error {
+	if common.DisableBrute {
 		return nil
 	}
 
 	err := MS17010Scan(info)
 	if err != nil {
-		Common.LogError(fmt.Sprintf("%s:%s - %v", info.Host, info.Ports, err))
+		common.LogError(fmt.Sprintf("%s:%s - %v", info.Host, info.Ports, err))
 	}
 	return err
 }
 
-func MS17010Scan(info *Common.HostInfo) error {
+func MS17010Scan(info *common.HostInfo) error {
 	ip := info.Host
 
 	// 连接目标
-	conn, err := Common.WrapperTcpWithTimeout("tcp", ip+":445", time.Duration(Common.Timeout)*time.Second)
+	conn, err := common.WrapperTcpWithTimeout("tcp", ip+":445", time.Duration(common.Timeout)*time.Second)
 	if err != nil {
 		return fmt.Errorf("连接错误: %v", err)
 	}
 	defer conn.Close()
 
-	if err = conn.SetDeadline(time.Now().Add(time.Duration(Common.Timeout) * time.Second)); err != nil {
+	if err = conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second)); err != nil {
 		return fmt.Errorf("设置超时错误: %v", err)
 	}
 
@@ -157,7 +157,7 @@ func MS17010Scan(info *Common.HostInfo) error {
 	if wordCount := sessionSetupResponse[0]; wordCount != 0 {
 		byteCount := binary.LittleEndian.Uint16(sessionSetupResponse[7:9])
 		if n != int(byteCount)+45 {
-			Common.LogError(fmt.Sprintf("无效会话响应 %s:445", ip))
+			common.LogError(fmt.Sprintf("无效会话响应 %s:445", ip))
 		} else {
 			for i := 10; i < len(sessionSetupResponse)-1; i++ {
 				if sessionSetupResponse[i] == 0 && sessionSetupResponse[i+1] == 0 {
@@ -212,20 +212,20 @@ func MS17010Scan(info *Common.HostInfo) error {
 		}
 		if os != "" {
 			details["os"] = os
-			Common.LogSuccess(fmt.Sprintf("发现漏洞 %s [%s] MS17-010", ip, os))
+			common.LogSuccess(fmt.Sprintf("发现漏洞 %s [%s] MS17-010", ip, os))
 		} else {
-			Common.LogSuccess(fmt.Sprintf("发现漏洞 %s MS17-010", ip))
+			common.LogSuccess(fmt.Sprintf("发现漏洞 %s MS17-010", ip))
 		}
 
 		// 保存 MS17-010 漏洞结果
-		result := &Common.ScanResult{
+		result := &common.ScanResult{
 			Time:    time.Now(),
-			Type:    Common.VULN,
+			Type:    common.VULN,
 			Target:  ip,
 			Status:  "vulnerable",
 			Details: details,
 		}
-		Common.SaveResult(result)
+		common.SaveResult(result)
 
 		// DOUBLEPULSAR 后门检测
 		trans2SessionSetupRequest[28] = treeID[0]
@@ -245,12 +245,12 @@ func MS17010Scan(info *Common.HostInfo) error {
 		}
 
 		if reply[34] == 0x51 {
-			Common.LogSuccess(fmt.Sprintf("发现后门 %s DOUBLEPULSAR", ip))
+			common.LogSuccess(fmt.Sprintf("发现后门 %s DOUBLEPULSAR", ip))
 
 			// 保存 DOUBLEPULSAR 后门结果
-			backdoorResult := &Common.ScanResult{
+			backdoorResult := &common.ScanResult{
 				Time:   time.Now(),
-				Type:   Common.VULN,
+				Type:   common.VULN,
 				Target: ip,
 				Status: "backdoor",
 				Details: map[string]interface{}{
@@ -259,20 +259,20 @@ func MS17010Scan(info *Common.HostInfo) error {
 					"os":   os,
 				},
 			}
-			Common.SaveResult(backdoorResult)
+			common.SaveResult(backdoorResult)
 		}
 
 		// Shellcode 利用部分保持不变
-		if Common.Shellcode != "" {
+		if common.Shellcode != "" {
 			defer MS17010EXP(info)
 		}
 	} else if os != "" {
-		Common.LogBase(fmt.Sprintf("系统信息 %s [%s]", ip, os))
+		common.LogBase(fmt.Sprintf("系统信息 %s [%s]", ip, os))
 
 		// 保存系统信息
-		sysResult := &Common.ScanResult{
+		sysResult := &common.ScanResult{
 			Time:   time.Now(),
-			Type:   Common.SERVICE,
+			Type:   common.SERVICE,
 			Target: ip,
 			Status: "identified",
 			Details: map[string]interface{}{
@@ -281,7 +281,7 @@ func MS17010Scan(info *Common.HostInfo) error {
 				"os":      os,
 			},
 		}
-		Common.SaveResult(sysResult)
+		common.SaveResult(sysResult)
 	}
 
 	return nil

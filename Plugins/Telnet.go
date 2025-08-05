@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/shadow1ng/fscan/Common"
+	"github.com/shadow1ng/fscan/common"
 )
 
 // TelnetCredential 表示一个Telnet凭据
@@ -29,22 +29,22 @@ type TelnetScanResult struct {
 }
 
 // TelnetScan 执行Telnet服务扫描和密码爆破
-func TelnetScan(info *Common.HostInfo) error {
-	if Common.DisableBrute {
+func TelnetScan(info *common.HostInfo) error {
+	if common.DisableBrute {
 		return nil
 	}
 
 	target := fmt.Sprintf("%v:%v", info.Host, info.Ports)
-	Common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
+	common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
 
 	// 设置全局超时上下文
-	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(Common.GlobalTimeout)*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(common.GlobalTimeout)*time.Second)
 	defer cancel()
 
 	// 构建凭据列表
 	var credentials []TelnetCredential
-	for _, user := range Common.Userdict["telnet"] {
-		for _, pass := range Common.Passwords {
+	for _, user := range common.Userdict["telnet"] {
+		for _, pass := range common.Passwords {
 			actualPass := strings.Replace(pass, "{user}", user, -1)
 			credentials = append(credentials, TelnetCredential{
 				Username: user,
@@ -53,11 +53,11 @@ func TelnetScan(info *Common.HostInfo) error {
 		}
 	}
 
-	Common.LogDebug(fmt.Sprintf("开始尝试用户名密码组合 (总用户数: %d, 总密码数: %d, 总组合数: %d)",
-		len(Common.Userdict["telnet"]), len(Common.Passwords), len(credentials)))
+	common.LogDebug(fmt.Sprintf("开始尝试用户名密码组合 (总用户数: %d, 总密码数: %d, 总组合数: %d)",
+		len(common.Userdict["telnet"]), len(common.Passwords), len(credentials)))
 
 	// 使用工作池并发扫描
-	result := concurrentTelnetScan(ctx, info, credentials, Common.Timeout, Common.MaxRetries)
+	result := concurrentTelnetScan(ctx, info, credentials, common.Timeout, common.MaxRetries)
 	if result != nil {
 		// 记录成功结果
 		saveTelnetResult(info, target, result)
@@ -67,18 +67,18 @@ func TelnetScan(info *Common.HostInfo) error {
 	// 检查是否因为全局超时而退出
 	select {
 	case <-ctx.Done():
-		Common.LogDebug("Telnet扫描全局超时")
+		common.LogDebug("Telnet扫描全局超时")
 		return fmt.Errorf("全局超时")
 	default:
-		Common.LogDebug(fmt.Sprintf("扫描完成，共尝试 %d 个组合", len(credentials)))
+		common.LogDebug(fmt.Sprintf("扫描完成，共尝试 %d 个组合", len(credentials)))
 		return nil
 	}
 }
 
 // concurrentTelnetScan 并发扫描Telnet服务
-func concurrentTelnetScan(ctx context.Context, info *Common.HostInfo, credentials []TelnetCredential, timeoutSeconds int64, maxRetries int) *TelnetScanResult {
+func concurrentTelnetScan(ctx context.Context, info *common.HostInfo, credentials []TelnetCredential, timeoutSeconds int64, maxRetries int) *TelnetScanResult {
 	// 使用ModuleThreadNum控制并发数
-	maxConcurrent := Common.ModuleThreadNum
+	maxConcurrent := common.ModuleThreadNum
 	if maxConcurrent <= 0 {
 		maxConcurrent = 10 // 默认值
 	}
@@ -124,7 +124,7 @@ func concurrentTelnetScan(ctx context.Context, info *Common.HostInfo, credential
 			case <-scanCtx.Done():
 				break
 			default:
-				Common.LogDebug(fmt.Sprintf("[%d/%d] 尝试: %s:%s", i+1, len(credentials), cred.Username, cred.Password))
+				common.LogDebug(fmt.Sprintf("[%d/%d] 尝试: %s:%s", i+1, len(credentials), cred.Username, cred.Password))
 				workChan <- cred
 			}
 		}
@@ -145,14 +145,14 @@ func concurrentTelnetScan(ctx context.Context, info *Common.HostInfo, credential
 		}
 		return nil
 	case <-ctx.Done():
-		Common.LogDebug("Telnet并发扫描全局超时")
+		common.LogDebug("Telnet并发扫描全局超时")
 		scanCancel() // 确保取消所有未完成工作
 		return nil
 	}
 }
 
 // tryTelnetCredential 尝试单个Telnet凭据
-func tryTelnetCredential(ctx context.Context, info *Common.HostInfo, credential TelnetCredential, timeoutSeconds int64, maxRetries int) *TelnetScanResult {
+func tryTelnetCredential(ctx context.Context, info *common.HostInfo, credential TelnetCredential, timeoutSeconds int64, maxRetries int) *TelnetScanResult {
 	var lastErr error
 
 	for retry := 0; retry < maxRetries; retry++ {
@@ -165,7 +165,7 @@ func tryTelnetCredential(ctx context.Context, info *Common.HostInfo, credential 
 			}
 		default:
 			if retry > 0 {
-				Common.LogDebug(fmt.Sprintf("第%d次重试: %s:%s", retry+1, credential.Username, credential.Password))
+				common.LogDebug(fmt.Sprintf("第%d次重试: %s:%s", retry+1, credential.Username, credential.Password))
 				time.Sleep(500 * time.Millisecond) // 重试前等待
 			}
 
@@ -233,7 +233,7 @@ func tryTelnetCredential(ctx context.Context, info *Common.HostInfo, credential 
 			lastErr = err
 			if err != nil {
 				// 检查是否需要重试
-				if retryErr := Common.CheckErrs(err); retryErr == nil {
+				if retryErr := common.CheckErrs(err); retryErr == nil {
 					break // 不需要重试的错误
 				}
 			}
@@ -248,9 +248,9 @@ func tryTelnetCredential(ctx context.Context, info *Common.HostInfo, credential 
 }
 
 // telnetConnWithContext 带上下文的Telnet连接尝试
-func telnetConnWithContext(ctx context.Context, info *Common.HostInfo, user, pass string) (bool, error) {
+func telnetConnWithContext(ctx context.Context, info *common.HostInfo, user, pass string) (bool, error) {
 	// 创建TCP连接(使用支持context的socks代理)
-	conn, err := Common.WrapperTcpWithContext(ctx, "tcp", fmt.Sprintf("%s:%s", info.Host, info.Ports))
+	conn, err := common.WrapperTcpWithContext(ctx, "tcp", fmt.Sprintf("%s:%s", info.Host, info.Ports))
 	if err != nil {
 		return false, err
 	}
@@ -287,7 +287,7 @@ func telnetConnWithContext(ctx context.Context, info *Common.HostInfo, user, pas
 }
 
 // saveTelnetResult 保存Telnet扫描结果
-func saveTelnetResult(info *Common.HostInfo, target string, result *TelnetScanResult) {
+func saveTelnetResult(info *common.HostInfo, target string, result *TelnetScanResult) {
 	var successMsg string
 	var details map[string]interface{}
 
@@ -310,17 +310,17 @@ func saveTelnetResult(info *Common.HostInfo, target string, result *TelnetScanRe
 		}
 	}
 
-	Common.LogSuccess(successMsg)
+	common.LogSuccess(successMsg)
 
 	// 保存结果
-	vulnResult := &Common.ScanResult{
+	vulnResult := &common.ScanResult{
 		Time:    time.Now(),
-		Type:    Common.VULN,
+		Type:    common.VULN,
 		Target:  info.Host,
 		Status:  "vulnerable",
 		Details: details,
 	}
-	Common.SaveResult(vulnResult)
+	common.SaveResult(vulnResult)
 }
 
 // TelnetClient Telnet客户端结构体

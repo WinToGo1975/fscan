@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/shadow1ng/fscan/Common"
+	"github.com/shadow1ng/fscan/common"
 )
 
 // POP3Credential 表示一个POP3凭据
@@ -27,22 +27,22 @@ type POP3ScanResult struct {
 	IsTLS      bool
 }
 
-func POP3Scan(info *Common.HostInfo) error {
-	if Common.DisableBrute {
+func POP3Scan(info *common.HostInfo) error {
+	if common.DisableBrute {
 		return nil
 	}
 
 	target := fmt.Sprintf("%v:%v", info.Host, info.Ports)
-	Common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
+	common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
 
 	// 设置全局超时上下文
-	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(Common.GlobalTimeout)*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(common.GlobalTimeout)*time.Second)
 	defer cancel()
 
 	// 构建凭据列表
 	var credentials []POP3Credential
-	for _, user := range Common.Userdict["pop3"] {
-		for _, pass := range Common.Passwords {
+	for _, user := range common.Userdict["pop3"] {
+		for _, pass := range common.Passwords {
 			actualPass := strings.Replace(pass, "{user}", user, -1)
 			credentials = append(credentials, POP3Credential{
 				Username: user,
@@ -51,11 +51,11 @@ func POP3Scan(info *Common.HostInfo) error {
 		}
 	}
 
-	Common.LogDebug(fmt.Sprintf("开始尝试用户名密码组合 (总用户数: %d, 总密码数: %d, 总组合数: %d)",
-		len(Common.Userdict["pop3"]), len(Common.Passwords), len(credentials)))
+	common.LogDebug(fmt.Sprintf("开始尝试用户名密码组合 (总用户数: %d, 总密码数: %d, 总组合数: %d)",
+		len(common.Userdict["pop3"]), len(common.Passwords), len(credentials)))
 
 	// 使用工作池并发扫描，但需要限制速率
-	result := concurrentPOP3Scan(ctx, info, credentials, Common.Timeout, Common.MaxRetries)
+	result := concurrentPOP3Scan(ctx, info, credentials, common.Timeout, common.MaxRetries)
 	if result != nil {
 		// 记录成功结果
 		savePOP3Result(info, target, result)
@@ -65,16 +65,16 @@ func POP3Scan(info *Common.HostInfo) error {
 	// 检查是否因为全局超时而退出
 	select {
 	case <-ctx.Done():
-		Common.LogDebug("POP3扫描全局超时")
+		common.LogDebug("POP3扫描全局超时")
 		return fmt.Errorf("全局超时")
 	default:
-		Common.LogDebug(fmt.Sprintf("扫描完成，共尝试 %d 个组合", len(credentials)))
+		common.LogDebug(fmt.Sprintf("扫描完成，共尝试 %d 个组合", len(credentials)))
 		return nil
 	}
 }
 
 // concurrentPOP3Scan 并发扫描POP3服务（包含速率限制）
-func concurrentPOP3Scan(ctx context.Context, info *Common.HostInfo, credentials []POP3Credential, timeoutSeconds int64, maxRetries int) *POP3ScanResult {
+func concurrentPOP3Scan(ctx context.Context, info *common.HostInfo, credentials []POP3Credential, timeoutSeconds int64, maxRetries int) *POP3ScanResult {
 	// 不使用ModuleThreadNum控制并发数，必须单线程
 	maxConcurrent := 1
 	if maxConcurrent <= 0 {
@@ -131,7 +131,7 @@ func concurrentPOP3Scan(ctx context.Context, info *Common.HostInfo, credentials 
 					currentCount := processedCount
 					processedCountMutex.Unlock()
 
-					Common.LogDebug(fmt.Sprintf("[%d/%d] 工作线程 %d 尝试: %s:%s",
+					common.LogDebug(fmt.Sprintf("[%d/%d] 工作线程 %d 尝试: %s:%s",
 						currentCount, len(credentials), workerID, credential.Username, credential.Password))
 
 					result := tryPOP3Credential(scanCtx, info, credential, timeoutSeconds, maxRetries)
@@ -174,14 +174,14 @@ func concurrentPOP3Scan(ctx context.Context, info *Common.HostInfo, credentials 
 		}
 		return nil
 	case <-ctx.Done():
-		Common.LogDebug("POP3并发扫描全局超时")
+		common.LogDebug("POP3并发扫描全局超时")
 		scanCancel() // 确保取消所有未完成工作
 		return nil
 	}
 }
 
 // tryPOP3Credential 尝试单个POP3凭据
-func tryPOP3Credential(ctx context.Context, info *Common.HostInfo, credential POP3Credential, timeoutSeconds int64, maxRetries int) *POP3ScanResult {
+func tryPOP3Credential(ctx context.Context, info *common.HostInfo, credential POP3Credential, timeoutSeconds int64, maxRetries int) *POP3ScanResult {
 	var lastErr error
 
 	for retry := 0; retry < maxRetries; retry++ {
@@ -194,7 +194,7 @@ func tryPOP3Credential(ctx context.Context, info *Common.HostInfo, credential PO
 			}
 		default:
 			if retry > 0 {
-				Common.LogDebug(fmt.Sprintf("第%d次重试: %s:%s", retry+1, credential.Username, credential.Password))
+				common.LogDebug(fmt.Sprintf("第%d次重试: %s:%s", retry+1, credential.Username, credential.Password))
 				// 重试间隔时间增加，避免触发服务器限制
 				retryDelay := time.Duration(retry*2000) * time.Millisecond
 				time.Sleep(retryDelay)
@@ -221,13 +221,13 @@ func tryPOP3Credential(ctx context.Context, info *Common.HostInfo, credential PO
 					strings.Contains(strings.ToLower(err.Error()), "timeout") {
 					// 服务器可能限制连接，增加等待时间
 					waitTime := time.Duration((retry+1)*3000) * time.Millisecond
-					Common.LogDebug(fmt.Sprintf("服务器可能限制连接，等待 %v 后重试", waitTime))
+					common.LogDebug(fmt.Sprintf("服务器可能限制连接，等待 %v 后重试", waitTime))
 					time.Sleep(waitTime)
 					continue
 				}
 
 				// 检查是否需要重试
-				if retryErr := Common.CheckErrs(err); retryErr == nil {
+				if retryErr := common.CheckErrs(err); retryErr == nil {
 					break // 不需要重试的错误
 				}
 			}
@@ -242,8 +242,8 @@ func tryPOP3Credential(ctx context.Context, info *Common.HostInfo, credential PO
 }
 
 // POP3Conn 尝试POP3连接
-func POP3Conn(ctx context.Context, info *Common.HostInfo, user string, pass string) (success bool, isTLS bool, err error) {
-	timeout := time.Duration(Common.Timeout) * time.Second
+func POP3Conn(ctx context.Context, info *common.HostInfo, user string, pass string) (success bool, isTLS bool, err error) {
+	timeout := time.Duration(common.Timeout) * time.Second
 	addr := fmt.Sprintf("%s:%s", info.Host, info.Ports)
 
 	// 创建结果通道
@@ -256,7 +256,7 @@ func POP3Conn(ctx context.Context, info *Common.HostInfo, user string, pass stri
 	// 在协程中尝试连接，支持取消
 	go func() {
 		// 首先尝试普通连接
-		conn, err := Common.WrapperTcpWithTimeout("tcp", addr, timeout)
+		conn, err := common.WrapperTcpWithTimeout("tcp", addr, timeout)
 		if err == nil {
 			flag, authErr := tryPOP3Auth(conn, user, pass, timeout)
 			conn.Close()
@@ -384,7 +384,7 @@ func tryPOP3Auth(conn net.Conn, user string, pass string, timeout time.Duration)
 }
 
 // savePOP3Result 保存POP3扫描结果
-func savePOP3Result(info *Common.HostInfo, target string, result *POP3ScanResult) {
+func savePOP3Result(info *common.HostInfo, target string, result *POP3ScanResult) {
 	tlsStatus := ""
 	if result.IsTLS {
 		tlsStatus = " (TLS)"
@@ -392,12 +392,12 @@ func savePOP3Result(info *Common.HostInfo, target string, result *POP3ScanResult
 
 	successMsg := fmt.Sprintf("POP3服务 %s 用户名: %v 密码: %v%s",
 		target, result.Credential.Username, result.Credential.Password, tlsStatus)
-	Common.LogSuccess(successMsg)
+	common.LogSuccess(successMsg)
 
 	// 保存结果
-	vulnResult := &Common.ScanResult{
+	vulnResult := &common.ScanResult{
 		Time:   time.Now(),
-		Type:   Common.VULN,
+		Type:   common.VULN,
 		Target: info.Host,
 		Status: "vulnerable",
 		Details: map[string]interface{}{
@@ -409,5 +409,5 @@ func savePOP3Result(info *Common.HostInfo, target string, result *POP3ScanResult
 			"tls":      result.IsTLS,
 		},
 	}
-	Common.SaveResult(vulnResult)
+	common.SaveResult(vulnResult)
 }

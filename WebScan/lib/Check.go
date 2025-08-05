@@ -4,8 +4,8 @@ import (
 	"crypto/md5"
 	"fmt"
 	"github.com/google/cel-go/cel"
-	"github.com/shadow1ng/fscan/Common"
-	"github.com/shadow1ng/fscan/WebScan/info"
+	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/webscan/info"
 	"math/rand"
 	"net/http"
 	"net/url"
@@ -62,7 +62,7 @@ func CheckMultiPoc(req *http.Request, pocs []*Poc, workers int) {
 
 				// 处理执行过程中的错误
 				if err != nil {
-					Common.LogError(fmt.Sprintf("执行POC错误 %s: %v", task.Poc.Name, err))
+					common.LogError(fmt.Sprintf("执行POC错误 %s: %v", task.Poc.Name, err))
 					continue
 				}
 
@@ -90,14 +90,14 @@ func CheckMultiPoc(req *http.Request, pocs []*Poc, workers int) {
 					}
 
 					// 创建并保存扫描结果
-					result := &Common.ScanResult{
+					result := &common.ScanResult{
 						Time:    time.Now(),
-						Type:    Common.VULN,
+						Type:    common.VULN,
 						Target:  task.Req.URL.String(),
 						Status:  "vulnerable",
 						Details: details,
 					}
-					Common.SaveResult(result)
+					common.SaveResult(result)
 
 					// 构造控制台输出的日志信息
 					logMsg := fmt.Sprintf("目标: %s\n  漏洞类型: %s\n  漏洞名称: %s\n  详细信息:",
@@ -121,7 +121,7 @@ func CheckMultiPoc(req *http.Request, pocs []*Poc, workers int) {
 					}
 
 					// 输出成功日志
-					Common.LogSuccess(logMsg)
+					common.LogSuccess(logMsg)
 				}
 			}
 		}()
@@ -231,14 +231,14 @@ func executePoc(oReq *http.Request, p *Poc) (bool, error, string) {
 	for _, item := range p.Set {
 		key, expression := item.Key, item.Value
 		if expression == "newReverse()" {
-			if !Common.DnsLog {
+			if !common.DnsLog {
 				return false, nil, ""
 			}
 			variableMap[key] = newReverse()
 			continue
 		}
 		if err, _ = evalset(env, variableMap, key, expression); err != nil {
-			Common.LogError(fmt.Sprintf("设置项执行错误 %s: %v", p.Name, err))
+			common.LogError(fmt.Sprintf("设置项执行错误 %s: %v", p.Name, err))
 		}
 	}
 
@@ -367,7 +367,7 @@ func doSearch(re string, body string) map[string]string {
 	r, err := regexp.Compile(re)
 	// 正则表达式编译
 	if err != nil {
-		Common.LogError(fmt.Sprintf("正则编译错误: %v", err))
+		common.LogError(fmt.Sprintf("正则编译错误: %v", err))
 		return nil
 	}
 
@@ -427,7 +427,7 @@ func optimizeCookies(rawCookie string) string {
 // newReverse 创建新的反连检测对象
 func newReverse() *Reverse {
 	// 检查DNS日志功能是否启用
-	if !Common.DnsLog {
+	if !common.DnsLog {
 		return &Reverse{}
 	}
 
@@ -444,7 +444,7 @@ func newReverse() *Reverse {
 	u, err := url.Parse(urlStr)
 	// 解析反连URL
 	if err != nil {
-		Common.LogError(fmt.Sprintf("反连URL解析错误: %v", err))
+		common.LogError(fmt.Sprintf("反连URL解析错误: %v", err))
 		return &Reverse{}
 	}
 
@@ -495,14 +495,14 @@ func clusterpoc(oReq *http.Request, p *Poc, variableMap map[string]interface{}, 
 
 		// 保存漏洞结果（除非明确指示跳过）
 		if !skipSave {
-			result := &Common.ScanResult{
+			result := &common.ScanResult{
 				Time:    time.Now(),
-				Type:    Common.VULN,
+				Type:    common.VULN,
 				Target:  targetURL,
 				Status:  "vulnerable",
 				Details: details,
 			}
-			Common.SaveResult(result)
+			common.SaveResult(result)
 		}
 
 		// 生成日志消息
@@ -514,7 +514,7 @@ func clusterpoc(oReq *http.Request, p *Poc, variableMap map[string]interface{}, 
 		}
 
 		// 输出成功日志
-		Common.LogSuccess(logMsg)
+		common.LogSuccess(logMsg)
 	}
 
 	// 遍历POC规则
@@ -540,7 +540,7 @@ func clusterpoc(oReq *http.Request, p *Poc, variableMap map[string]interface{}, 
 	paramLoop:
 		for comboIndex, paramCombo := range setsMap {
 			// Shiro Key测试特殊处理:默认只测试10个key
-			if p.Name == "poc-yaml-shiro-key" && !Common.PocFull && comboIndex >= 10 {
+			if p.Name == "poc-yaml-shiro-key" && !common.PocFull && comboIndex >= 10 {
 				if paramCombo[1] == "cbc" {
 					continue
 				} else {
@@ -809,7 +809,7 @@ func clustersend(oReq *http.Request, variableMap map[string]interface{}, req *Re
 	out, err := Evaluate(env, rule.Expression, variableMap)
 	if err != nil {
 		if strings.Contains(err.Error(), "Syntax error") {
-			Common.LogError(fmt.Sprintf("CEL语法错误 [%s]: %v", rule.Expression, err))
+			common.LogError(fmt.Sprintf("CEL语法错误 [%s]: %v", rule.Expression, err))
 		}
 		return false, err
 	}

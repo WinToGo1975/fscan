@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/go-sql-driver/mysql"
-	"github.com/shadow1ng/fscan/Common"
+	"github.com/shadow1ng/fscan/common"
 )
 
 // MySQLProxyDialer 自定义dialer结构体
@@ -20,14 +20,14 @@ type MySQLProxyDialer struct {
 
 // Dial 实现mysql.Dialer接口，支持socks代理
 func (d *MySQLProxyDialer) Dial(ctx context.Context, addr string) (net.Conn, error) {
-	return Common.WrapperTcpWithContext(ctx, "tcp", addr)
+	return common.WrapperTcpWithContext(ctx, "tcp", addr)
 }
 
 // registerMySQLDialer 注册MySQL自定义dialer
 func registerMySQLDialer() {
 	// 创建自定义dialer
 	dialer := &MySQLProxyDialer{
-		timeout: time.Duration(Common.Timeout) * time.Millisecond,
+		timeout: time.Duration(common.Timeout) * time.Millisecond,
 	}
 
 	// 注册自定义dialer到go-sql-driver/mysql
@@ -50,22 +50,22 @@ type MySQLScanResult struct {
 }
 
 // MysqlScan 执行MySQL服务扫描
-func MysqlScan(info *Common.HostInfo) error {
-	if Common.DisableBrute {
+func MysqlScan(info *common.HostInfo) error {
+	if common.DisableBrute {
 		return nil
 	}
 
 	target := fmt.Sprintf("%v:%v", info.Host, info.Ports)
-	Common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
+	common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
 
 	// 设置全局超时上下文
-	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(Common.GlobalTimeout)*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(common.GlobalTimeout)*time.Second)
 	defer cancel()
 
 	// 构建凭据列表
 	var credentials []MySQLCredential
-	for _, user := range Common.Userdict["mysql"] {
-		for _, pass := range Common.Passwords {
+	for _, user := range common.Userdict["mysql"] {
+		for _, pass := range common.Passwords {
 			actualPass := strings.Replace(pass, "{user}", user, -1)
 			credentials = append(credentials, MySQLCredential{
 				Username: user,
@@ -74,11 +74,11 @@ func MysqlScan(info *Common.HostInfo) error {
 		}
 	}
 
-	Common.LogDebug(fmt.Sprintf("开始尝试用户名密码组合 (总用户数: %d, 总密码数: %d, 总组合数: %d)",
-		len(Common.Userdict["mysql"]), len(Common.Passwords), len(credentials)))
+	common.LogDebug(fmt.Sprintf("开始尝试用户名密码组合 (总用户数: %d, 总密码数: %d, 总组合数: %d)",
+		len(common.Userdict["mysql"]), len(common.Passwords), len(credentials)))
 
 	// 使用工作池并发扫描
-	result := concurrentMySQLScan(ctx, info, credentials, Common.Timeout, Common.MaxRetries)
+	result := concurrentMySQLScan(ctx, info, credentials, common.Timeout, common.MaxRetries)
 	if result != nil {
 		// 记录成功结果
 		saveMySQLResult(info, target, result.Credential)
@@ -88,18 +88,18 @@ func MysqlScan(info *Common.HostInfo) error {
 	// 检查是否因为全局超时而退出
 	select {
 	case <-ctx.Done():
-		Common.LogDebug("MySQL扫描全局超时")
+		common.LogDebug("MySQL扫描全局超时")
 		return fmt.Errorf("全局超时")
 	default:
-		Common.LogDebug(fmt.Sprintf("扫描完成，共尝试 %d 个组合", len(credentials)))
+		common.LogDebug(fmt.Sprintf("扫描完成，共尝试 %d 个组合", len(credentials)))
 		return nil
 	}
 }
 
 // concurrentMySQLScan 并发扫描MySQL服务
-func concurrentMySQLScan(ctx context.Context, info *Common.HostInfo, credentials []MySQLCredential, timeoutSeconds int64, maxRetries int) *MySQLScanResult {
+func concurrentMySQLScan(ctx context.Context, info *common.HostInfo, credentials []MySQLCredential, timeoutSeconds int64, maxRetries int) *MySQLScanResult {
 	// 使用ModuleThreadNum控制并发数
-	maxConcurrent := Common.ModuleThreadNum
+	maxConcurrent := common.ModuleThreadNum
 	if maxConcurrent <= 0 {
 		maxConcurrent = 10 // 默认值
 	}
@@ -145,7 +145,7 @@ func concurrentMySQLScan(ctx context.Context, info *Common.HostInfo, credentials
 			case <-scanCtx.Done():
 				break
 			default:
-				Common.LogDebug(fmt.Sprintf("[%d/%d] 尝试: %s:%s", i+1, len(credentials), cred.Username, cred.Password))
+				common.LogDebug(fmt.Sprintf("[%d/%d] 尝试: %s:%s", i+1, len(credentials), cred.Username, cred.Password))
 				workChan <- cred
 			}
 		}
@@ -166,14 +166,14 @@ func concurrentMySQLScan(ctx context.Context, info *Common.HostInfo, credentials
 		}
 		return nil
 	case <-ctx.Done():
-		Common.LogDebug("MySQL并发扫描全局超时")
+		common.LogDebug("MySQL并发扫描全局超时")
 		scanCancel() // 确保取消所有未完成工作
 		return nil
 	}
 }
 
 // tryMySQLCredential 尝试单个MySQL凭据
-func tryMySQLCredential(ctx context.Context, info *Common.HostInfo, credential MySQLCredential, timeoutSeconds int64, maxRetries int) *MySQLScanResult {
+func tryMySQLCredential(ctx context.Context, info *common.HostInfo, credential MySQLCredential, timeoutSeconds int64, maxRetries int) *MySQLScanResult {
 	var lastErr error
 
 	for retry := 0; retry < maxRetries; retry++ {
@@ -186,7 +186,7 @@ func tryMySQLCredential(ctx context.Context, info *Common.HostInfo, credential M
 			}
 		default:
 			if retry > 0 {
-				Common.LogDebug(fmt.Sprintf("第%d次重试: %s:%s", retry+1, credential.Username, credential.Password))
+				common.LogDebug(fmt.Sprintf("第%d次重试: %s:%s", retry+1, credential.Username, credential.Password))
 				time.Sleep(500 * time.Millisecond) // 重试前等待
 			}
 
@@ -210,7 +210,7 @@ func tryMySQLCredential(ctx context.Context, info *Common.HostInfo, credential M
 				}
 
 				// 检查是否需要重试
-				if retryErr := Common.CheckErrs(err); retryErr == nil {
+				if retryErr := common.CheckErrs(err); retryErr == nil {
 					break // 不需要重试的错误
 				}
 			}
@@ -225,13 +225,13 @@ func tryMySQLCredential(ctx context.Context, info *Common.HostInfo, credential M
 }
 
 // MysqlConn 尝试MySQL连接
-func MysqlConn(ctx context.Context, info *Common.HostInfo, user string, pass string) (bool, error) {
+func MysqlConn(ctx context.Context, info *common.HostInfo, user string, pass string) (bool, error) {
 	host, port, username, password := info.Host, info.Ports, user, pass
-	timeout := time.Duration(Common.Timeout) * time.Second
+	timeout := time.Duration(common.Timeout) * time.Second
 
 	// 检查是否需要使用socks代理
 	var connStr string
-	if Common.Socks5Proxy != "" {
+	if common.Socks5Proxy != "" {
 		// 注册自定义dialer
 		registerMySQLDialer()
 
@@ -322,14 +322,14 @@ func MysqlConn(ctx context.Context, info *Common.HostInfo, user string, pass str
 }
 
 // saveMySQLResult 保存MySQL扫描结果
-func saveMySQLResult(info *Common.HostInfo, target string, credential MySQLCredential) {
+func saveMySQLResult(info *common.HostInfo, target string, credential MySQLCredential) {
 	successMsg := fmt.Sprintf("MySQL %s %v %v", target, credential.Username, credential.Password)
-	Common.LogSuccess(successMsg)
+	common.LogSuccess(successMsg)
 
 	// 保存结果
-	vulnResult := &Common.ScanResult{
+	vulnResult := &common.ScanResult{
 		Time:   time.Now(),
-		Type:   Common.VULN,
+		Type:   common.VULN,
 		Target: info.Host,
 		Status: "vulnerable",
 		Details: map[string]interface{}{
@@ -340,5 +340,5 @@ func saveMySQLResult(info *Common.HostInfo, target string, credential MySQLCrede
 			"type":     "weak-password",
 		},
 	}
-	Common.SaveResult(vulnResult)
+	common.SaveResult(vulnResult)
 }

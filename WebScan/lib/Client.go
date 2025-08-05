@@ -6,7 +6,7 @@ import (
 	"embed"
 	"errors"
 	"fmt"
-	"github.com/shadow1ng/fscan/Common"
+	"github.com/shadow1ng/fscan/common"
 	"golang.org/x/net/proxy"
 	"gopkg.in/yaml.v2"
 	"net"
@@ -28,16 +28,16 @@ var (
 // Inithttp 初始化HTTP客户端配置
 func Inithttp() {
 	// 设置默认并发数
-	if Common.PocNum == 0 {
-		Common.PocNum = 20
+	if common.PocNum == 0 {
+		common.PocNum = 20
 	}
 	// 设置默认超时时间
-	if Common.WebTimeout == 0 {
-		Common.WebTimeout = 5
+	if common.WebTimeout == 0 {
+		common.WebTimeout = 5
 	}
 
 	// 初始化HTTP客户端
-	err := InitHttpClient(Common.PocNum, Common.HttpProxy, time.Duration(Common.WebTimeout)*time.Second)
+	err := InitHttpClient(common.PocNum, common.HttpProxy, time.Duration(common.WebTimeout)*time.Second)
 	if err != nil {
 		panic(err)
 	}
@@ -66,8 +66,8 @@ func InitHttpClient(ThreadsNum int, DownProxy string, Timeout time.Duration) err
 	}
 
 	// 配置Socks5代理
-	if Common.Socks5Proxy != "" {
-		dialSocksProxy, err := Common.Socks5Dialer(dialer)
+	if common.Socks5Proxy != "" {
+		dialSocksProxy, err := common.Socks5Dialer(dialer)
 		if err != nil {
 			return err
 		}

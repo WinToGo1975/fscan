@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"encoding/hex"
 	"fmt"
-	"github.com/shadow1ng/fscan/Common"
+	"github.com/shadow1ng/fscan/common"
 	"net"
 	"regexp"
 	"strconv"
@@ -19,19 +19,19 @@ var (
 	bufferV3, _ = hex.DecodeString("0900ffff0000")
 )
 
-func Findnet(info *Common.HostInfo) error {
+func Findnet(info *common.HostInfo) error {
 	return FindnetScan(info)
 }
 
-func FindnetScan(info *Common.HostInfo) error {
+func FindnetScan(info *common.HostInfo) error {
 	target := fmt.Sprintf("%s:%v", info.Host, 135)
-	conn, err := Common.WrapperTcpWithTimeout("tcp", target, time.Duration(Common.Timeout)*time.Second)
+	conn, err := common.WrapperTcpWithTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
 	if err != nil {
 		return fmt.Errorf("连接RPC端口失败: %v", err)
 	}
 	defer conn.Close()
 
-	if err = conn.SetDeadline(time.Now().Add(time.Duration(Common.Timeout) * time.Second)); err != nil {
+	if err = conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second)); err != nil {
 		return fmt.Errorf("设置超时失败: %v", err)
 	}
 
@@ -192,14 +192,14 @@ func read(text []byte, host string) error {
 	}
 
 	// 保存扫描结果
-	result := &Common.ScanResult{
+	result := &common.ScanResult{
 		Time:    time.Now(),
-		Type:    Common.SERVICE,
+		Type:    common.SERVICE,
 		Target:  host,
 		Status:  "identified",
 		Details: details,
 	}
-	Common.SaveResult(result)
+	common.SaveResult(result)
 
 	// 构建控制台输出
 	var output strings.Builder
@@ -224,6 +224,6 @@ func read(text []byte, host string) error {
 		}
 	}
 
-	Common.LogInfo(output.String())
+	common.LogInfo(output.String())
 	return nil
 }

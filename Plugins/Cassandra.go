@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/gocql/gocql"
-	"github.com/shadow1ng/fscan/Common"
+	"github.com/shadow1ng/fscan/common"
 )
 
 // CassandraProxyDialer 实现gocql.Dialer接口，支持代理连接
@@ -23,7 +23,7 @@ func (d *CassandraProxyDialer) DialContext(ctx context.Context, network, addr st
 	if err != nil {
 		return nil, err
 	}
-	return Common.WrapperTcpWithContext(ctx, network, fmt.Sprintf("%s:%s", host, port))
+	return common.WrapperTcpWithContext(ctx, network, fmt.Sprintf("%s:%s", host, port))
 }
 
 // CassandraCredential 表示一个Cassandra凭据
@@ -40,23 +40,23 @@ type CassandraScanResult struct {
 	Credential  CassandraCredential
 }
 
-func CassandraScan(info *Common.HostInfo) (tmperr error) {
-	if Common.DisableBrute {
+func CassandraScan(info *common.HostInfo) (tmperr error) {
+	if common.DisableBrute {
 		return
 	}
 
 	target := fmt.Sprintf("%v:%v", info.Host, info.Ports)
-	Common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
+	common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
 
 	// 设置全局超时上下文
-	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(Common.GlobalTimeout)*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(common.GlobalTimeout)*time.Second)
 	defer cancel()
 
 	// 先尝试无认证访问
-	Common.LogDebug("尝试无认证访问...")
+	common.LogDebug("尝试无认证访问...")
 
 	anonymousCredential := CassandraCredential{Username: "", Password: ""}
-	anonymousResult := tryCassandraCredential(ctx, info, anonymousCredential, Common.Timeout, Common.MaxRetries)
+	anonymousResult := tryCassandraCredential(ctx, info, anonymousCredential, common.Timeout, common.MaxRetries)
 
 	if anonymousResult.Success {
 		saveCassandraSuccess(info, target, anonymousResult.Credential, true)
@@ -64,12 +64,12 @@ func CassandraScan(info *Common.HostInfo) (tmperr error) {
 	}
 
 	// 生成所有凭据组合
-	credentials := generateCassandraCredentials(Common.Userdict["cassandra"], Common.Passwords)
-	Common.LogDebug(fmt.Sprintf("开始尝试用户名密码组合 (总用户数: %d, 总密码数: %d, 总组合数: %d)",
-		len(Common.Userdict["cassandra"]), len(Common.Passwords), len(credentials)))
+	credentials := generateCassandraCredentials(common.Userdict["cassandra"], common.Passwords)
+	common.LogDebug(fmt.Sprintf("开始尝试用户名密码组合 (总用户数: %d, 总密码数: %d, 总组合数: %d)",
+		len(common.Userdict["cassandra"]), len(common.Passwords), len(credentials)))
 
 	// 使用工作池并发扫描
-	result := concurrentCassandraScan(ctx, info, credentials, Common.Timeout, Common.MaxRetries)
+	result := concurrentCassandraScan(ctx, info, credentials, common.Timeout, common.MaxRetries)
 	if result != nil {
 		// 记录成功结果
 		saveCassandraSuccess(info, target, result.Credential, false)
@@ -79,10 +79,10 @@ func CassandraScan(info *Common.HostInfo) (tmperr error) {
 	// 检查是否因为全局超时而退出
 	select {
 	case <-ctx.Done():
-		Common.LogDebug("Cassandra扫描全局超时")
+		common.LogDebug("Cassandra扫描全局超时")
 		return fmt.Errorf("全局超时")
 	default:
-		Common.LogDebug(fmt.Sprintf("扫描完成，共尝试 %d 个组合", len(credentials)+1)) // +1 是因为还尝试了匿名访问
+		common.LogDebug(fmt.Sprintf("扫描完成，共尝试 %d 个组合", len(credentials)+1)) // +1 是因为还尝试了匿名访问
 		return nil
 	}
 }
@@ -103,9 +103,9 @@ func generateCassandraCredentials(users, passwords []string) []CassandraCredenti
 }
 
 // concurrentCassandraScan 并发扫描Cassandra服务
-func concurrentCassandraScan(ctx context.Context, info *Common.HostInfo, credentials []CassandraCredential, timeoutSeconds int64, maxRetries int) *CassandraScanResult {
+func concurrentCassandraScan(ctx context.Context, info *common.HostInfo, credentials []CassandraCredential, timeoutSeconds int64, maxRetries int) *CassandraScanResult {
 	// 使用ModuleThreadNum控制并发数
-	maxConcurrent := Common.ModuleThreadNum
+	maxConcurrent := common.ModuleThreadNum
 	if maxConcurrent <= 0 {
 		maxConcurrent = 10 // 默认值
 	}
@@ -151,7 +151,7 @@ func concurrentCassandraScan(ctx context.Context, info *Common.HostInfo, credent
 			case <-scanCtx.Done():
 				break
 			default:
-				Common.LogDebug(fmt.Sprintf("[%d/%d] 尝试: %s:%s", i+1, len(credentials), cred.Username, cred.Password))
+				common.LogDebug(fmt.Sprintf("[%d/%d] 尝试: %s:%s", i+1, len(credentials), cred.Username, cred.Password))
 				workChan <- cred
 			}
 		}
@@ -172,14 +172,14 @@ func concurrentCassandraScan(ctx context.Context, info *Common.HostInfo, credent
 		}
 		return nil
 	case <-ctx.Done():
-		Common.LogDebug("Cassandra并发扫描全局超时")
+		common.LogDebug("Cassandra并发扫描全局超时")
 		scanCancel() // 确保取消所有未完成工作
 		return nil
 	}
 }
 
 // tryCassandraCredential 尝试单个Cassandra凭据
-func tryCassandraCredential(ctx context.Context, info *Common.HostInfo, credential CassandraCredential, timeoutSeconds int64, maxRetries int) *CassandraScanResult {
+func tryCassandraCredential(ctx context.Context, info *common.HostInfo, credential CassandraCredential, timeoutSeconds int64, maxRetries int) *CassandraScanResult {
 	var lastErr error
 
 	for retry := 0; retry < maxRetries; retry++ {
@@ -192,7 +192,7 @@ func tryCassandraCredential(ctx context.Context, info *Common.HostInfo, credenti
 			}
 		default:
 			if retry > 0 {
-				Common.LogDebug(fmt.Sprintf("第%d次重试: %s:%s", retry+1, credential.Username, credential.Password))
+				common.LogDebug(fmt.Sprintf("第%d次重试: %s:%s", retry+1, credential.Username, credential.Password))
 				time.Sleep(500 * time.Millisecond) // 重试前等待
 			}
 
@@ -212,7 +212,7 @@ func tryCassandraCredential(ctx context.Context, info *Common.HostInfo, credenti
 			lastErr = err
 			if err != nil {
 				// 检查是否需要重试
-				if retryErr := Common.CheckErrs(err); retryErr == nil {
+				if retryErr := common.CheckErrs(err); retryErr == nil {
 					break // 不需要重试的错误
 				}
 			}
@@ -227,9 +227,9 @@ func tryCassandraCredential(ctx context.Context, info *Common.HostInfo, credenti
 }
 
 // CassandraConn 尝试Cassandra连接，支持上下文超时
-func CassandraConn(ctx context.Context, info *Common.HostInfo, user string, pass string) (bool, error) {
+func CassandraConn(ctx context.Context, info *common.HostInfo, user string, pass string) (bool, error) {
 	host, port := info.Host, info.Ports
-	timeout := time.Duration(Common.Timeout) * time.Second
+	timeout := time.Duration(common.Timeout) * time.Second
 
 	cluster := gocql.NewCluster(host)
 	cluster.Port, _ = strconv.Atoi(port)
@@ -239,7 +239,7 @@ func CassandraConn(ctx context.Context, info *Common.HostInfo, user string, pass
 	cluster.Consistency = gocql.One
 
 	// 如果配置了代理，设置自定义Dialer
-	if Common.Socks5Proxy != "" {
+	if common.Socks5Proxy != "" {
 		cluster.Dialer = &CassandraProxyDialer{
 			timeout: timeout,
 		}
@@ -325,7 +325,7 @@ func CassandraConn(ctx context.Context, info *Common.HostInfo, user string, pass
 }
 
 // saveCassandraSuccess 记录并保存Cassandra成功结果
-func saveCassandraSuccess(info *Common.HostInfo, target string, credential CassandraCredential, isAnonymous bool) {
+func saveCassandraSuccess(info *common.HostInfo, target string, credential CassandraCredential, isAnonymous bool) {
 	var successMsg string
 	var details map[string]interface{}
 
@@ -350,15 +350,15 @@ func saveCassandraSuccess(info *Common.HostInfo, target string, credential Cassa
 		}
 	}
 
-	Common.LogSuccess(successMsg)
+	common.LogSuccess(successMsg)
 
 	// 保存结果
-	result := &Common.ScanResult{
+	result := &common.ScanResult{
 		Time:    time.Now(),
-		Type:    Common.VULN,
+		Type:    common.VULN,
 		Target:  info.Host,
 		Status:  "vulnerable",
 		Details: details,
 	}
-	Common.SaveResult(result)
+	common.SaveResult(result)
 }

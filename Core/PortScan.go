@@ -1,10 +1,11 @@
-package Core
+package core
 
 import (
 	"context"
 	"fmt"
-	"github.com/shadow1ng/fscan/Common"
-	"github.com/shadow1ng/fscan/Common/parsers"
+	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/common/i18n"
+	"github.com/shadow1ng/fscan/common/parsers"
 	"golang.org/x/sync/errgroup"
 	"golang.org/x/sync/semaphore"
 	"strings"
@@ -18,12 +19,12 @@ func EnhancedPortScan(hosts []string, ports string, timeout int64) []string {
 	// 解析端口和排除端口
 	portList := parsers.ParsePort(ports)
 	if len(portList) == 0 {
-		Common.LogError("无效端口: " + ports)
+		common.LogError("无效端口: " + ports)
 		return nil
 	}
 
 	exclude := make(map[int]struct{})
-	for _, p := range parsers.ParsePort(Common.ExcludePorts) {
+	for _, p := range parsers.ParsePort(common.ExcludePorts) {
 		exclude[p] = struct{}{}
 	}
 
@@ -38,16 +39,16 @@ func EnhancedPortScan(hosts []string, ports string, timeout int64) []string {
 	}
 
 	// 初始化端口扫描进度条
-	if totalTasks > 0 && Common.ShowProgress {
-		description := Common.GetText("progress_port_scanning")
-		Common.InitProgressBar(int64(totalTasks), description)
+	if totalTasks > 0 && common.ShowProgress {
+		description := i18n.GetText("progress_port_scanning")
+		common.InitProgressBar(int64(totalTasks), description)
 	}
 
 	// 初始化并发控制
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	to := time.Duration(timeout) * time.Second
-	sem := semaphore.NewWeighted(int64(Common.ThreadNum))
+	sem := semaphore.NewWeighted(int64(common.ThreadNum))
 	var count int64
 	var aliveMap sync.Map
 	g, ctx := errgroup.WithContext(ctx)
@@ -70,11 +71,11 @@ func EnhancedPortScan(hosts []string, ports string, timeout int64) []string {
 				defer func() {
 					sem.Release(1)
 					// 更新端口扫描进度
-					Common.UpdateProgressBar(1)
+					common.UpdateProgressBar(1)
 				}()
 
 				// 连接测试 - 支持SOCKS5代理
-				conn, err := Common.WrapperTcpWithTimeout("tcp", addr, to)
+				conn, err := common.WrapperTcpWithTimeout("tcp", addr, to)
 				if err != nil {
 					return nil
 				}
@@ -83,14 +84,14 @@ func EnhancedPortScan(hosts []string, ports string, timeout int64) []string {
 				// 记录开放端口
 				atomic.AddInt64(&count, 1)
 				aliveMap.Store(addr, struct{}{})
-				Common.LogInfo("端口开放 " + addr)
-				Common.SaveResult(&Common.ScanResult{
-					Time: time.Now(), Type: Common.PORT, Target: host,
+				common.LogInfo("端口开放 " + addr)
+				common.SaveResult(&common.ScanResult{
+					Time: time.Now(), Type: common.PORT, Target: host,
 					Status: "open", Details: map[string]interface{}{"port": port},
 				})
 
 				// 服务识别
-				if Common.EnableFingerprint {
+				if common.EnableFingerprint {
 					if info, err := NewPortInfoScanner(host, port, conn, to).Identify(); err == nil {
 						// 构建结果详情
 						details := map[string]interface{}{"port": port, "service": info.Name}
@@ -115,8 +116,8 @@ func EnhancedPortScan(hosts []string, ports string, timeout int64) []string {
 						}
 
 						// 保存服务结果
-						Common.SaveResult(&Common.ScanResult{
-							Time: time.Now(), Type: Common.SERVICE, Target: host,
+						common.SaveResult(&common.ScanResult{
+							Time: time.Now(), Type: common.SERVICE, Target: host,
 							Status: "identified", Details: details,
 						})
 
@@ -148,7 +149,7 @@ func EnhancedPortScan(hosts []string, ports string, timeout int64) []string {
 							sb.WriteString(" Banner:[" + strings.TrimSpace(info.Banner) + "]")
 						}
 
-						Common.LogInfo(sb.String())
+						common.LogInfo(sb.String())
 					}
 				}
 
@@ -167,11 +168,11 @@ func EnhancedPortScan(hosts []string, ports string, timeout int64) []string {
 	})
 
 	// 完成端口扫描进度条
-	if Common.IsProgressActive() {
-		Common.FinishProgressBar()
+	if common.IsProgressActive() {
+		common.FinishProgressBar()
 	}
 	
-	Common.LogBase(Common.GetText("scan_complete_ports_found", count))
+	common.LogBase(i18n.GetText("scan_complete_ports_found", count))
 	return aliveAddrs
 }
 

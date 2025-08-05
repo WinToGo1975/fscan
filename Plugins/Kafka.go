@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 	"github.com/IBM/sarama"
-	"github.com/shadow1ng/fscan/Common"
+	"github.com/shadow1ng/fscan/common"
 	"strings"
 	"sync"
 	"time"
@@ -24,30 +24,30 @@ type KafkaScanResult struct {
 	Credential KafkaCredential
 }
 
-func KafkaScan(info *Common.HostInfo) error {
-	if Common.DisableBrute {
+func KafkaScan(info *common.HostInfo) error {
+	if common.DisableBrute {
 		return nil
 	}
 
 	target := fmt.Sprintf("%v:%v", info.Host, info.Ports)
-	Common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
+	common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
 
 	// 设置全局超时上下文
-	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(Common.GlobalTimeout)*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(common.GlobalTimeout)*time.Second)
 	defer cancel()
 
 	// 先尝试无认证访问
-	Common.LogDebug("尝试无认证访问...")
-	unauthResult := tryKafkaCredential(ctx, info, KafkaCredential{"", ""}, Common.Timeout, Common.MaxRetries)
+	common.LogDebug("尝试无认证访问...")
+	unauthResult := tryKafkaCredential(ctx, info, KafkaCredential{"", ""}, common.Timeout, common.MaxRetries)
 
 	if unauthResult.Success {
 		// 无认证访问成功
-		Common.LogSuccess(fmt.Sprintf("Kafka服务 %s 无需认证即可访问", target))
+		common.LogSuccess(fmt.Sprintf("Kafka服务 %s 无需认证即可访问", target))
 
 		// 保存无认证访问结果
-		result := &Common.ScanResult{
+		result := &common.ScanResult{
 			Time:   time.Now(),
-			Type:   Common.VULN,
+			Type:   common.VULN,
 			Target: info.Host,
 			Status: "vulnerable",
 			Details: map[string]interface{}{
@@ -56,14 +56,14 @@ func KafkaScan(info *Common.HostInfo) error {
 				"type":    "unauthorized-access",
 			},
 		}
-		Common.SaveResult(result)
+		common.SaveResult(result)
 		return nil
 	}
 
 	// 构建凭据列表
 	var credentials []KafkaCredential
-	for _, user := range Common.Userdict["kafka"] {
-		for _, pass := range Common.Passwords {
+	for _, user := range common.Userdict["kafka"] {
+		for _, pass := range common.Passwords {
 			actualPass := strings.Replace(pass, "{user}", user, -1)
 			credentials = append(credentials, KafkaCredential{
 				Username: user,
@@ -72,16 +72,16 @@ func KafkaScan(info *Common.HostInfo) error {
 		}
 	}
 
-	Common.LogDebug(fmt.Sprintf("开始尝试用户名密码组合 (总用户数: %d, 总密码数: %d, 总组合数: %d)",
-		len(Common.Userdict["kafka"]), len(Common.Passwords), len(credentials)))
+	common.LogDebug(fmt.Sprintf("开始尝试用户名密码组合 (总用户数: %d, 总密码数: %d, 总组合数: %d)",
+		len(common.Userdict["kafka"]), len(common.Passwords), len(credentials)))
 
 	// 使用工作池并发扫描
-	result := concurrentKafkaScan(ctx, info, credentials, Common.Timeout, Common.MaxRetries)
+	result := concurrentKafkaScan(ctx, info, credentials, common.Timeout, common.MaxRetries)
 	if result != nil {
 		// 保存爆破成功结果
-		vulnResult := &Common.ScanResult{
+		vulnResult := &common.ScanResult{
 			Time:   time.Now(),
-			Type:   Common.VULN,
+			Type:   common.VULN,
 			Target: info.Host,
 			Status: "vulnerable",
 			Details: map[string]interface{}{
@@ -92,8 +92,8 @@ func KafkaScan(info *Common.HostInfo) error {
 				"password": result.Credential.Password,
 			},
 		}
-		Common.SaveResult(vulnResult)
-		Common.LogSuccess(fmt.Sprintf("Kafka服务 %s 爆破成功 用户名: %s 密码: %s",
+		common.SaveResult(vulnResult)
+		common.LogSuccess(fmt.Sprintf("Kafka服务 %s 爆破成功 用户名: %s 密码: %s",
 			target, result.Credential.Username, result.Credential.Password))
 		return nil
 	}
@@ -101,18 +101,18 @@ func KafkaScan(info *Common.HostInfo) error {
 	// 检查是否因为全局超时而退出
 	select {
 	case <-ctx.Done():
-		Common.LogDebug("Kafka扫描全局超时")
+		common.LogDebug("Kafka扫描全局超时")
 		return fmt.Errorf("全局超时")
 	default:
-		Common.LogDebug(fmt.Sprintf("扫描完成，共尝试 %d 个组合", len(credentials)+1)) // +1 是因为还尝试了无认证
+		common.LogDebug(fmt.Sprintf("扫描完成，共尝试 %d 个组合", len(credentials)+1)) // +1 是因为还尝试了无认证
 		return nil
 	}
 }
 
 // concurrentKafkaScan 并发扫描Kafka服务
-func concurrentKafkaScan(ctx context.Context, info *Common.HostInfo, credentials []KafkaCredential, timeoutSeconds int64, maxRetries int) *KafkaScanResult {
+func concurrentKafkaScan(ctx context.Context, info *common.HostInfo, credentials []KafkaCredential, timeoutSeconds int64, maxRetries int) *KafkaScanResult {
 	// 使用ModuleThreadNum控制并发数
-	maxConcurrent := Common.ModuleThreadNum
+	maxConcurrent := common.ModuleThreadNum
 	if maxConcurrent <= 0 {
 		maxConcurrent = 10 // 默认值
 	}
@@ -158,7 +158,7 @@ func concurrentKafkaScan(ctx context.Context, info *Common.HostInfo, credentials
 			case <-scanCtx.Done():
 				break
 			default:
-				Common.LogDebug(fmt.Sprintf("[%d/%d] 尝试: %s:%s", i+1, len(credentials), cred.Username, cred.Password))
+				common.LogDebug(fmt.Sprintf("[%d/%d] 尝试: %s:%s", i+1, len(credentials), cred.Username, cred.Password))
 				workChan <- cred
 			}
 		}
@@ -179,14 +179,14 @@ func concurrentKafkaScan(ctx context.Context, info *Common.HostInfo, credentials
 		}
 		return nil
 	case <-ctx.Done():
-		Common.LogDebug("Kafka并发扫描全局超时")
+		common.LogDebug("Kafka并发扫描全局超时")
 		scanCancel() // 确保取消所有未完成工作
 		return nil
 	}
 }
 
 // tryKafkaCredential 尝试单个Kafka凭据
-func tryKafkaCredential(ctx context.Context, info *Common.HostInfo, credential KafkaCredential, timeoutSeconds int64, maxRetries int) *KafkaScanResult {
+func tryKafkaCredential(ctx context.Context, info *common.HostInfo, credential KafkaCredential, timeoutSeconds int64, maxRetries int) *KafkaScanResult {
 	var lastErr error
 
 	for retry := 0; retry < maxRetries; retry++ {
@@ -199,7 +199,7 @@ func tryKafkaCredential(ctx context.Context, info *Common.HostInfo, credential K
 			}
 		default:
 			if retry > 0 {
-				Common.LogDebug(fmt.Sprintf("第%d次重试: %s:%s", retry+1, credential.Username, credential.Password))
+				common.LogDebug(fmt.Sprintf("第%d次重试: %s:%s", retry+1, credential.Username, credential.Password))
 				time.Sleep(500 * time.Millisecond) // 重试前等待
 			}
 
@@ -261,11 +261,11 @@ func tryKafkaCredential(ctx context.Context, info *Common.HostInfo, credential K
 			lastErr = err
 			if err != nil {
 				// 记录错误
-				Common.LogError(fmt.Sprintf("Kafka尝试失败 用户名: %s 密码: %s 错误: %v",
+				common.LogError(fmt.Sprintf("Kafka尝试失败 用户名: %s 密码: %s 错误: %v",
 					credential.Username, credential.Password, err))
 
 				// 检查是否需要重试
-				if retryErr := Common.CheckErrs(err); retryErr == nil {
+				if retryErr := common.CheckErrs(err); retryErr == nil {
 					break // 不需要重试的错误
 				}
 			}
@@ -280,9 +280,9 @@ func tryKafkaCredential(ctx context.Context, info *Common.HostInfo, credential K
 }
 
 // KafkaConn 尝试 Kafka 连接
-func KafkaConn(info *Common.HostInfo, user string, pass string) (bool, error) {
+func KafkaConn(info *common.HostInfo, user string, pass string) (bool, error) {
 	host, port := info.Host, info.Ports
-	timeout := time.Duration(Common.Timeout) * time.Second
+	timeout := time.Duration(common.Timeout) * time.Second
 
 	config := sarama.NewConfig()
 	config.Net.DialTimeout = timeout

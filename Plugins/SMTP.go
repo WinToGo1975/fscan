@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/shadow1ng/fscan/Common"
+	"github.com/shadow1ng/fscan/common"
 )
 
 // SmtpCredential 表示一个SMTP凭据
@@ -26,21 +26,21 @@ type SmtpScanResult struct {
 }
 
 // SmtpScan 执行 SMTP 服务扫描
-func SmtpScan(info *Common.HostInfo) error {
-	if Common.DisableBrute {
+func SmtpScan(info *common.HostInfo) error {
+	if common.DisableBrute {
 		return nil
 	}
 
 	target := fmt.Sprintf("%v:%v", info.Host, info.Ports)
-	Common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
+	common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
 
 	// 设置全局超时上下文
-	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(Common.GlobalTimeout)*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(common.GlobalTimeout)*time.Second)
 	defer cancel()
 
 	// 先测试匿名访问
-	Common.LogDebug("尝试匿名访问...")
-	anonymousResult := trySmtpCredential(ctx, info, SmtpCredential{"", ""}, Common.Timeout, Common.MaxRetries)
+	common.LogDebug("尝试匿名访问...")
+	anonymousResult := trySmtpCredential(ctx, info, SmtpCredential{"", ""}, common.Timeout, common.MaxRetries)
 
 	if anonymousResult.Success {
 		// 匿名访问成功
@@ -50,8 +50,8 @@ func SmtpScan(info *Common.HostInfo) error {
 
 	// 构建凭据列表
 	var credentials []SmtpCredential
-	for _, user := range Common.Userdict["smtp"] {
-		for _, pass := range Common.Passwords {
+	for _, user := range common.Userdict["smtp"] {
+		for _, pass := range common.Passwords {
 			actualPass := strings.Replace(pass, "{user}", user, -1)
 			credentials = append(credentials, SmtpCredential{
 				Username: user,
@@ -60,11 +60,11 @@ func SmtpScan(info *Common.HostInfo) error {
 		}
 	}
 
-	Common.LogDebug(fmt.Sprintf("开始尝试用户名密码组合 (总用户数: %d, 总密码数: %d, 总组合数: %d)",
-		len(Common.Userdict["smtp"]), len(Common.Passwords), len(credentials)))
+	common.LogDebug(fmt.Sprintf("开始尝试用户名密码组合 (总用户数: %d, 总密码数: %d, 总组合数: %d)",
+		len(common.Userdict["smtp"]), len(common.Passwords), len(credentials)))
 
 	// 使用工作池并发扫描
-	result := concurrentSmtpScan(ctx, info, credentials, Common.Timeout, Common.MaxRetries)
+	result := concurrentSmtpScan(ctx, info, credentials, common.Timeout, common.MaxRetries)
 	if result != nil {
 		// 记录成功结果
 		saveSmtpResult(info, target, result)
@@ -74,18 +74,18 @@ func SmtpScan(info *Common.HostInfo) error {
 	// 检查是否因为全局超时而退出
 	select {
 	case <-ctx.Done():
-		Common.LogDebug("SMTP扫描全局超时")
+		common.LogDebug("SMTP扫描全局超时")
 		return fmt.Errorf("全局超时")
 	default:
-		Common.LogDebug(fmt.Sprintf("扫描完成，共尝试 %d 个组合", len(credentials)+1)) // +1 是因为还尝试了匿名访问
+		common.LogDebug(fmt.Sprintf("扫描完成，共尝试 %d 个组合", len(credentials)+1)) // +1 是因为还尝试了匿名访问
 		return nil
 	}
 }
 
 // concurrentSmtpScan 并发扫描SMTP服务
-func concurrentSmtpScan(ctx context.Context, info *Common.HostInfo, credentials []SmtpCredential, timeoutSeconds int64, maxRetries int) *SmtpScanResult {
+func concurrentSmtpScan(ctx context.Context, info *common.HostInfo, credentials []SmtpCredential, timeoutSeconds int64, maxRetries int) *SmtpScanResult {
 	// 使用ModuleThreadNum控制并发数
-	maxConcurrent := Common.ModuleThreadNum
+	maxConcurrent := common.ModuleThreadNum
 	if maxConcurrent <= 0 {
 		maxConcurrent = 10 // 默认值
 	}
@@ -131,7 +131,7 @@ func concurrentSmtpScan(ctx context.Context, info *Common.HostInfo, credentials 
 			case <-scanCtx.Done():
 				break
 			default:
-				Common.LogDebug(fmt.Sprintf("[%d/%d] 尝试: %s:%s", i+1, len(credentials), cred.Username, cred.Password))
+				common.LogDebug(fmt.Sprintf("[%d/%d] 尝试: %s:%s", i+1, len(credentials), cred.Username, cred.Password))
 				workChan <- cred
 			}
 		}
@@ -152,14 +152,14 @@ func concurrentSmtpScan(ctx context.Context, info *Common.HostInfo, credentials 
 		}
 		return nil
 	case <-ctx.Done():
-		Common.LogDebug("SMTP并发扫描全局超时")
+		common.LogDebug("SMTP并发扫描全局超时")
 		scanCancel() // 确保取消所有未完成工作
 		return nil
 	}
 }
 
 // trySmtpCredential 尝试单个SMTP凭据
-func trySmtpCredential(ctx context.Context, info *Common.HostInfo, credential SmtpCredential, timeoutSeconds int64, maxRetries int) *SmtpScanResult {
+func trySmtpCredential(ctx context.Context, info *common.HostInfo, credential SmtpCredential, timeoutSeconds int64, maxRetries int) *SmtpScanResult {
 	var lastErr error
 
 	for retry := 0; retry < maxRetries; retry++ {
@@ -172,7 +172,7 @@ func trySmtpCredential(ctx context.Context, info *Common.HostInfo, credential Sm
 			}
 		default:
 			if retry > 0 {
-				Common.LogDebug(fmt.Sprintf("第%d次重试: %s:%s", retry+1, credential.Username, credential.Password))
+				common.LogDebug(fmt.Sprintf("第%d次重试: %s:%s", retry+1, credential.Username, credential.Password))
 				time.Sleep(500 * time.Millisecond) // 重试前等待
 			}
 
@@ -232,7 +232,7 @@ func trySmtpCredential(ctx context.Context, info *Common.HostInfo, credential Sm
 			lastErr = err
 			if err != nil {
 				// 检查是否需要重试
-				if retryErr := Common.CheckErrs(err); retryErr == nil {
+				if retryErr := common.CheckErrs(err); retryErr == nil {
 					break // 不需要重试的错误
 				}
 			}
@@ -247,13 +247,13 @@ func trySmtpCredential(ctx context.Context, info *Common.HostInfo, credential Sm
 }
 
 // SmtpConn 尝试 SMTP 连接
-func SmtpConn(info *Common.HostInfo, user string, pass string, timeoutSeconds int64) (bool, error) {
+func SmtpConn(info *common.HostInfo, user string, pass string, timeoutSeconds int64) (bool, error) {
 	host, port := info.Host, info.Ports
 	timeout := time.Duration(timeoutSeconds) * time.Second
 	addr := fmt.Sprintf("%s:%s", host, port)
 
 	// 设置连接超时
-	conn, err := Common.WrapperTcpWithTimeout("tcp", addr, timeout)
+	conn, err := common.WrapperTcpWithTimeout("tcp", addr, timeout)
 	if err != nil {
 		return false, err
 	}
@@ -287,7 +287,7 @@ func SmtpConn(info *Common.HostInfo, user string, pass string, timeoutSeconds in
 }
 
 // saveSmtpResult 保存SMTP扫描结果
-func saveSmtpResult(info *Common.HostInfo, target string, result *SmtpScanResult) {
+func saveSmtpResult(info *common.HostInfo, target string, result *SmtpScanResult) {
 	var successMsg string
 	var details map[string]interface{}
 
@@ -311,15 +311,15 @@ func saveSmtpResult(info *Common.HostInfo, target string, result *SmtpScanResult
 		}
 	}
 
-	Common.LogSuccess(successMsg)
+	common.LogSuccess(successMsg)
 
 	// 保存结果
-	vulnResult := &Common.ScanResult{
+	vulnResult := &common.ScanResult{
 		Time:    time.Now(),
-		Type:    Common.VULN,
+		Type:    common.VULN,
 		Target:  info.Host,
 		Status:  "vulnerable",
 		Details: details,
 	}
-	Common.SaveResult(vulnResult)
+	common.SaveResult(vulnResult)
 }

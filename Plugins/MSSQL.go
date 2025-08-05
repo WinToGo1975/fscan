@@ -10,7 +10,7 @@ import (
 	"time"
 
 	mssql "github.com/denisenkom/go-mssqldb"
-	"github.com/shadow1ng/fscan/Common"
+	"github.com/shadow1ng/fscan/common"
 )
 
 // MSSQLProxyDialer 自定义dialer结构体
@@ -20,7 +20,7 @@ type MSSQLProxyDialer struct {
 
 // DialContext 实现mssql.Dialer接口，支持socks代理
 func (d *MSSQLProxyDialer) DialContext(ctx context.Context, network, addr string) (net.Conn, error) {
-	return Common.WrapperTcpWithContext(ctx, network, addr)
+	return common.WrapperTcpWithContext(ctx, network, addr)
 }
 
 // MssqlCredential 表示一个MSSQL凭据
@@ -37,22 +37,22 @@ type MssqlScanResult struct {
 }
 
 // MssqlScan 执行MSSQL服务扫描
-func MssqlScan(info *Common.HostInfo) error {
-	if Common.DisableBrute {
+func MssqlScan(info *common.HostInfo) error {
+	if common.DisableBrute {
 		return nil
 	}
 
 	target := fmt.Sprintf("%v:%v", info.Host, info.Ports)
-	Common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
+	common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
 
 	// 设置全局超时上下文
-	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(Common.GlobalTimeout)*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(common.GlobalTimeout)*time.Second)
 	defer cancel()
 
 	// 构建凭据列表
 	var credentials []MssqlCredential
-	for _, user := range Common.Userdict["mssql"] {
-		for _, pass := range Common.Passwords {
+	for _, user := range common.Userdict["mssql"] {
+		for _, pass := range common.Passwords {
 			actualPass := strings.Replace(pass, "{user}", user, -1)
 			credentials = append(credentials, MssqlCredential{
 				Username: user,
@@ -61,11 +61,11 @@ func MssqlScan(info *Common.HostInfo) error {
 		}
 	}
 
-	Common.LogDebug(fmt.Sprintf("开始尝试用户名密码组合 (总用户数: %d, 总密码数: %d, 总组合数: %d)",
-		len(Common.Userdict["mssql"]), len(Common.Passwords), len(credentials)))
+	common.LogDebug(fmt.Sprintf("开始尝试用户名密码组合 (总用户数: %d, 总密码数: %d, 总组合数: %d)",
+		len(common.Userdict["mssql"]), len(common.Passwords), len(credentials)))
 
 	// 使用工作池并发扫描
-	result := concurrentMssqlScan(ctx, info, credentials, Common.Timeout, Common.MaxRetries)
+	result := concurrentMssqlScan(ctx, info, credentials, common.Timeout, common.MaxRetries)
 	if result != nil {
 		// 记录成功结果
 		saveMssqlResult(info, target, result.Credential)
@@ -75,18 +75,18 @@ func MssqlScan(info *Common.HostInfo) error {
 	// 检查是否因为全局超时而退出
 	select {
 	case <-ctx.Done():
-		Common.LogDebug("MSSQL扫描全局超时")
+		common.LogDebug("MSSQL扫描全局超时")
 		return fmt.Errorf("全局超时")
 	default:
-		Common.LogDebug(fmt.Sprintf("扫描完成，共尝试 %d 个组合", len(credentials)))
+		common.LogDebug(fmt.Sprintf("扫描完成，共尝试 %d 个组合", len(credentials)))
 		return nil
 	}
 }
 
 // concurrentMssqlScan 并发扫描MSSQL服务
-func concurrentMssqlScan(ctx context.Context, info *Common.HostInfo, credentials []MssqlCredential, timeoutSeconds int64, maxRetries int) *MssqlScanResult {
+func concurrentMssqlScan(ctx context.Context, info *common.HostInfo, credentials []MssqlCredential, timeoutSeconds int64, maxRetries int) *MssqlScanResult {
 	// 使用ModuleThreadNum控制并发数
-	maxConcurrent := Common.ModuleThreadNum
+	maxConcurrent := common.ModuleThreadNum
 	if maxConcurrent <= 0 {
 		maxConcurrent = 10 // 默认值
 	}
@@ -132,7 +132,7 @@ func concurrentMssqlScan(ctx context.Context, info *Common.HostInfo, credentials
 			case <-scanCtx.Done():
 				break
 			default:
-				Common.LogDebug(fmt.Sprintf("[%d/%d] 尝试: %s:%s", i+1, len(credentials), cred.Username, cred.Password))
+				common.LogDebug(fmt.Sprintf("[%d/%d] 尝试: %s:%s", i+1, len(credentials), cred.Username, cred.Password))
 				workChan <- cred
 			}
 		}
@@ -153,14 +153,14 @@ func concurrentMssqlScan(ctx context.Context, info *Common.HostInfo, credentials
 		}
 		return nil
 	case <-ctx.Done():
-		Common.LogDebug("MSSQL并发扫描全局超时")
+		common.LogDebug("MSSQL并发扫描全局超时")
 		scanCancel() // 确保取消所有未完成工作
 		return nil
 	}
 }
 
 // tryMssqlCredential 尝试单个MSSQL凭据
-func tryMssqlCredential(ctx context.Context, info *Common.HostInfo, credential MssqlCredential, timeoutSeconds int64, maxRetries int) *MssqlScanResult {
+func tryMssqlCredential(ctx context.Context, info *common.HostInfo, credential MssqlCredential, timeoutSeconds int64, maxRetries int) *MssqlScanResult {
 	var lastErr error
 
 	for retry := 0; retry < maxRetries; retry++ {
@@ -173,7 +173,7 @@ func tryMssqlCredential(ctx context.Context, info *Common.HostInfo, credential M
 			}
 		default:
 			if retry > 0 {
-				Common.LogDebug(fmt.Sprintf("第%d次重试: %s:%s", retry+1, credential.Username, credential.Password))
+				common.LogDebug(fmt.Sprintf("第%d次重试: %s:%s", retry+1, credential.Username, credential.Password))
 				time.Sleep(500 * time.Millisecond) // 重试前等待
 			}
 
@@ -192,7 +192,7 @@ func tryMssqlCredential(ctx context.Context, info *Common.HostInfo, credential M
 			lastErr = err
 			if err != nil {
 				// 检查是否需要重试
-				if retryErr := Common.CheckErrs(err); retryErr == nil {
+				if retryErr := common.CheckErrs(err); retryErr == nil {
 					break // 不需要重试的错误
 				}
 			}
@@ -207,9 +207,9 @@ func tryMssqlCredential(ctx context.Context, info *Common.HostInfo, credential M
 }
 
 // MssqlConn 尝试MSSQL连接
-func MssqlConn(ctx context.Context, info *Common.HostInfo, user string, pass string) (bool, error) {
+func MssqlConn(ctx context.Context, info *common.HostInfo, user string, pass string) (bool, error) {
 	host, port, username, password := info.Host, info.Ports, user, pass
-	timeout := time.Duration(Common.Timeout) * time.Second
+	timeout := time.Duration(common.Timeout) * time.Second
 
 	// 构造连接字符串
 	connStr := fmt.Sprintf(
@@ -218,7 +218,7 @@ func MssqlConn(ctx context.Context, info *Common.HostInfo, user string, pass str
 	)
 
 	// 检查是否需要使用socks代理
-	if Common.Socks5Proxy != "" {
+	if common.Socks5Proxy != "" {
 		// 使用自定义dialer创建连接器
 		connector, err := mssql.NewConnector(connStr)
 		if err != nil {
@@ -227,7 +227,7 @@ func MssqlConn(ctx context.Context, info *Common.HostInfo, user string, pass str
 
 		// 设置自定义dialer
 		connector.Dialer = &MSSQLProxyDialer{
-			timeout: time.Duration(Common.Timeout) * time.Millisecond,
+			timeout: time.Duration(common.Timeout) * time.Millisecond,
 		}
 
 		// 使用连接器创建数据库连接
@@ -310,14 +310,14 @@ func MssqlConn(ctx context.Context, info *Common.HostInfo, user string, pass str
 }
 
 // saveMssqlResult 保存MSSQL扫描结果
-func saveMssqlResult(info *Common.HostInfo, target string, credential MssqlCredential) {
+func saveMssqlResult(info *common.HostInfo, target string, credential MssqlCredential) {
 	successMsg := fmt.Sprintf("MSSQL %s %v %v", target, credential.Username, credential.Password)
-	Common.LogSuccess(successMsg)
+	common.LogSuccess(successMsg)
 
 	// 保存结果
-	vulnResult := &Common.ScanResult{
+	vulnResult := &common.ScanResult{
 		Time:   time.Now(),
-		Type:   Common.VULN,
+		Type:   common.VULN,
 		Target: info.Host,
 		Status: "vulnerable",
 		Details: map[string]interface{}{
@@ -328,5 +328,5 @@ func saveMssqlResult(info *Common.HostInfo, target string, credential MssqlCrede
 			"type":     "weak-password",
 		},
 	}
-	Common.SaveResult(vulnResult)
+	common.SaveResult(vulnResult)
 }

@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/mitchellh/go-vnc"
-	"github.com/shadow1ng/fscan/Common"
+	"github.com/shadow1ng/fscan/common"
 )
 
 // VncCredential 表示VNC凭据
@@ -22,28 +22,28 @@ type VncScanResult struct {
 	Credential VncCredential
 }
 
-func VncScan(info *Common.HostInfo) error {
-	if Common.DisableBrute {
+func VncScan(info *common.HostInfo) error {
+	if common.DisableBrute {
 		return nil
 	}
 
 	target := fmt.Sprintf("%v:%v", info.Host, info.Ports)
-	Common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
+	common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
 
 	// 设置全局超时上下文
-	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(Common.GlobalTimeout)*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(common.GlobalTimeout)*time.Second)
 	defer cancel()
 
 	// 构建密码列表
 	var credentials []VncCredential
-	for _, pass := range Common.Passwords {
+	for _, pass := range common.Passwords {
 		credentials = append(credentials, VncCredential{Password: pass})
 	}
 
-	Common.LogDebug(fmt.Sprintf("开始尝试密码组合 (总密码数: %d)", len(credentials)))
+	common.LogDebug(fmt.Sprintf("开始尝试密码组合 (总密码数: %d)", len(credentials)))
 
 	// 使用工作池并发扫描
-	result := concurrentVncScan(ctx, info, credentials, Common.Timeout, Common.MaxRetries)
+	result := concurrentVncScan(ctx, info, credentials, common.Timeout, common.MaxRetries)
 	if result != nil {
 		// 记录成功结果
 		saveVncResult(info, target, result.Credential)
@@ -53,18 +53,18 @@ func VncScan(info *Common.HostInfo) error {
 	// 检查是否因为全局超时而退出
 	select {
 	case <-ctx.Done():
-		Common.LogDebug("VNC扫描全局超时")
+		common.LogDebug("VNC扫描全局超时")
 		return fmt.Errorf("全局超时")
 	default:
-		Common.LogDebug(fmt.Sprintf("扫描完成，共尝试 %d 个密码", len(credentials)))
+		common.LogDebug(fmt.Sprintf("扫描完成，共尝试 %d 个密码", len(credentials)))
 		return nil
 	}
 }
 
 // concurrentVncScan 并发扫描VNC服务
-func concurrentVncScan(ctx context.Context, info *Common.HostInfo, credentials []VncCredential, timeoutSeconds int64, maxRetries int) *VncScanResult {
+func concurrentVncScan(ctx context.Context, info *common.HostInfo, credentials []VncCredential, timeoutSeconds int64, maxRetries int) *VncScanResult {
 	// 使用ModuleThreadNum控制并发数
-	maxConcurrent := Common.ModuleThreadNum
+	maxConcurrent := common.ModuleThreadNum
 	if maxConcurrent <= 0 {
 		maxConcurrent = 10 // 默认值
 	}
@@ -110,7 +110,7 @@ func concurrentVncScan(ctx context.Context, info *Common.HostInfo, credentials [
 			case <-scanCtx.Done():
 				break
 			default:
-				Common.LogDebug(fmt.Sprintf("[%d/%d] 尝试密码: %s", i+1, len(credentials), cred.Password))
+				common.LogDebug(fmt.Sprintf("[%d/%d] 尝试密码: %s", i+1, len(credentials), cred.Password))
 				workChan <- cred
 			}
 		}
@@ -131,14 +131,14 @@ func concurrentVncScan(ctx context.Context, info *Common.HostInfo, credentials [
 		}
 		return nil
 	case <-ctx.Done():
-		Common.LogDebug("VNC并发扫描全局超时")
+		common.LogDebug("VNC并发扫描全局超时")
 		scanCancel() // 确保取消所有未完成工作
 		return nil
 	}
 }
 
 // tryVncCredential 尝试单个VNC凭据
-func tryVncCredential(ctx context.Context, info *Common.HostInfo, credential VncCredential, timeoutSeconds int64, maxRetries int) *VncScanResult {
+func tryVncCredential(ctx context.Context, info *common.HostInfo, credential VncCredential, timeoutSeconds int64, maxRetries int) *VncScanResult {
 	var lastErr error
 
 	for retry := 0; retry < maxRetries; retry++ {
@@ -151,7 +151,7 @@ func tryVncCredential(ctx context.Context, info *Common.HostInfo, credential Vnc
 			}
 		default:
 			if retry > 0 {
-				Common.LogDebug(fmt.Sprintf("第%d次重试密码: %s", retry+1, credential.Password))
+				common.LogDebug(fmt.Sprintf("第%d次重试密码: %s", retry+1, credential.Password))
 				time.Sleep(500 * time.Millisecond) // 重试前等待
 			}
 
@@ -170,7 +170,7 @@ func tryVncCredential(ctx context.Context, info *Common.HostInfo, credential Vnc
 			lastErr = err
 			if err != nil {
 				// 检查是否需要重试
-				if retryErr := Common.CheckErrs(err); retryErr == nil {
+				if retryErr := common.CheckErrs(err); retryErr == nil {
 					break // 不需要重试的错误
 				}
 			}
@@ -185,12 +185,12 @@ func tryVncCredential(ctx context.Context, info *Common.HostInfo, credential Vnc
 }
 
 // VncConn 尝试建立VNC连接
-func VncConn(ctx context.Context, info *Common.HostInfo, pass string) (bool, error) {
+func VncConn(ctx context.Context, info *common.HostInfo, pass string) (bool, error) {
 	Host, Port := info.Host, info.Ports
-	timeout := time.Duration(Common.Timeout) * time.Second
+	timeout := time.Duration(common.Timeout) * time.Second
 
 	// 使用带上下文的TCP连接
-	conn, err := Common.WrapperTcpWithTimeout("tcp", fmt.Sprintf("%s:%s", Host, Port), timeout)
+	conn, err := common.WrapperTcpWithTimeout("tcp", fmt.Sprintf("%s:%s", Host, Port), timeout)
 	if err != nil {
 		return false, err
 	}
@@ -252,14 +252,14 @@ func VncConn(ctx context.Context, info *Common.HostInfo, pass string) (bool, err
 }
 
 // saveVncResult 保存VNC扫描结果
-func saveVncResult(info *Common.HostInfo, target string, credential VncCredential) {
+func saveVncResult(info *common.HostInfo, target string, credential VncCredential) {
 	successLog := fmt.Sprintf("vnc://%s 密码: %v", target, credential.Password)
-	Common.LogSuccess(successLog)
+	common.LogSuccess(successLog)
 
 	// 保存结果
-	vulnResult := &Common.ScanResult{
+	vulnResult := &common.ScanResult{
 		Time:   time.Now(),
-		Type:   Common.VULN,
+		Type:   common.VULN,
 		Target: info.Host,
 		Status: "vulnerable",
 		Details: map[string]interface{}{
@@ -269,5 +269,5 @@ func saveVncResult(info *Common.HostInfo, target string, credential VncCredentia
 			"type":     "weak-password",
 		},
 	}
-	Common.SaveResult(vulnResult)
+	common.SaveResult(vulnResult)
 }

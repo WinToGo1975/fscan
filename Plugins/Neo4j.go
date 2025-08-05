@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/neo4j/neo4j-go-driver/v4/neo4j"
-	"github.com/shadow1ng/fscan/Common"
+	"github.com/shadow1ng/fscan/common"
 )
 
 // Neo4jCredential 表示一个Neo4j凭据
@@ -26,16 +26,16 @@ type Neo4jScanResult struct {
 	IsDefaultCreds bool
 }
 
-func Neo4jScan(info *Common.HostInfo) error {
-	if Common.DisableBrute {
+func Neo4jScan(info *common.HostInfo) error {
+	if common.DisableBrute {
 		return nil
 	}
 
 	target := fmt.Sprintf("%v:%v", info.Host, info.Ports)
-	Common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
+	common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
 
 	// 设置全局超时上下文
-	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(Common.GlobalTimeout)*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(common.GlobalTimeout)*time.Second)
 	defer cancel()
 
 	// 初始检查列表 - 无认证和默认凭证
@@ -45,11 +45,11 @@ func Neo4jScan(info *Common.HostInfo) error {
 	}
 
 	// 先检查无认证和默认凭证
-	Common.LogDebug("尝试默认凭证...")
+	common.LogDebug("尝试默认凭证...")
 	for _, credential := range initialCredentials {
-		Common.LogDebug(fmt.Sprintf("尝试: %s:%s", credential.Username, credential.Password))
+		common.LogDebug(fmt.Sprintf("尝试: %s:%s", credential.Username, credential.Password))
 
-		result := tryNeo4jCredential(ctx, info, credential, Common.Timeout, 1)
+		result := tryNeo4jCredential(ctx, info, credential, common.Timeout, 1)
 		if result.Success {
 			// 标记结果类型
 			if credential.Username == "" && credential.Password == "" {
@@ -66,8 +66,8 @@ func Neo4jScan(info *Common.HostInfo) error {
 
 	// 构建凭据列表
 	var credentials []Neo4jCredential
-	for _, user := range Common.Userdict["neo4j"] {
-		for _, pass := range Common.Passwords {
+	for _, user := range common.Userdict["neo4j"] {
+		for _, pass := range common.Passwords {
 			actualPass := strings.Replace(pass, "{user}", user, -1)
 			credentials = append(credentials, Neo4jCredential{
 				Username: user,
@@ -76,11 +76,11 @@ func Neo4jScan(info *Common.HostInfo) error {
 		}
 	}
 
-	Common.LogDebug(fmt.Sprintf("开始尝试用户名密码组合 (总用户数: %d, 总密码数: %d, 总组合数: %d)",
-		len(Common.Userdict["neo4j"]), len(Common.Passwords), len(credentials)))
+	common.LogDebug(fmt.Sprintf("开始尝试用户名密码组合 (总用户数: %d, 总密码数: %d, 总组合数: %d)",
+		len(common.Userdict["neo4j"]), len(common.Passwords), len(credentials)))
 
 	// 使用工作池并发扫描
-	result := concurrentNeo4jScan(ctx, info, credentials, Common.Timeout, Common.MaxRetries)
+	result := concurrentNeo4jScan(ctx, info, credentials, common.Timeout, common.MaxRetries)
 	if result != nil {
 		// 记录成功结果
 		saveNeo4jResult(info, target, result)
@@ -90,18 +90,18 @@ func Neo4jScan(info *Common.HostInfo) error {
 	// 检查是否因为全局超时而退出
 	select {
 	case <-ctx.Done():
-		Common.LogDebug("Neo4j扫描全局超时")
+		common.LogDebug("Neo4j扫描全局超时")
 		return fmt.Errorf("全局超时")
 	default:
-		Common.LogDebug(fmt.Sprintf("扫描完成，共尝试 %d 个组合", len(credentials)+len(initialCredentials)))
+		common.LogDebug(fmt.Sprintf("扫描完成，共尝试 %d 个组合", len(credentials)+len(initialCredentials)))
 		return nil
 	}
 }
 
 // concurrentNeo4jScan 并发扫描Neo4j服务
-func concurrentNeo4jScan(ctx context.Context, info *Common.HostInfo, credentials []Neo4jCredential, timeoutSeconds int64, maxRetries int) *Neo4jScanResult {
+func concurrentNeo4jScan(ctx context.Context, info *common.HostInfo, credentials []Neo4jCredential, timeoutSeconds int64, maxRetries int) *Neo4jScanResult {
 	// 使用ModuleThreadNum控制并发数
-	maxConcurrent := Common.ModuleThreadNum
+	maxConcurrent := common.ModuleThreadNum
 	if maxConcurrent <= 0 {
 		maxConcurrent = 10 // 默认值
 	}
@@ -147,7 +147,7 @@ func concurrentNeo4jScan(ctx context.Context, info *Common.HostInfo, credentials
 			case <-scanCtx.Done():
 				break
 			default:
-				Common.LogDebug(fmt.Sprintf("[%d/%d] 尝试: %s:%s", i+1, len(credentials), cred.Username, cred.Password))
+				common.LogDebug(fmt.Sprintf("[%d/%d] 尝试: %s:%s", i+1, len(credentials), cred.Username, cred.Password))
 				workChan <- cred
 			}
 		}
@@ -168,14 +168,14 @@ func concurrentNeo4jScan(ctx context.Context, info *Common.HostInfo, credentials
 		}
 		return nil
 	case <-ctx.Done():
-		Common.LogDebug("Neo4j并发扫描全局超时")
+		common.LogDebug("Neo4j并发扫描全局超时")
 		scanCancel() // 确保取消所有未完成工作
 		return nil
 	}
 }
 
 // tryNeo4jCredential 尝试单个Neo4j凭据
-func tryNeo4jCredential(ctx context.Context, info *Common.HostInfo, credential Neo4jCredential, timeoutSeconds int64, maxRetries int) *Neo4jScanResult {
+func tryNeo4jCredential(ctx context.Context, info *common.HostInfo, credential Neo4jCredential, timeoutSeconds int64, maxRetries int) *Neo4jScanResult {
 	var lastErr error
 
 	for retry := 0; retry < maxRetries; retry++ {
@@ -188,7 +188,7 @@ func tryNeo4jCredential(ctx context.Context, info *Common.HostInfo, credential N
 			}
 		default:
 			if retry > 0 {
-				Common.LogDebug(fmt.Sprintf("第%d次重试: %s:%s", retry+1, credential.Username, credential.Password))
+				common.LogDebug(fmt.Sprintf("第%d次重试: %s:%s", retry+1, credential.Username, credential.Password))
 				time.Sleep(500 * time.Millisecond) // 重试前等待
 			}
 
@@ -243,7 +243,7 @@ func tryNeo4jCredential(ctx context.Context, info *Common.HostInfo, credential N
 			lastErr = err
 			if err != nil {
 				// 检查是否需要重试
-				if retryErr := Common.CheckErrs(err); retryErr == nil {
+				if retryErr := common.CheckErrs(err); retryErr == nil {
 					break // 不需要重试的错误
 				}
 			}
@@ -258,9 +258,9 @@ func tryNeo4jCredential(ctx context.Context, info *Common.HostInfo, credential N
 }
 
 // Neo4jConn 尝试Neo4j连接
-func Neo4jConn(info *Common.HostInfo, user string, pass string) (bool, error) {
+func Neo4jConn(info *common.HostInfo, user string, pass string) (bool, error) {
 	host, port := info.Host, info.Ports
-	timeout := time.Duration(Common.Timeout) * time.Second
+	timeout := time.Duration(common.Timeout) * time.Second
 
 	// 构造Neo4j URL
 	uri := fmt.Sprintf("bolt://%s:%s", host, port)
@@ -310,7 +310,7 @@ func Neo4jConn(info *Common.HostInfo, user string, pass string) (bool, error) {
 }
 
 // saveNeo4jResult 保存Neo4j扫描结果
-func saveNeo4jResult(info *Common.HostInfo, target string, result *Neo4jScanResult) {
+func saveNeo4jResult(info *common.HostInfo, target string, result *Neo4jScanResult) {
 	var successMsg string
 	var details map[string]interface{}
 
@@ -346,15 +346,15 @@ func saveNeo4jResult(info *Common.HostInfo, target string, result *Neo4jScanResu
 		}
 	}
 
-	Common.LogSuccess(successMsg)
+	common.LogSuccess(successMsg)
 
 	// 保存结果
-	vulnResult := &Common.ScanResult{
+	vulnResult := &common.ScanResult{
 		Time:    time.Now(),
-		Type:    Common.VULN,
+		Type:    common.VULN,
 		Target:  info.Host,
 		Status:  "vulnerable",
 		Details: details,
 	}
-	Common.SaveResult(vulnResult)
+	common.SaveResult(vulnResult)
 }

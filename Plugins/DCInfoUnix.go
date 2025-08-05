@@ -2,8 +2,8 @@
 
 package Plugins
 
-import "github.com/shadow1ng/fscan/Common"
+import "github.com/shadow1ng/fscan/common"
 
-func DCInfoScan(info *Common.HostInfo) (err error) {
+func DCInfoScan(info *common.HostInfo) (err error) {
 	return nil
 }

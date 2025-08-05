@@ -3,7 +3,7 @@ package Plugins
 import (
 	"context"
 	"fmt"
-	"github.com/shadow1ng/fscan/Common"
+	"github.com/shadow1ng/fscan/common"
 	"strings"
 	"time"
 )
@@ -16,22 +16,22 @@ type MemcachedScanResult struct {
 }
 
 // MemcachedScan 检测Memcached未授权访问
-func MemcachedScan(info *Common.HostInfo) error {
+func MemcachedScan(info *common.HostInfo) error {
 	// 设置全局超时上下文
-	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(Common.GlobalTimeout)*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(common.GlobalTimeout)*time.Second)
 	defer cancel()
 
 	realhost := fmt.Sprintf("%s:%v", info.Host, info.Ports)
-	Common.LogDebug(fmt.Sprintf("开始扫描 Memcached %s", realhost))
+	common.LogDebug(fmt.Sprintf("开始扫描 Memcached %s", realhost))
 
 	// 尝试连接并检查未授权访问
-	result := tryMemcachedConnection(ctx, info, Common.Timeout)
+	result := tryMemcachedConnection(ctx, info, common.Timeout)
 
 	if result.Success {
 		// 保存成功结果
-		scanResult := &Common.ScanResult{
+		scanResult := &common.ScanResult{
 			Time:   time.Now(),
-			Type:   Common.VULN,
+			Type:   common.VULN,
 			Target: info.Host,
 			Status: "vulnerable",
 			Details: map[string]interface{}{
@@ -42,26 +42,26 @@ func MemcachedScan(info *Common.HostInfo) error {
 				"stats":       result.Stats,
 			},
 		}
-		Common.SaveResult(scanResult)
-		Common.LogSuccess(fmt.Sprintf("Memcached %s 未授权访问", realhost))
+		common.SaveResult(scanResult)
+		common.LogSuccess(fmt.Sprintf("Memcached %s 未授权访问", realhost))
 	}
 
 	// 检查是否因为全局超时而退出
 	select {
 	case <-ctx.Done():
 		if ctx.Err() == context.DeadlineExceeded {
-			Common.LogDebug("Memcached扫描全局超时")
+			common.LogDebug("Memcached扫描全局超时")
 			return fmt.Errorf("全局超时")
 		}
 	default:
 	}
 
-	Common.LogDebug(fmt.Sprintf("Memcached扫描完成: %s", realhost))
+	common.LogDebug(fmt.Sprintf("Memcached扫描完成: %s", realhost))
 	return result.Error
 }
 
 // tryMemcachedConnection 尝试连接Memcached并检查未授权访问
-func tryMemcachedConnection(ctx context.Context, info *Common.HostInfo, timeoutSeconds int64) *MemcachedScanResult {
+func tryMemcachedConnection(ctx context.Context, info *common.HostInfo, timeoutSeconds int64) *MemcachedScanResult {
 	realhost := fmt.Sprintf("%s:%v", info.Host, info.Ports)
 	timeout := time.Duration(timeoutSeconds) * time.Second
 
@@ -82,7 +82,7 @@ func tryMemcachedConnection(ctx context.Context, info *Common.HostInfo, timeoutS
 		}
 
 		// 建立TCP连接
-		client, err := Common.WrapperTcpWithTimeout("tcp", realhost, timeout)
+		client, err := common.WrapperTcpWithTimeout("tcp", realhost, timeout)
 		if err != nil {
 			result.Error = err
 			select {

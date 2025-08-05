@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/shadow1ng/fscan/Common/i18n"
+	"github.com/shadow1ng/fscan/common/i18n"
 )
 
 // NetworkParser 网络配置解析器

@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/go-ldap/ldap/v3"
-	"github.com/shadow1ng/fscan/Common"
+	"github.com/shadow1ng/fscan/common"
 )
 
 // LDAPCredential 表示一个LDAP凭据
@@ -25,21 +25,21 @@ type LDAPScanResult struct {
 	IsAnonymous bool
 }
 
-func LDAPScan(info *Common.HostInfo) error {
-	if Common.DisableBrute {
+func LDAPScan(info *common.HostInfo) error {
+	if common.DisableBrute {
 		return nil
 	}
 
 	target := fmt.Sprintf("%v:%v", info.Host, info.Ports)
-	Common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
+	common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
 
 	// 设置全局超时上下文
-	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(Common.GlobalTimeout)*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(common.GlobalTimeout)*time.Second)
 	defer cancel()
 
 	// 首先尝试匿名访问
-	Common.LogDebug("尝试匿名访问...")
-	anonymousResult := tryLDAPCredential(ctx, info, LDAPCredential{"", ""}, Common.Timeout, 1)
+	common.LogDebug("尝试匿名访问...")
+	anonymousResult := tryLDAPCredential(ctx, info, LDAPCredential{"", ""}, common.Timeout, 1)
 
 	if anonymousResult.Success {
 		// 匿名访问成功
@@ -49,8 +49,8 @@ func LDAPScan(info *Common.HostInfo) error {
 
 	// 构建凭据列表
 	var credentials []LDAPCredential
-	for _, user := range Common.Userdict["ldap"] {
-		for _, pass := range Common.Passwords {
+	for _, user := range common.Userdict["ldap"] {
+		for _, pass := range common.Passwords {
 			actualPass := strings.Replace(pass, "{user}", user, -1)
 			credentials = append(credentials, LDAPCredential{
 				Username: user,
@@ -59,11 +59,11 @@ func LDAPScan(info *Common.HostInfo) error {
 		}
 	}
 
-	Common.LogDebug(fmt.Sprintf("开始尝试用户名密码组合 (总用户数: %d, 总密码数: %d, 总组合数: %d)",
-		len(Common.Userdict["ldap"]), len(Common.Passwords), len(credentials)))
+	common.LogDebug(fmt.Sprintf("开始尝试用户名密码组合 (总用户数: %d, 总密码数: %d, 总组合数: %d)",
+		len(common.Userdict["ldap"]), len(common.Passwords), len(credentials)))
 
 	// 使用工作池并发扫描
-	result := concurrentLDAPScan(ctx, info, credentials, Common.Timeout, Common.MaxRetries)
+	result := concurrentLDAPScan(ctx, info, credentials, common.Timeout, common.MaxRetries)
 	if result != nil {
 		// 记录成功结果
 		saveLDAPResult(info, target, result)
@@ -73,18 +73,18 @@ func LDAPScan(info *Common.HostInfo) error {
 	// 检查是否因为全局超时而退出
 	select {
 	case <-ctx.Done():
-		Common.LogDebug("LDAP扫描全局超时")
+		common.LogDebug("LDAP扫描全局超时")
 		return fmt.Errorf("全局超时")
 	default:
-		Common.LogDebug(fmt.Sprintf("扫描完成，共尝试 %d 个组合", len(credentials)+1)) // +1 是因为还尝试了匿名访问
+		common.LogDebug(fmt.Sprintf("扫描完成，共尝试 %d 个组合", len(credentials)+1)) // +1 是因为还尝试了匿名访问
 		return nil
 	}
 }
 
 // concurrentLDAPScan 并发扫描LDAP服务
-func concurrentLDAPScan(ctx context.Context, info *Common.HostInfo, credentials []LDAPCredential, timeoutSeconds int64, maxRetries int) *LDAPScanResult {
+func concurrentLDAPScan(ctx context.Context, info *common.HostInfo, credentials []LDAPCredential, timeoutSeconds int64, maxRetries int) *LDAPScanResult {
 	// 使用ModuleThreadNum控制并发数
-	maxConcurrent := Common.ModuleThreadNum
+	maxConcurrent := common.ModuleThreadNum
 	if maxConcurrent <= 0 {
 		maxConcurrent = 10 // 默认值
 	}
@@ -130,7 +130,7 @@ func concurrentLDAPScan(ctx context.Context, info *Common.HostInfo, credentials 
 			case <-scanCtx.Done():
 				break
 			default:
-				Common.LogDebug(fmt.Sprintf("[%d/%d] 尝试: %s:%s", i+1, len(credentials), cred.Username, cred.Password))
+				common.LogDebug(fmt.Sprintf("[%d/%d] 尝试: %s:%s", i+1, len(credentials), cred.Username, cred.Password))
 				workChan <- cred
 			}
 		}
@@ -151,14 +151,14 @@ func concurrentLDAPScan(ctx context.Context, info *Common.HostInfo, credentials 
 		}
 		return nil
 	case <-ctx.Done():
-		Common.LogDebug("LDAP并发扫描全局超时")
+		common.LogDebug("LDAP并发扫描全局超时")
 		scanCancel() // 确保取消所有未完成工作
 		return nil
 	}
 }
 
 // tryLDAPCredential 尝试单个LDAP凭据
-func tryLDAPCredential(ctx context.Context, info *Common.HostInfo, credential LDAPCredential, timeoutSeconds int64, maxRetries int) *LDAPScanResult {
+func tryLDAPCredential(ctx context.Context, info *common.HostInfo, credential LDAPCredential, timeoutSeconds int64, maxRetries int) *LDAPScanResult {
 	var lastErr error
 
 	for retry := 0; retry < maxRetries; retry++ {
@@ -171,7 +171,7 @@ func tryLDAPCredential(ctx context.Context, info *Common.HostInfo, credential LD
 			}
 		default:
 			if retry > 0 {
-				Common.LogDebug(fmt.Sprintf("第%d次重试: %s:%s", retry+1, credential.Username, credential.Password))
+				common.LogDebug(fmt.Sprintf("第%d次重试: %s:%s", retry+1, credential.Username, credential.Password))
 				time.Sleep(500 * time.Millisecond) // 重试前等待
 			}
 
@@ -192,7 +192,7 @@ func tryLDAPCredential(ctx context.Context, info *Common.HostInfo, credential LD
 			lastErr = err
 			if err != nil {
 				// 检查是否需要重试
-				if retryErr := Common.CheckErrs(err); retryErr == nil {
+				if retryErr := common.CheckErrs(err); retryErr == nil {
 					break // 不需要重试的错误
 				}
 			}
@@ -207,11 +207,11 @@ func tryLDAPCredential(ctx context.Context, info *Common.HostInfo, credential LD
 }
 
 // LDAPConn 尝试LDAP连接
-func LDAPConn(ctx context.Context, info *Common.HostInfo, user string, pass string) (bool, error) {
+func LDAPConn(ctx context.Context, info *common.HostInfo, user string, pass string) (bool, error) {
 	address := fmt.Sprintf("%s:%s", info.Host, info.Ports)
 
 	// 使用上下文控制的拨号过程
-	conn, err := Common.WrapperTcpWithContext(ctx, "tcp", address)
+	conn, err := common.WrapperTcpWithContext(ctx, "tcp", address)
 	if err != nil {
 		return false, err
 	}
@@ -270,7 +270,7 @@ func LDAPConn(ctx context.Context, info *Common.HostInfo, user string, pass stri
 }
 
 // saveLDAPResult 保存LDAP扫描结果
-func saveLDAPResult(info *Common.HostInfo, target string, result *LDAPScanResult) {
+func saveLDAPResult(info *common.HostInfo, target string, result *LDAPScanResult) {
 	var successMsg string
 	var details map[string]interface{}
 
@@ -293,15 +293,15 @@ func saveLDAPResult(info *Common.HostInfo, target string, result *LDAPScanResult
 		}
 	}
 
-	Common.LogSuccess(successMsg)
+	common.LogSuccess(successMsg)
 
 	// 保存结果
-	vulnResult := &Common.ScanResult{
+	vulnResult := &common.ScanResult{
 		Time:    time.Now(),
-		Type:    Common.VULN,
+		Type:    common.VULN,
 		Target:  info.Host,
 		Status:  "vulnerable",
 		Details: details,
 	}
-	Common.SaveResult(vulnResult)
+	common.SaveResult(vulnResult)
 }

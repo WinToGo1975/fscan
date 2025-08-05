@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/shadow1ng/fscan/Common"
+	"github.com/shadow1ng/fscan/common"
 
 	"github.com/hirochachacha/go-smb2"
 )
@@ -30,20 +30,20 @@ type Smb2ScanResult struct {
 }
 
 // SmbScan2 执行SMB2服务的认证扫描，支持密码和哈希两种认证方式
-func SmbScan2(info *Common.HostInfo) error {
-	if Common.DisableBrute {
+func SmbScan2(info *common.HostInfo) error {
+	if common.DisableBrute {
 		return nil
 	}
 
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
-	Common.LogDebug(fmt.Sprintf("开始SMB2扫描 %s", target))
+	common.LogDebug(fmt.Sprintf("开始SMB2扫描 %s", target))
 
 	// 设置全局超时上下文
-	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(Common.GlobalTimeout)*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(common.GlobalTimeout)*time.Second)
 	defer cancel()
 
 	// 根据是否提供哈希选择认证模式
-	if len(Common.HashBytes) > 0 {
+	if len(common.HashBytes) > 0 {
 		return smbHashScan(ctx, info)
 	}
 
@@ -51,15 +51,15 @@ func SmbScan2(info *Common.HostInfo) error {
 }
 
 // smbPasswordScan 使用密码进行SMB2认证扫描
-func smbPasswordScan(ctx context.Context, info *Common.HostInfo) error {
-	if Common.DisableBrute {
+func smbPasswordScan(ctx context.Context, info *common.HostInfo) error {
+	if common.DisableBrute {
 		return nil
 	}
 
 	// 构建凭据列表
 	var credentials []Smb2Credential
-	for _, user := range Common.Userdict["smb"] {
-		for _, pass := range Common.Passwords {
+	for _, user := range common.Userdict["smb"] {
+		for _, pass := range common.Passwords {
 			actualPass := strings.ReplaceAll(pass, "{user}", user)
 			credentials = append(credentials, Smb2Credential{
 				Username: user,
@@ -70,23 +70,23 @@ func smbPasswordScan(ctx context.Context, info *Common.HostInfo) error {
 		}
 	}
 
-	Common.LogDebug(fmt.Sprintf("开始SMB2密码认证扫描 (总用户数: %d, 总密码数: %d, 总组合数: %d)",
-		len(Common.Userdict["smb"]), len(Common.Passwords), len(credentials)))
+	common.LogDebug(fmt.Sprintf("开始SMB2密码认证扫描 (总用户数: %d, 总密码数: %d, 总组合数: %d)",
+		len(common.Userdict["smb"]), len(common.Passwords), len(credentials)))
 
 	// 使用工作池并发扫描
 	return concurrentSmb2Scan(ctx, info, credentials)
 }
 
 // smbHashScan 使用哈希进行SMB2认证扫描
-func smbHashScan(ctx context.Context, info *Common.HostInfo) error {
-	if Common.DisableBrute {
+func smbHashScan(ctx context.Context, info *common.HostInfo) error {
+	if common.DisableBrute {
 		return nil
 	}
 
 	// 构建凭据列表
 	var credentials []Smb2Credential
-	for _, user := range Common.Userdict["smb"] {
-		for _, hash := range Common.HashBytes {
+	for _, user := range common.Userdict["smb"] {
+		for _, hash := range common.HashBytes {
 			credentials = append(credentials, Smb2Credential{
 				Username: user,
 				Password: "",
@@ -96,17 +96,17 @@ func smbHashScan(ctx context.Context, info *Common.HostInfo) error {
 		}
 	}
 
-	Common.LogDebug(fmt.Sprintf("开始SMB2哈希认证扫描 (总用户数: %d, 总哈希数: %d, 总组合数: %d)",
-		len(Common.Userdict["smb"]), len(Common.HashBytes), len(credentials)))
+	common.LogDebug(fmt.Sprintf("开始SMB2哈希认证扫描 (总用户数: %d, 总哈希数: %d, 总组合数: %d)",
+		len(common.Userdict["smb"]), len(common.HashBytes), len(credentials)))
 
 	// 使用工作池并发扫描
 	return concurrentSmb2Scan(ctx, info, credentials)
 }
 
 // concurrentSmb2Scan 并发扫描SMB2服务
-func concurrentSmb2Scan(ctx context.Context, info *Common.HostInfo, credentials []Smb2Credential) error {
+func concurrentSmb2Scan(ctx context.Context, info *common.HostInfo, credentials []Smb2Credential) error {
 	// 使用ModuleThreadNum控制并发数
-	maxConcurrent := Common.ModuleThreadNum
+	maxConcurrent := common.ModuleThreadNum
 	if maxConcurrent <= 0 {
 		maxConcurrent = 10 // 默认值
 	}
@@ -145,7 +145,7 @@ func concurrentSmb2Scan(ctx context.Context, info *Common.HostInfo, credentials 
 					mutex.Unlock()
 
 					if locked {
-						Common.LogDebug(fmt.Sprintf("跳过已锁定用户: %s", credential.Username))
+						common.LogDebug(fmt.Sprintf("跳过已锁定用户: %s", credential.Username))
 						continue
 					}
 
@@ -183,7 +183,7 @@ func concurrentSmb2Scan(ctx context.Context, info *Common.HostInfo, credentials 
 							lockedUsers[credential.Username] = true
 							mutex.Unlock()
 
-							Common.LogError(fmt.Sprintf("用户 %s 已被锁定", credential.Username))
+							common.LogError(fmt.Sprintf("用户 %s 已被锁定", credential.Username))
 						}
 					}
 				}
@@ -208,10 +208,10 @@ func concurrentSmb2Scan(ctx context.Context, info *Common.HostInfo, credentials 
 				}
 
 				if cred.IsHash {
-					Common.LogDebug(fmt.Sprintf("[%d/%d] 尝试: %s Hash:%s",
-						i+1, len(credentials), cred.Username, Common.HashValue))
+					common.LogDebug(fmt.Sprintf("[%d/%d] 尝试: %s Hash:%s",
+						i+1, len(credentials), cred.Username, common.HashValue))
 				} else {
-					Common.LogDebug(fmt.Sprintf("[%d/%d] 尝试: %s:%s",
+					common.LogDebug(fmt.Sprintf("[%d/%d] 尝试: %s:%s",
 						i+1, len(credentials), cred.Username, cred.Password))
 				}
 
@@ -238,16 +238,16 @@ func concurrentSmb2Scan(ctx context.Context, info *Common.HostInfo, credentials 
 		}
 		return nil
 	case <-ctx.Done():
-		Common.LogDebug("SMB2扫描全局超时")
+		common.LogDebug("SMB2扫描全局超时")
 		scanCancel() // 确保取消所有未完成工作
 		return fmt.Errorf("全局超时")
 	}
 }
 
 // trySmb2Credential 尝试单个SMB2凭据
-func trySmb2Credential(ctx context.Context, info *Common.HostInfo, credential Smb2Credential, hasprint bool) *Smb2ScanResult {
+func trySmb2Credential(ctx context.Context, info *common.HostInfo, credential Smb2Credential, hasprint bool) *Smb2ScanResult {
 	// 创建单个连接超时上下文
-	connCtx, cancel := context.WithTimeout(ctx, time.Duration(Common.Timeout)*time.Second)
+	connCtx, cancel := context.WithTimeout(ctx, time.Duration(common.Timeout)*time.Second)
 	defer cancel()
 
 	// 在协程中尝试连接
@@ -315,9 +315,9 @@ func trySmb2Credential(ctx context.Context, info *Common.HostInfo, credential Sm
 }
 
 // Smb2Con 尝试SMB2连接并进行认证，检查共享访问权限
-func Smb2Con(ctx context.Context, info *Common.HostInfo, user string, pass string, hash []byte, hasprint bool) (flag bool, err error, shares []string) {
+func Smb2Con(ctx context.Context, info *common.HostInfo, user string, pass string, hash []byte, hasprint bool) (flag bool, err error, shares []string) {
 	// 建立TCP连接，使用socks代理支持
-	conn, err := Common.WrapperTcpWithTimeout("tcp", fmt.Sprintf("%s:445", info.Host), time.Duration(Common.Timeout)*time.Second)
+	conn, err := common.WrapperTcpWithTimeout("tcp", fmt.Sprintf("%s:445", info.Host), time.Duration(common.Timeout)*time.Second)
 	if err != nil {
 		return false, fmt.Errorf("连接失败: %v", err), nil
 	}
@@ -326,7 +326,7 @@ func Smb2Con(ctx context.Context, info *Common.HostInfo, user string, pass strin
 	// 配置NTLM认证
 	initiator := smb2.NTLMInitiator{
 		User:   user,
-		Domain: Common.Domain,
+		Domain: common.Domain,
 	}
 
 	// 设置认证方式(哈希或密码)
@@ -394,98 +394,98 @@ func Smb2Con(ctx context.Context, info *Common.HostInfo, user string, pass strin
 }
 
 // logSuccessfulAuth 记录成功的认证
-func logSuccessfulAuth(info *Common.HostInfo, user, pass string, hash []byte) {
+func logSuccessfulAuth(info *common.HostInfo, user, pass string, hash []byte) {
 	credential := pass
 	if len(hash) > 0 {
-		credential = Common.HashValue
+		credential = common.HashValue
 	}
 
 	// 保存认证成功结果
-	result := &Common.ScanResult{
+	result := &common.ScanResult{
 		Time:   time.Now(),
-		Type:   Common.VULN,
+		Type:   common.VULN,
 		Target: info.Host,
 		Status: "success",
 		Details: map[string]interface{}{
 			"port":       info.Ports,
 			"service":    "smb2",
 			"username":   user,
-			"domain":     Common.Domain,
+			"domain":     common.Domain,
 			"type":       "weak-auth",
 			"credential": credential,
 			"auth_type":  map[bool]string{true: "hash", false: "password"}[len(hash) > 0],
 		},
 	}
-	Common.SaveResult(result)
+	common.SaveResult(result)
 
 	// 控制台输出
 	var msg string
-	if Common.Domain != "" {
-		msg = fmt.Sprintf("SMB2认证成功 %s:%s %s\\%s", info.Host, info.Ports, Common.Domain, user)
+	if common.Domain != "" {
+		msg = fmt.Sprintf("SMB2认证成功 %s:%s %s\\%s", info.Host, info.Ports, common.Domain, user)
 	} else {
 		msg = fmt.Sprintf("SMB2认证成功 %s:%s %s", info.Host, info.Ports, user)
 	}
 
 	if len(hash) > 0 {
-		msg += fmt.Sprintf(" Hash:%s", Common.HashValue)
+		msg += fmt.Sprintf(" Hash:%s", common.HashValue)
 	} else {
 		msg += fmt.Sprintf(" Pass:%s", pass)
 	}
-	Common.LogSuccess(msg)
+	common.LogSuccess(msg)
 }
 
 // logFailedAuth 记录失败的认证
-func logFailedAuth(info *Common.HostInfo, user, pass string, hash []byte, err error) {
+func logFailedAuth(info *common.HostInfo, user, pass string, hash []byte, err error) {
 	var errlog string
 	if len(hash) > 0 {
 		errlog = fmt.Sprintf("SMB2认证失败 %s:%s %s Hash:%s %v",
-			info.Host, info.Ports, user, Common.HashValue, err)
+			info.Host, info.Ports, user, common.HashValue, err)
 	} else {
 		errlog = fmt.Sprintf("SMB2认证失败 %s:%s %s:%s %v",
 			info.Host, info.Ports, user, pass, err)
 	}
 	errlog = strings.ReplaceAll(errlog, "\n", " ")
-	Common.LogError(errlog)
+	common.LogError(errlog)
 }
 
 // logShareInfo 记录SMB共享信息
-func logShareInfo(info *Common.HostInfo, user string, pass string, hash []byte, shares []string) {
+func logShareInfo(info *common.HostInfo, user string, pass string, hash []byte, shares []string) {
 	credential := pass
 	if len(hash) > 0 {
-		credential = Common.HashValue
+		credential = common.HashValue
 	}
 
 	// 保存共享信息结果
-	result := &Common.ScanResult{
+	result := &common.ScanResult{
 		Time:   time.Now(),
-		Type:   Common.VULN,
+		Type:   common.VULN,
 		Target: info.Host,
 		Status: "shares-found",
 		Details: map[string]interface{}{
 			"port":       info.Ports,
 			"service":    "smb2",
 			"username":   user,
-			"domain":     Common.Domain,
+			"domain":     common.Domain,
 			"shares":     shares,
 			"credential": credential,
 			"auth_type":  map[bool]string{true: "hash", false: "password"}[len(hash) > 0],
 		},
 	}
-	Common.SaveResult(result)
+	common.SaveResult(result)
 
 	// 控制台输出
 	var msg string
-	if Common.Domain != "" {
-		msg = fmt.Sprintf("SMB2共享信息 %s:%s %s\\%s", info.Host, info.Ports, Common.Domain, user)
+	if common.Domain != "" {
+		msg = fmt.Sprintf("SMB2共享信息 %s:%s %s\\%s", info.Host, info.Ports, common.Domain, user)
 	} else {
 		msg = fmt.Sprintf("SMB2共享信息 %s:%s %s", info.Host, info.Ports, user)
 	}
 
 	if len(hash) > 0 {
-		msg += fmt.Sprintf(" Hash:%s", Common.HashValue)
+		msg += fmt.Sprintf(" Hash:%s", common.HashValue)
 	} else {
 		msg += fmt.Sprintf(" Pass:%s", pass)
 	}
 	msg += fmt.Sprintf(" 共享:%v", shares)
-	Common.LogBase(msg)
+	common.LogBase(msg)
 }

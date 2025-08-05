@@ -3,37 +3,37 @@ package Plugins
 import (
 	"fmt"
 	"github.com/gosnmp/gosnmp"
-	"github.com/shadow1ng/fscan/Common"
+	"github.com/shadow1ng/fscan/common"
 	"strconv"
 	"strings"
 	"time"
 )
 
 // SNMPScan 执行SNMP服务扫描
-func SNMPScan(info *Common.HostInfo) (tmperr error) {
-	if Common.DisableBrute {
+func SNMPScan(info *common.HostInfo) (tmperr error) {
+	if common.DisableBrute {
 		return
 	}
 
-	maxRetries := Common.MaxRetries
+	maxRetries := common.MaxRetries
 	portNum, _ := strconv.Atoi(info.Ports)
 	defaultCommunities := []string{"public", "private", "cisco", "community"}
-	timeout := time.Duration(Common.Timeout) * time.Second
+	timeout := time.Duration(common.Timeout) * time.Second
 	target := fmt.Sprintf("%v:%v", info.Host, info.Ports)
 
-	Common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
-	Common.LogDebug(fmt.Sprintf("尝试默认 community 列表 (总数: %d)", len(defaultCommunities)))
+	common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
+	common.LogDebug(fmt.Sprintf("尝试默认 community 列表 (总数: %d)", len(defaultCommunities)))
 
 	tried := 0
 	total := len(defaultCommunities)
 
 	for _, community := range defaultCommunities {
 		tried++
-		Common.LogDebug(fmt.Sprintf("[%d/%d] 尝试 community: %s", tried, total, community))
+		common.LogDebug(fmt.Sprintf("[%d/%d] 尝试 community: %s", tried, total, community))
 
 		for retryCount := 0; retryCount < maxRetries; retryCount++ {
 			if retryCount > 0 {
-				Common.LogDebug(fmt.Sprintf("第%d次重试: community: %s", retryCount+1, community))
+				common.LogDebug(fmt.Sprintf("第%d次重试: community: %s", retryCount+1, community))
 			}
 
 			done := make(chan struct {
@@ -63,12 +63,12 @@ func SNMPScan(info *Common.HostInfo) (tmperr error) {
 					if result.sysDesc != "" {
 						successMsg += fmt.Sprintf(" System: %v", result.sysDesc)
 					}
-					Common.LogSuccess(successMsg)
+					common.LogSuccess(successMsg)
 
 					// 保存结果
-					vulnResult := &Common.ScanResult{
+					vulnResult := &common.ScanResult{
 						Time:   time.Now(),
-						Type:   Common.VULN,
+						Type:   common.VULN,
 						Target: info.Host,
 						Status: "vulnerable",
 						Details: map[string]interface{}{
@@ -79,7 +79,7 @@ func SNMPScan(info *Common.HostInfo) (tmperr error) {
 							"system":    result.sysDesc,
 						},
 					}
-					Common.SaveResult(vulnResult)
+					common.SaveResult(vulnResult)
 					return nil
 				}
 			case <-time.After(timeout):
@@ -89,9 +89,9 @@ func SNMPScan(info *Common.HostInfo) (tmperr error) {
 			if err != nil {
 				errlog := fmt.Sprintf("SNMP服务 %s 尝试失败 community: %v 错误: %v",
 					target, community, err)
-				Common.LogError(errlog)
+				common.LogError(errlog)
 
-				if retryErr := Common.CheckErrs(err); retryErr != nil {
+				if retryErr := common.CheckErrs(err); retryErr != nil {
 					if retryCount == maxRetries-1 {
 						continue
 					}
@@ -102,14 +102,14 @@ func SNMPScan(info *Common.HostInfo) (tmperr error) {
 		}
 	}
 
-	Common.LogDebug(fmt.Sprintf("扫描完成，共尝试 %d 个 community", tried))
+	common.LogDebug(fmt.Sprintf("扫描完成，共尝试 %d 个 community", tried))
 	return tmperr
 }
 
 // SNMPConnect 尝试SNMP连接
-func SNMPConnect(info *Common.HostInfo, community string, portNum int) (bool, string, error) {
+func SNMPConnect(info *common.HostInfo, community string, portNum int) (bool, string, error) {
 	host := info.Host
-	timeout := time.Duration(Common.Timeout) * time.Second
+	timeout := time.Duration(common.Timeout) * time.Second
 
 	snmp := &gosnmp.GoSNMP{
 		Target:    host,

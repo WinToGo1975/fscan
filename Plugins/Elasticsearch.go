@@ -5,7 +5,7 @@ import (
 	"crypto/tls"
 	"encoding/base64"
 	"fmt"
-	"github.com/shadow1ng/fscan/Common"
+	"github.com/shadow1ng/fscan/common"
 	"net/http"
 	"strings"
 	"sync"
@@ -26,21 +26,21 @@ type ElasticScanResult struct {
 	Credential ElasticCredential
 }
 
-func ElasticScan(info *Common.HostInfo) error {
-	if Common.DisableBrute {
+func ElasticScan(info *common.HostInfo) error {
+	if common.DisableBrute {
 		return nil
 	}
 
 	target := fmt.Sprintf("%v:%v", info.Host, info.Ports)
-	Common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
+	common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
 
 	// 设置全局超时上下文
-	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(Common.GlobalTimeout)*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(common.GlobalTimeout)*time.Second)
 	defer cancel()
 
 	// 首先测试无认证访问
-	Common.LogDebug("尝试无认证访问...")
-	unauthResult := tryElasticCredential(ctx, info, ElasticCredential{"", ""}, Common.Timeout, Common.MaxRetries)
+	common.LogDebug("尝试无认证访问...")
+	unauthResult := tryElasticCredential(ctx, info, ElasticCredential{"", ""}, common.Timeout, common.MaxRetries)
 
 	if unauthResult.Success {
 		// 无需认证情况
@@ -50,8 +50,8 @@ func ElasticScan(info *Common.HostInfo) error {
 
 	// 构建凭据列表
 	var credentials []ElasticCredential
-	for _, user := range Common.Userdict["elastic"] {
-		for _, pass := range Common.Passwords {
+	for _, user := range common.Userdict["elastic"] {
+		for _, pass := range common.Passwords {
 			actualPass := strings.Replace(pass, "{user}", user, -1)
 			credentials = append(credentials, ElasticCredential{
 				Username: user,
@@ -60,11 +60,11 @@ func ElasticScan(info *Common.HostInfo) error {
 		}
 	}
 
-	Common.LogDebug(fmt.Sprintf("开始尝试用户名密码组合 (总用户数: %d, 总密码数: %d, 总组合数: %d)",
-		len(Common.Userdict["elastic"]), len(Common.Passwords), len(credentials)))
+	common.LogDebug(fmt.Sprintf("开始尝试用户名密码组合 (总用户数: %d, 总密码数: %d, 总组合数: %d)",
+		len(common.Userdict["elastic"]), len(common.Passwords), len(credentials)))
 
 	// 并发扫描
-	result := concurrentElasticScan(ctx, info, credentials, Common.Timeout, Common.MaxRetries)
+	result := concurrentElasticScan(ctx, info, credentials, common.Timeout, common.MaxRetries)
 	if result != nil {
 		// 记录成功结果
 		saveElasticResult(info, target, result.Credential, false)
@@ -74,18 +74,18 @@ func ElasticScan(info *Common.HostInfo) error {
 	// 检查是否因为全局超时而退出
 	select {
 	case <-ctx.Done():
-		Common.LogDebug("Elasticsearch扫描全局超时")
+		common.LogDebug("Elasticsearch扫描全局超时")
 		return fmt.Errorf("全局超时")
 	default:
-		Common.LogDebug(fmt.Sprintf("扫描完成，共尝试 %d 个组合", len(credentials)+1)) // +1是因为尝试了无认证
+		common.LogDebug(fmt.Sprintf("扫描完成，共尝试 %d 个组合", len(credentials)+1)) // +1是因为尝试了无认证
 		return nil
 	}
 }
 
 // concurrentElasticScan 并发扫描Elasticsearch服务
-func concurrentElasticScan(ctx context.Context, info *Common.HostInfo, credentials []ElasticCredential, timeoutSeconds int64, maxRetries int) *ElasticScanResult {
+func concurrentElasticScan(ctx context.Context, info *common.HostInfo, credentials []ElasticCredential, timeoutSeconds int64, maxRetries int) *ElasticScanResult {
 	// 使用ModuleThreadNum控制并发数
-	maxConcurrent := Common.ModuleThreadNum
+	maxConcurrent := common.ModuleThreadNum
 	if maxConcurrent <= 0 {
 		maxConcurrent = 10 // 默认值
 	}
@@ -131,7 +131,7 @@ func concurrentElasticScan(ctx context.Context, info *Common.HostInfo, credentia
 			case <-scanCtx.Done():
 				break
 			default:
-				Common.LogDebug(fmt.Sprintf("[%d/%d] 尝试: %s:%s", i+1, len(credentials), cred.Username, cred.Password))
+				common.LogDebug(fmt.Sprintf("[%d/%d] 尝试: %s:%s", i+1, len(credentials), cred.Username, cred.Password))
 				workChan <- cred
 			}
 		}
@@ -152,14 +152,14 @@ func concurrentElasticScan(ctx context.Context, info *Common.HostInfo, credentia
 		}
 		return nil
 	case <-ctx.Done():
-		Common.LogDebug("Elasticsearch并发扫描全局超时")
+		common.LogDebug("Elasticsearch并发扫描全局超时")
 		scanCancel() // 确保取消所有未完成工作
 		return nil
 	}
 }
 
 // tryElasticCredential 尝试单个Elasticsearch凭据
-func tryElasticCredential(ctx context.Context, info *Common.HostInfo, credential ElasticCredential, timeoutSeconds int64, maxRetries int) *ElasticScanResult {
+func tryElasticCredential(ctx context.Context, info *common.HostInfo, credential ElasticCredential, timeoutSeconds int64, maxRetries int) *ElasticScanResult {
 	var lastErr error
 
 	for retry := 0; retry < maxRetries; retry++ {
@@ -172,7 +172,7 @@ func tryElasticCredential(ctx context.Context, info *Common.HostInfo, credential
 			}
 		default:
 			if retry > 0 {
-				Common.LogDebug(fmt.Sprintf("第%d次重试: %s:%s", retry+1, credential.Username, credential.Password))
+				common.LogDebug(fmt.Sprintf("第%d次重试: %s:%s", retry+1, credential.Username, credential.Password))
 				time.Sleep(500 * time.Millisecond) // 重试前等待
 			}
 
@@ -189,7 +189,7 @@ func tryElasticCredential(ctx context.Context, info *Common.HostInfo, credential
 			lastErr = err
 			if err != nil {
 				// 检查是否需要重试
-				if retryErr := Common.CheckErrs(err); retryErr == nil {
+				if retryErr := common.CheckErrs(err); retryErr == nil {
 					break // 不需要重试的错误
 				}
 			}
@@ -204,7 +204,7 @@ func tryElasticCredential(ctx context.Context, info *Common.HostInfo, credential
 }
 
 // ElasticConn 尝试Elasticsearch连接
-func ElasticConn(ctx context.Context, info *Common.HostInfo, user string, pass string, timeoutSeconds int64) (bool, error) {
+func ElasticConn(ctx context.Context, info *common.HostInfo, user string, pass string, timeoutSeconds int64) (bool, error) {
 	host, port := info.Host, info.Ports
 	timeout := time.Duration(timeoutSeconds) * time.Second
 
@@ -269,7 +269,7 @@ func ElasticConn(ctx context.Context, info *Common.HostInfo, user string, pass s
 }
 
 // saveElasticResult 保存Elasticsearch扫描结果
-func saveElasticResult(info *Common.HostInfo, target string, credential ElasticCredential, isUnauth bool) {
+func saveElasticResult(info *common.HostInfo, target string, credential ElasticCredential, isUnauth bool) {
 	var successMsg string
 	var details map[string]interface{}
 
@@ -292,15 +292,15 @@ func saveElasticResult(info *Common.HostInfo, target string, credential ElasticC
 		}
 	}
 
-	Common.LogSuccess(successMsg)
+	common.LogSuccess(successMsg)
 
 	// 保存结果
-	result := &Common.ScanResult{
+	result := &common.ScanResult{
 		Time:    time.Now(),
-		Type:    Common.VULN,
+		Type:    common.VULN,
 		Target:  info.Host,
 		Status:  "vulnerable",
 		Details: details,
 	}
-	Common.SaveResult(result)
+	common.SaveResult(result)
 }

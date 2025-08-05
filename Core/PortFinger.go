@@ -1,10 +1,10 @@
-package Core
+package core
 
 import (
 	_ "embed"
 	"encoding/hex"
 	"fmt"
-	"github.com/shadow1ng/fscan/Common"
+	"github.com/shadow1ng/fscan/common"
 	"regexp"
 	"strconv"
 	"strings"
@@ -65,39 +65,39 @@ type Extras struct {
 }
 
 func init() {
-	Common.LogDebug("开始初始化全局变量")
+	common.LogDebug("开始初始化全局变量")
 
 	v = VScan{} // 直接初始化VScan结构体
 	v.Init()
 
 	// 获取并检查 NULL 探测器
 	if nullProbe, ok := v.ProbesMapKName["NULL"]; ok {
-		Common.LogDebug(fmt.Sprintf("成功获取NULL探测器，Data长度: %d", len(nullProbe.Data)))
+		common.LogDebug(fmt.Sprintf("成功获取NULL探测器，Data长度: %d", len(nullProbe.Data)))
 		null = &nullProbe
 	} else {
-		Common.LogDebug("警告: 未找到NULL探测器")
+		common.LogDebug("警告: 未找到NULL探测器")
 	}
 
 	// 获取并检查 GenericLines 探测器
-	if commonProbe, ok := v.ProbesMapKName["GenericLines"]; ok {
-		Common.LogDebug(fmt.Sprintf("成功获取GenericLines探测器，Data长度: %d", len(commonProbe.Data)))
-		common = &commonProbe
+	if genericProbe, ok := v.ProbesMapKName["GenericLines"]; ok {
+		common.LogDebug(fmt.Sprintf("成功获取GenericLines探测器，Data长度: %d", len(genericProbe.Data)))
+		commonProbe = &genericProbe
 	} else {
-		Common.LogDebug("警告: 未找到GenericLines探测器")
+		common.LogDebug("警告: 未找到GenericLines探测器")
 	}
 
-	Common.LogDebug("全局变量初始化完成")
+	common.LogDebug("全局变量初始化完成")
 }
 
 // 解析指令语法,返回指令结构
 func (p *Probe) getDirectiveSyntax(data string) (directive Directive) {
-	Common.LogDebug("开始解析指令语法，输入数据: " + data)
+	common.LogDebug("开始解析指令语法，输入数据: " + data)
 
 	directive = Directive{}
 	// 查找第一个空格的位置
 	blankIndex := strings.Index(data, " ")
 	if blankIndex == -1 {
-		Common.LogDebug("未找到空格分隔符")
+		common.LogDebug("未找到空格分隔符")
 		return directive
 	}
 
@@ -112,7 +112,7 @@ func (p *Probe) getDirectiveSyntax(data string) (directive Directive) {
 	directive.Delimiter = delimiter
 	directive.DirectiveStr = directiveStr
 
-	Common.LogDebug(fmt.Sprintf("指令解析结果: 名称=%s, 标志=%s, 分隔符=%s, 内容=%s",
+	common.LogDebug(fmt.Sprintf("指令解析结果: 名称=%s, 标志=%s, 分隔符=%s, 内容=%s",
 		directiveName, Flag, delimiter, directiveStr))
 
 	return directive
@@ -120,7 +120,7 @@ func (p *Probe) getDirectiveSyntax(data string) (directive Directive) {
 
 // 解析探测器信息
 func (p *Probe) parseProbeInfo(probeStr string) {
-	Common.LogDebug("开始解析探测器信息，输入字符串: " + probeStr)
+	common.LogDebug("开始解析探测器信息，输入字符串: " + probeStr)
 
 	// 提取协议和其他信息
 	proto := probeStr[:4]
@@ -129,14 +129,14 @@ func (p *Probe) parseProbeInfo(probeStr string) {
 	// 验证协议类型
 	if !(proto == "TCP " || proto == "UDP ") {
 		errMsg := "探测器协议必须是 TCP 或 UDP"
-		Common.LogDebug("错误: " + errMsg)
+		common.LogDebug("错误: " + errMsg)
 		panic(errMsg)
 	}
 
 	// 验证其他信息不为空
 	if len(other) == 0 {
 		errMsg := "nmap-service-probes - 探测器名称无效"
-		Common.LogDebug("错误: " + errMsg)
+		common.LogDebug("错误: " + errMsg)
 		panic(errMsg)
 	}
 
@@ -148,13 +148,13 @@ func (p *Probe) parseProbeInfo(probeStr string) {
 	p.Data = strings.Split(directive.DirectiveStr, directive.Delimiter)[0]
 	p.Protocol = strings.ToLower(strings.TrimSpace(proto))
 
-	Common.LogDebug(fmt.Sprintf("探测器解析完成: 名称=%s, 数据=%s, 协议=%s",
+	common.LogDebug(fmt.Sprintf("探测器解析完成: 名称=%s, 数据=%s, 协议=%s",
 		p.Name, p.Data, p.Protocol))
 }
 
 // 从字符串解析探测器信息
 func (p *Probe) fromString(data string) error {
-	Common.LogDebug("开始解析探测器字符串数据")
+	common.LogDebug("开始解析探测器字符串数据")
 	var err error
 
 	// 预处理数据
@@ -170,12 +170,12 @@ func (p *Probe) fromString(data string) error {
 	// 解析匹配规则和其他配置
 	var matchs []Match
 	for _, line := range lines {
-		Common.LogDebug("处理行: " + line)
+		common.LogDebug("处理行: " + line)
 		switch {
 		case strings.HasPrefix(line, "match "):
 			match, err := p.getMatch(line)
 			if err != nil {
-				Common.LogDebug("解析match失败: " + err.Error())
+				common.LogDebug("解析match失败: " + err.Error())
 				continue
 			}
 			matchs = append(matchs, match)
@@ -183,7 +183,7 @@ func (p *Probe) fromString(data string) error {
 		case strings.HasPrefix(line, "softmatch "):
 			softMatch, err := p.getSoftMatch(line)
 			if err != nil {
-				Common.LogDebug("解析softmatch失败: " + err.Error())
+				common.LogDebug("解析softmatch失败: " + err.Error())
 				continue
 			}
 			matchs = append(matchs, softMatch)
@@ -208,59 +208,59 @@ func (p *Probe) fromString(data string) error {
 		}
 	}
 	p.Matchs = &matchs
-	Common.LogDebug(fmt.Sprintf("解析完成，共有 %d 个匹配规则", len(matchs)))
+	common.LogDebug(fmt.Sprintf("解析完成，共有 %d 个匹配规则", len(matchs)))
 	return err
 }
 
 // 解析端口配置
 func (p *Probe) parsePorts(data string) {
 	p.Ports = data[len("ports")+1:]
-	Common.LogDebug("解析端口: " + p.Ports)
+	common.LogDebug("解析端口: " + p.Ports)
 }
 
 // 解析SSL端口配置
 func (p *Probe) parseSSLPorts(data string) {
 	p.SSLPorts = data[len("sslports")+1:]
-	Common.LogDebug("解析SSL端口: " + p.SSLPorts)
+	common.LogDebug("解析SSL端口: " + p.SSLPorts)
 }
 
 // 解析总等待时间
 func (p *Probe) parseTotalWaitMS(data string) {
 	waitMS, err := strconv.Atoi(strings.TrimSpace(data[len("totalwaitms")+1:]))
 	if err != nil {
-		Common.LogDebug("解析总等待时间失败: " + err.Error())
+		common.LogDebug("解析总等待时间失败: " + err.Error())
 		return
 	}
 	p.TotalWaitMS = waitMS
-	Common.LogDebug(fmt.Sprintf("总等待时间: %d ms", waitMS))
+	common.LogDebug(fmt.Sprintf("总等待时间: %d ms", waitMS))
 }
 
 // 解析TCP包装等待时间
 func (p *Probe) parseTCPWrappedMS(data string) {
 	wrappedMS, err := strconv.Atoi(strings.TrimSpace(data[len("tcpwrappedms")+1:]))
 	if err != nil {
-		Common.LogDebug("解析TCP包装等待时间失败: " + err.Error())
+		common.LogDebug("解析TCP包装等待时间失败: " + err.Error())
 		return
 	}
 	p.TCPWrappedMS = wrappedMS
-	Common.LogDebug(fmt.Sprintf("TCP包装等待时间: %d ms", wrappedMS))
+	common.LogDebug(fmt.Sprintf("TCP包装等待时间: %d ms", wrappedMS))
 }
 
 // 解析稀有度
 func (p *Probe) parseRarity(data string) {
 	rarity, err := strconv.Atoi(strings.TrimSpace(data[len("rarity")+1:]))
 	if err != nil {
-		Common.LogDebug("解析稀有度失败: " + err.Error())
+		common.LogDebug("解析稀有度失败: " + err.Error())
 		return
 	}
 	p.Rarity = rarity
-	Common.LogDebug(fmt.Sprintf("稀有度: %d", rarity))
+	common.LogDebug(fmt.Sprintf("稀有度: %d", rarity))
 }
 
 // 解析回退配置
 func (p *Probe) parseFallback(data string) {
 	p.Fallback = data[len("fallback")+1:]
-	Common.LogDebug("回退配置: " + p.Fallback)
+	common.LogDebug("回退配置: " + p.Fallback)
 }
 
 // 判断是否为十六进制编码
@@ -300,7 +300,7 @@ func isOtherEscapeCode(b []byte) bool {
 
 // 从内容解析探测器规则
 func (v *VScan) parseProbesFromContent(content string) {
-	Common.LogDebug("开始解析探测器规则文件内容")
+	common.LogDebug("开始解析探测器规则文件内容")
 	var probes []Probe
 	var lines []string
 
@@ -317,7 +317,7 @@ func (v *VScan) parseProbesFromContent(content string) {
 	// 验证文件内容
 	if len(lines) == 0 {
 		errMsg := "读取nmap-service-probes文件失败: 内容为空"
-		Common.LogDebug("错误: " + errMsg)
+		common.LogDebug("错误: " + errMsg)
 		panic(errMsg)
 	}
 
@@ -329,7 +329,7 @@ func (v *VScan) parseProbesFromContent(content string) {
 		}
 		if excludeCount > 1 {
 			errMsg := "nmap-service-probes文件中只允许有一个Exclude指令"
-			Common.LogDebug("错误: " + errMsg)
+			common.LogDebug("错误: " + errMsg)
 			panic(errMsg)
 		}
 	}
@@ -338,7 +338,7 @@ func (v *VScan) parseProbesFromContent(content string) {
 	firstLine := lines[0]
 	if !(strings.HasPrefix(firstLine, "Exclude ") || strings.HasPrefix(firstLine, "Probe ")) {
 		errMsg := "解析错误: 首行必须以\"Probe \"或\"Exclude \"开头"
-		Common.LogDebug("错误: " + errMsg)
+		common.LogDebug("错误: " + errMsg)
 		panic(errMsg)
 	}
 
@@ -346,7 +346,7 @@ func (v *VScan) parseProbesFromContent(content string) {
 	if excludeCount == 1 {
 		v.Exclude = firstLine[len("Exclude")+1:]
 		lines = lines[1:]
-		Common.LogDebug("解析到Exclude规则: " + v.Exclude)
+		common.LogDebug("解析到Exclude规则: " + v.Exclude)
 	}
 
 	// 合并内容并分割探测器
@@ -357,59 +357,59 @@ func (v *VScan) parseProbesFromContent(content string) {
 	for _, probePart := range probeParts {
 		probe := Probe{}
 		if err := probe.fromString(probePart); err != nil {
-			Common.LogDebug(fmt.Sprintf("解析探测器失败: %v", err))
+			common.LogDebug(fmt.Sprintf("解析探测器失败: %v", err))
 			continue
 		}
 		probes = append(probes, probe)
 	}
 
 	v.AllProbes = probes
-	Common.LogDebug(fmt.Sprintf("成功解析 %d 个探测器规则", len(probes)))
+	common.LogDebug(fmt.Sprintf("成功解析 %d 个探测器规则", len(probes)))
 }
 
 // 将探测器转换为名称映射
 func (v *VScan) parseProbesToMapKName() {
-	Common.LogDebug("开始构建探测器名称映射")
+	common.LogDebug("开始构建探测器名称映射")
 	v.ProbesMapKName = map[string]Probe{}
 	for _, probe := range v.AllProbes {
 		v.ProbesMapKName[probe.Name] = probe
-		Common.LogDebug("添加探测器映射: " + probe.Name)
+		common.LogDebug("添加探测器映射: " + probe.Name)
 	}
 }
 
 // 设置使用的探测器
 func (v *VScan) SetusedProbes() {
-	Common.LogDebug("开始设置要使用的探测器")
+	common.LogDebug("开始设置要使用的探测器")
 
 	for _, probe := range v.AllProbes {
 		if strings.ToLower(probe.Protocol) == "tcp" {
 			if probe.Name == "SSLSessionReq" {
-				Common.LogDebug("跳过 SSLSessionReq 探测器")
+				common.LogDebug("跳过 SSLSessionReq 探测器")
 				continue
 			}
 
 			v.Probes = append(v.Probes, probe)
-			Common.LogDebug("添加TCP探测器: " + probe.Name)
+			common.LogDebug("添加TCP探测器: " + probe.Name)
 
 			// 特殊处理TLS会话请求
 			if probe.Name == "TLSSessionReq" {
 				sslProbe := v.ProbesMapKName["SSLSessionReq"]
 				v.Probes = append(v.Probes, sslProbe)
-				Common.LogDebug("为TLSSessionReq添加SSL探测器")
+				common.LogDebug("为TLSSessionReq添加SSL探测器")
 			}
 		} else {
 			v.UdpProbes = append(v.UdpProbes, probe)
-			Common.LogDebug("添加UDP探测器: " + probe.Name)
+			common.LogDebug("添加UDP探测器: " + probe.Name)
 		}
 	}
 
-	Common.LogDebug(fmt.Sprintf("探测器设置完成，TCP: %d个, UDP: %d个",
+	common.LogDebug(fmt.Sprintf("探测器设置完成，TCP: %d个, UDP: %d个",
 		len(v.Probes), len(v.UdpProbes)))
 }
 
 // 解析match指令获取匹配规则
 func (p *Probe) getMatch(data string) (match Match, err error) {
-	Common.LogDebug("开始解析match指令：" + data)
+	common.LogDebug("开始解析match指令：" + data)
 	match = Match{}
 
 	// 提取match文本并解析指令语法
@@ -428,14 +428,14 @@ func (p *Probe) getMatch(data string) (match Match, err error) {
 	// 解码并编译正则表达式
 	patternUnescaped, decodeErr := DecodePattern(pattern)
 	if decodeErr != nil {
-		Common.LogDebug("解码pattern失败: " + decodeErr.Error())
+		common.LogDebug("解码pattern失败: " + decodeErr.Error())
 		return match, decodeErr
 	}
 
 	patternUnescapedStr := string([]rune(string(patternUnescaped)))
 	patternCompiled, compileErr := regexp.Compile(patternUnescapedStr)
 	if compileErr != nil {
-		Common.LogDebug("编译正则表达式失败: " + compileErr.Error())
+		common.LogDebug("编译正则表达式失败: " + compileErr.Error())
 		return match, compileErr
 	}
 
@@ -445,14 +445,14 @@ func (p *Probe) getMatch(data string) (match Match, err error) {
 	match.PatternCompiled = patternCompiled
 	match.VersionInfo = versionInfo
 
-	Common.LogDebug(fmt.Sprintf("解析match成功: 服务=%s, Pattern=%s",
+	common.LogDebug(fmt.Sprintf("解析match成功: 服务=%s, Pattern=%s",
 		match.Service, match.Pattern))
 	return match, nil
 }
 
 // 解析softmatch指令获取软匹配规则
 func (p *Probe) getSoftMatch(data string) (softMatch Match, err error) {
-	Common.LogDebug("开始解析softmatch指令：" + data)
+	common.LogDebug("开始解析softmatch指令：" + data)
 	softMatch = Match{IsSoft: true}
 
 	// 提取softmatch文本并解析指令语法
@@ -471,14 +471,14 @@ func (p *Probe) getSoftMatch(data string) (softMatch Match, err error) {
 	// 解码并编译正则表达式
 	patternUnescaped, decodeErr := DecodePattern(pattern)
 	if decodeErr != nil {
-		Common.LogDebug("解码pattern失败: " + decodeErr.Error())
+		common.LogDebug("解码pattern失败: " + decodeErr.Error())
 		return softMatch, decodeErr
 	}
 
 	patternUnescapedStr := string([]rune(string(patternUnescaped)))
 	patternCompiled, compileErr := regexp.Compile(patternUnescapedStr)
 	if compileErr != nil {
-		Common.LogDebug("编译正则表达式失败: " + compileErr.Error())
+		common.LogDebug("编译正则表达式失败: " + compileErr.Error())
 		return softMatch, compileErr
 	}
 
@@ -488,14 +488,14 @@ func (p *Probe) getSoftMatch(data string) (softMatch Match, err error) {
 	softMatch.PatternCompiled = patternCompiled
 	softMatch.VersionInfo = versionInfo
 
-	Common.LogDebug(fmt.Sprintf("解析softmatch成功: 服务=%s, Pattern=%s",
+	common.LogDebug(fmt.Sprintf("解析softmatch成功: 服务=%s, Pattern=%s",
 		softMatch.Service, softMatch.Pattern))
 	return softMatch, nil
 }
 
 // 解码模式字符串，处理转义序列
 func DecodePattern(s string) ([]byte, error) {
-	Common.LogDebug("开始解码pattern: " + s)
+	common.LogDebug("开始解码pattern: " + s)
 	sByteOrigin := []byte(s)
 
 	// 处理十六进制、八进制和结构化转义序列
@@ -545,7 +545,7 @@ func DecodePattern(s string) ([]byte, error) {
 		return match
 	})
 
-	Common.LogDebug("pattern解码完成")
+	common.LogDebug("pattern解码完成")
 	return sByteDec2, nil
 }
 
@@ -576,7 +576,7 @@ type Target struct {
 
 // ContainsPort 检查指定端口是否在探测器的端口范围内
 func (p *Probe) ContainsPort(testPort int) bool {
-	Common.LogDebug(fmt.Sprintf("检查端口 %d 是否在探测器端口范围内: %s", testPort, p.Ports))
+	common.LogDebug(fmt.Sprintf("检查端口 %d 是否在探测器端口范围内: %s", testPort, p.Ports))
 
 	// 检查单个端口
 	ports := strings.Split(p.Ports, ",")
@@ -584,7 +584,7 @@ func (p *Probe) ContainsPort(testPort int) bool {
 		port = strings.TrimSpace(port)
 		cmpPort, err := strconv.Atoi(port)
 		if err == nil && testPort == cmpPort {
-			Common.LogDebug(fmt.Sprintf("端口 %d 匹配单个端口", testPort))
+			common.LogDebug(fmt.Sprintf("端口 %d 匹配单个端口", testPort))
 			return true
 		}
 	}
@@ -595,7 +595,7 @@ func (p *Probe) ContainsPort(testPort int) bool {
 		if strings.Contains(port, "-") {
 			portRange := strings.Split(port, "-")
 			if len(portRange) != 2 {
-				Common.LogDebug("无效的端口范围格式: " + port)
+				common.LogDebug("无效的端口范围格式: " + port)
 				continue
 			}
 
@@ -603,18 +603,18 @@ func (p *Probe) ContainsPort(testPort int) bool {
 			end, err2 := strconv.Atoi(strings.TrimSpace(portRange[1]))
 
 			if err1 != nil || err2 != nil {
-				Common.LogDebug(fmt.Sprintf("解析端口范围失败: %s", port))
+				common.LogDebug(fmt.Sprintf("解析端口范围失败: %s", port))
 				continue
 			}
 
 			if testPort >= start && testPort <= end {
-				Common.LogDebug(fmt.Sprintf("端口 %d 在范围 %d-%d 内", testPort, start, end))
+				common.LogDebug(fmt.Sprintf("端口 %d 在范围 %d-%d 内", testPort, start, end))
 				return true
 			}
 		}
 	}
 
-	Common.LogDebug(fmt.Sprintf("端口 %d 不在探测器端口范围内", testPort))
+	common.LogDebug(fmt.Sprintf("端口 %d 不在探测器端口范围内", testPort))
 	return false
 }
 
@@ -626,7 +626,7 @@ func (m *Match) MatchPattern(response []byte) bool {
 
 	if len(foundItems) > 0 {
 		m.FoundItems = foundItems
-		Common.LogDebug(fmt.Sprintf("匹配成功，找到 %d 个匹配项", len(foundItems)))
+		common.LogDebug(fmt.Sprintf("匹配成功，找到 %d 个匹配项", len(foundItems)))
 		return true
 	}
 	
@@ -635,7 +635,7 @@ func (m *Match) MatchPattern(response []byte) bool {
 
 // ParseVersionInfo 解析版本信息并返回额外信息结构
 func (m *Match) ParseVersionInfo(response []byte) Extras {
-	Common.LogDebug("开始解析版本信息")
+	common.LogDebug("开始解析版本信息")
 	var extras = Extras{}
 
 	// 替换版本信息中的占位符
@@ -645,7 +645,7 @@ func (m *Match) ParseVersionInfo(response []byte) Extras {
 		dollarName := "$" + strconv.Itoa(index+1)
 		versionInfo = strings.Replace(versionInfo, dollarName, value, -1)
 	}
-	Common.LogDebug("替换后的版本信息: " + versionInfo)
+	common.LogDebug("替换后的版本信息: " + versionInfo)
 
 	// 定义解析函数
 	parseField := func(field, pattern string) string {
@@ -658,7 +658,7 @@ func (m *Match) ParseVersionInfo(response []byte) Extras {
 			if strings.Contains(versionInfo, pattern) {
 				regex := regexp.MustCompile(p)
 				if matches := regex.FindStringSubmatch(versionInfo); len(matches) > 1 {
-					Common.LogDebug(fmt.Sprintf("解析到%s: %s", field, matches[1]))
+					common.LogDebug(fmt.Sprintf("解析到%s: %s", field, matches[1]))
 					return matches[1]
 				}
 			}
@@ -685,7 +685,7 @@ func (m *Match) ParseVersionInfo(response []byte) Extras {
 				} else {
 					extras.CPE = cpeName[0]
 				}
-				Common.LogDebug("解析到CPE: " + extras.CPE)
+				common.LogDebug("解析到CPE: " + extras.CPE)
 				break
 			}
 		}
@@ -696,7 +696,7 @@ func (m *Match) ParseVersionInfo(response []byte) Extras {
 
 // ToMap 将 Extras 转换为 map[string]string
 func (e *Extras) ToMap() map[string]string {
-	Common.LogDebug("开始转换Extras为Map")
+	common.LogDebug("开始转换Extras为Map")
 	result := make(map[string]string)
 
 	// 定义字段映射
@@ -714,21 +714,21 @@ func (e *Extras) ToMap() map[string]string {
 	for key, value := range fields {
 		if value != "" {
 			result[key] = value
-			Common.LogDebug(fmt.Sprintf("添加字段 %s: %s", key, value))
+			common.LogDebug(fmt.Sprintf("添加字段 %s: %s", key, value))
 		}
 	}
 
-	Common.LogDebug(fmt.Sprintf("转换完成，共有 %d 个字段", len(result)))
+	common.LogDebug(fmt.Sprintf("转换完成，共有 %d 个字段", len(result)))
 	return result
 }
 
 func DecodeData(s string) ([]byte, error) {
 	if len(s) == 0 {
-		Common.LogDebug("输入数据为空")
+		common.LogDebug("输入数据为空")
 		return nil, fmt.Errorf("empty input")
 	}
 
-	Common.LogDebug(fmt.Sprintf("开始解码数据，长度: %d, 内容: %q", len(s), s))
+	common.LogDebug(fmt.Sprintf("开始解码数据，长度: %d, 内容: %q", len(s), s))
 	sByteOrigin := []byte(s)
 
 	// 处理十六进制、八进制和结构化转义序列
@@ -770,7 +770,7 @@ func DecodeData(s string) ([]byte, error) {
 			return []byte{uint8(byteNum)}
 		}
 
-		Common.LogDebug(fmt.Sprintf("无法识别的转义序列: %s", string(match)))
+		common.LogDebug(fmt.Sprintf("无法识别的转义序列: %s", string(match)))
 		return match
 	})
 
@@ -787,35 +787,35 @@ func DecodeData(s string) ([]byte, error) {
 	})
 
 	if len(sByteDec2) == 0 {
-		Common.LogDebug("解码后数据为空")
+		common.LogDebug("解码后数据为空")
 		return nil, fmt.Errorf("decoded data is empty")
 	}
 
-	Common.LogDebug(fmt.Sprintf("解码完成，结果长度: %d, 内容: %x", len(sByteDec2), sByteDec2))
+	common.LogDebug(fmt.Sprintf("解码完成，结果长度: %d, 内容: %x", len(sByteDec2), sByteDec2))
 	return sByteDec2, nil
 }
 
 // GetAddress 获取目标的完整地址（IP:端口）
 func (t *Target) GetAddress() string {
 	addr := t.IP + ":" + strconv.Itoa(t.Port)
-	Common.LogDebug("获取目标地址: " + addr)
+	common.LogDebug("获取目标地址: " + addr)
 	return addr
 }
 
 // trimBanner 处理和清理横幅数据
 func trimBanner(buf []byte) string {
-	Common.LogDebug("开始处理横幅数据")
+	common.LogDebug("开始处理横幅数据")
 	bufStr := string(buf)
 
 	// 特殊处理SMB协议
 	if strings.Contains(bufStr, "SMB") {
 		banner := hex.EncodeToString(buf)
 		if len(banner) > 0xa+6 && banner[0xa:0xa+6] == "534d42" { // "SMB" in hex
-			Common.LogDebug("检测到SMB协议数据")
+			common.LogDebug("检测到SMB协议数据")
 			plain := banner[0xa2:]
 			data, err := hex.DecodeString(plain)
 			if err != nil {
-				Common.LogDebug("SMB数据解码失败: " + err.Error())
+				common.LogDebug("SMB数据解码失败: " + err.Error())
 				return bufStr
 			}
 
@@ -844,7 +844,7 @@ func trimBanner(buf []byte) string {
 			}
 
 			smbBanner := fmt.Sprintf("hostname: %s domain: %s", hostname, domain)
-			Common.LogDebug("SMB横幅: " + smbBanner)
+			common.LogDebug("SMB横幅: " + smbBanner)
 			return smbBanner
 		}
 	}
@@ -863,15 +863,15 @@ func trimBanner(buf []byte) string {
 	re := regexp.MustCompile(`\s{2,}`)
 	src = re.ReplaceAllString(src, ".")
 	result := strings.TrimSpace(src)
-	Common.LogDebug("处理后的横幅: " + result)
+	common.LogDebug("处理后的横幅: " + result)
 	return result
 }
 
 // Init 初始化VScan对象
 func (v *VScan) Init() {
-	Common.LogDebug("开始初始化VScan")
+	common.LogDebug("开始初始化VScan")
 	v.parseProbesFromContent(ProbeString)
 	v.parseProbesToMapKName()
 	v.SetusedProbes()
-	Common.LogDebug("VScan初始化完成")
+	common.LogDebug("VScan初始化完成")
 }

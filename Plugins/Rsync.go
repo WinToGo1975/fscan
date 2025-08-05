@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/shadow1ng/fscan/Common"
+	"github.com/shadow1ng/fscan/common"
 )
 
 // RsyncCredential 表示一个Rsync凭据
@@ -25,21 +25,21 @@ type RsyncScanResult struct {
 	ModuleName  string
 }
 
-func RsyncScan(info *Common.HostInfo) error {
-	if Common.DisableBrute {
+func RsyncScan(info *common.HostInfo) error {
+	if common.DisableBrute {
 		return nil
 	}
 
 	target := fmt.Sprintf("%v:%v", info.Host, info.Ports)
-	Common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
+	common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
 
 	// 设置全局超时上下文
-	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(Common.GlobalTimeout)*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(common.GlobalTimeout)*time.Second)
 	defer cancel()
 
 	// 首先尝试匿名访问
-	Common.LogDebug("尝试匿名访问...")
-	anonymousResult := tryRsyncCredential(ctx, info, RsyncCredential{"", ""}, Common.Timeout, Common.MaxRetries)
+	common.LogDebug("尝试匿名访问...")
+	anonymousResult := tryRsyncCredential(ctx, info, RsyncCredential{"", ""}, common.Timeout, common.MaxRetries)
 
 	if anonymousResult.Success {
 		// 匿名访问成功
@@ -49,8 +49,8 @@ func RsyncScan(info *Common.HostInfo) error {
 
 	// 构建凭据列表
 	var credentials []RsyncCredential
-	for _, user := range Common.Userdict["rsync"] {
-		for _, pass := range Common.Passwords {
+	for _, user := range common.Userdict["rsync"] {
+		for _, pass := range common.Passwords {
 			actualPass := strings.Replace(pass, "{user}", user, -1)
 			credentials = append(credentials, RsyncCredential{
 				Username: user,
@@ -59,11 +59,11 @@ func RsyncScan(info *Common.HostInfo) error {
 		}
 	}
 
-	Common.LogDebug(fmt.Sprintf("开始尝试用户名密码组合 (总用户数: %d, 总密码数: %d, 总组合数: %d)",
-		len(Common.Userdict["rsync"]), len(Common.Passwords), len(credentials)))
+	common.LogDebug(fmt.Sprintf("开始尝试用户名密码组合 (总用户数: %d, 总密码数: %d, 总组合数: %d)",
+		len(common.Userdict["rsync"]), len(common.Passwords), len(credentials)))
 
 	// 使用工作池并发扫描
-	result := concurrentRsyncScan(ctx, info, credentials, Common.Timeout, Common.MaxRetries)
+	result := concurrentRsyncScan(ctx, info, credentials, common.Timeout, common.MaxRetries)
 	if result != nil {
 		// 保存成功结果
 		saveRsyncResult(info, target, result)
@@ -73,18 +73,18 @@ func RsyncScan(info *Common.HostInfo) error {
 	// 检查是否因为全局超时而退出
 	select {
 	case <-ctx.Done():
-		Common.LogDebug("Rsync扫描全局超时")
+		common.LogDebug("Rsync扫描全局超时")
 		return fmt.Errorf("全局超时")
 	default:
-		Common.LogDebug(fmt.Sprintf("扫描完成，共尝试 %d 个组合", len(credentials)+1)) // +1 是因为还尝试了匿名访问
+		common.LogDebug(fmt.Sprintf("扫描完成，共尝试 %d 个组合", len(credentials)+1)) // +1 是因为还尝试了匿名访问
 		return nil
 	}
 }
 
 // concurrentRsyncScan 并发扫描Rsync服务
-func concurrentRsyncScan(ctx context.Context, info *Common.HostInfo, credentials []RsyncCredential, timeoutSeconds int64, maxRetries int) *RsyncScanResult {
+func concurrentRsyncScan(ctx context.Context, info *common.HostInfo, credentials []RsyncCredential, timeoutSeconds int64, maxRetries int) *RsyncScanResult {
 	// 使用ModuleThreadNum控制并发数
-	maxConcurrent := Common.ModuleThreadNum
+	maxConcurrent := common.ModuleThreadNum
 	if maxConcurrent <= 0 {
 		maxConcurrent = 10 // 默认值
 	}
@@ -130,7 +130,7 @@ func concurrentRsyncScan(ctx context.Context, info *Common.HostInfo, credentials
 			case <-scanCtx.Done():
 				break
 			default:
-				Common.LogDebug(fmt.Sprintf("[%d/%d] 尝试: %s:%s", i+1, len(credentials), cred.Username, cred.Password))
+				common.LogDebug(fmt.Sprintf("[%d/%d] 尝试: %s:%s", i+1, len(credentials), cred.Username, cred.Password))
 				workChan <- cred
 			}
 		}
@@ -151,14 +151,14 @@ func concurrentRsyncScan(ctx context.Context, info *Common.HostInfo, credentials
 		}
 		return nil
 	case <-ctx.Done():
-		Common.LogDebug("Rsync并发扫描全局超时")
+		common.LogDebug("Rsync并发扫描全局超时")
 		scanCancel() // 确保取消所有未完成工作
 		return nil
 	}
 }
 
 // tryRsyncCredential 尝试单个Rsync凭据
-func tryRsyncCredential(ctx context.Context, info *Common.HostInfo, credential RsyncCredential, timeoutSeconds int64, maxRetries int) *RsyncScanResult {
+func tryRsyncCredential(ctx context.Context, info *common.HostInfo, credential RsyncCredential, timeoutSeconds int64, maxRetries int) *RsyncScanResult {
 	var lastErr error
 
 	for retry := 0; retry < maxRetries; retry++ {
@@ -171,7 +171,7 @@ func tryRsyncCredential(ctx context.Context, info *Common.HostInfo, credential R
 			}
 		default:
 			if retry > 0 {
-				Common.LogDebug(fmt.Sprintf("第%d次重试: %s:%s", retry+1, credential.Username, credential.Password))
+				common.LogDebug(fmt.Sprintf("第%d次重试: %s:%s", retry+1, credential.Username, credential.Password))
 				time.Sleep(500 * time.Millisecond) // 重试前等待
 			}
 
@@ -193,7 +193,7 @@ func tryRsyncCredential(ctx context.Context, info *Common.HostInfo, credential R
 			lastErr = err
 			if err != nil {
 				// 检查是否需要重试
-				if retryErr := Common.CheckErrs(err); retryErr == nil {
+				if retryErr := common.CheckErrs(err); retryErr == nil {
 					break // 不需要重试的错误
 				}
 			}
@@ -208,12 +208,12 @@ func tryRsyncCredential(ctx context.Context, info *Common.HostInfo, credential R
 }
 
 // RsyncConn 尝试Rsync连接
-func RsyncConn(ctx context.Context, info *Common.HostInfo, user string, pass string) (bool, string, error) {
+func RsyncConn(ctx context.Context, info *common.HostInfo, user string, pass string) (bool, string, error) {
 	host, port := info.Host, info.Ports
-	timeout := time.Duration(Common.Timeout) * time.Second
+	timeout := time.Duration(common.Timeout) * time.Second
 
 	// 建立连接
-	conn, err := Common.WrapperTcpWithTimeout("tcp", fmt.Sprintf("%s:%s", host, port), timeout)
+	conn, err := common.WrapperTcpWithTimeout("tcp", fmt.Sprintf("%s:%s", host, port), timeout)
 	if err != nil {
 		return false, "", err
 	}
@@ -330,7 +330,7 @@ func RsyncConn(ctx context.Context, info *Common.HostInfo, user string, pass str
 			}
 
 			// 5. 为每个模块创建新连接尝试认证
-			authConn, err := Common.WrapperTcpWithTimeout(host, port, timeout)
+			authConn, err := common.WrapperTcpWithTimeout(host, port, timeout)
 			if err != nil {
 				continue
 			}
@@ -437,7 +437,7 @@ func RsyncConn(ctx context.Context, info *Common.HostInfo, user string, pass str
 }
 
 // saveRsyncResult 保存Rsync扫描结果
-func saveRsyncResult(info *Common.HostInfo, target string, result *RsyncScanResult) {
+func saveRsyncResult(info *common.HostInfo, target string, result *RsyncScanResult) {
 	var successMsg string
 	var details map[string]interface{}
 
@@ -462,15 +462,15 @@ func saveRsyncResult(info *Common.HostInfo, target string, result *RsyncScanResu
 		}
 	}
 
-	Common.LogSuccess(successMsg)
+	common.LogSuccess(successMsg)
 
 	// 保存结果
-	vulnResult := &Common.ScanResult{
+	vulnResult := &common.ScanResult{
 		Time:    time.Now(),
-		Type:    Common.VULN,
+		Type:    common.VULN,
 		Target:  info.Host,
 		Status:  "vulnerable",
 		Details: details,
 	}
-	Common.SaveResult(vulnResult)
+	common.SaveResult(vulnResult)
 }

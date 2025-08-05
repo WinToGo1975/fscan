@@ -4,7 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"github.com/shadow1ng/fscan/Common"
+	"github.com/shadow1ng/fscan/common"
 	_ "github.com/sijms/go-ora/v2"
 	"strings"
 	"sync"
@@ -28,16 +28,16 @@ type OracleScanResult struct {
 // 常见Oracle服务名列表
 var commonServiceNames = []string{"XE", "ORCL", "ORCLPDB1", "XEPDB1", "PDBORCL"}
 
-func OracleScan(info *Common.HostInfo) error {
-	if Common.DisableBrute {
+func OracleScan(info *common.HostInfo) error {
+	if common.DisableBrute {
 		return nil
 	}
 
 	target := fmt.Sprintf("%v:%v", info.Host, info.Ports)
-	Common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
+	common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
 
 	// 设置全局超时上下文
-	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(Common.GlobalTimeout)*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(common.GlobalTimeout)*time.Second)
 	defer cancel()
 
 	// 构建常见高危凭据列表（优先测试）
@@ -54,9 +54,9 @@ func OracleScan(info *Common.HostInfo) error {
 	}
 
 	// 先尝试常见高危凭据
-	Common.LogDebug("尝试常见高危凭据...")
+	common.LogDebug("尝试常见高危凭据...")
 	for _, cred := range highRiskCredentials {
-		result := tryAllServiceNames(ctx, info, cred, Common.Timeout, 1)
+		result := tryAllServiceNames(ctx, info, cred, common.Timeout, 1)
 		if result != nil && result.Success {
 			saveOracleResult(info, target, result.Credential, result.ServiceName)
 			return nil
@@ -65,8 +65,8 @@ func OracleScan(info *Common.HostInfo) error {
 
 	// 构建完整凭据列表
 	var credentials []OracleCredential
-	for _, user := range Common.Userdict["oracle"] {
-		for _, pass := range Common.Passwords {
+	for _, user := range common.Userdict["oracle"] {
+		for _, pass := range common.Passwords {
 			actualPass := strings.Replace(pass, "{user}", user, -1)
 			// 转换用户名为大写，提高匹配率
 			credentials = append(credentials, OracleCredential{
@@ -76,11 +76,11 @@ func OracleScan(info *Common.HostInfo) error {
 		}
 	}
 
-	Common.LogDebug(fmt.Sprintf("开始尝试用户名密码组合 (总用户数: %d, 总密码数: %d, 总组合数: %d)",
-		len(Common.Userdict["oracle"]), len(Common.Passwords), len(credentials)))
+	common.LogDebug(fmt.Sprintf("开始尝试用户名密码组合 (总用户数: %d, 总密码数: %d, 总组合数: %d)",
+		len(common.Userdict["oracle"]), len(common.Passwords), len(credentials)))
 
 	// 使用工作池并发扫描
-	result := concurrentOracleScan(ctx, info, credentials, Common.Timeout, Common.MaxRetries)
+	result := concurrentOracleScan(ctx, info, credentials, common.Timeout, common.MaxRetries)
 	if result != nil {
 		// 记录成功结果
 		saveOracleResult(info, target, result.Credential, result.ServiceName)
@@ -90,16 +90,16 @@ func OracleScan(info *Common.HostInfo) error {
 	// 检查是否因为全局超时而退出
 	select {
 	case <-ctx.Done():
-		Common.LogDebug("Oracle扫描全局超时")
+		common.LogDebug("Oracle扫描全局超时")
 		return fmt.Errorf("全局超时")
 	default:
-		Common.LogDebug(fmt.Sprintf("扫描完成，共尝试 %d 个组合", len(credentials)+len(highRiskCredentials)))
+		common.LogDebug(fmt.Sprintf("扫描完成，共尝试 %d 个组合", len(credentials)+len(highRiskCredentials)))
 		return nil
 	}
 }
 
 // tryAllServiceNames 尝试所有常见服务名
-func tryAllServiceNames(ctx context.Context, info *Common.HostInfo, credential OracleCredential, timeoutSeconds int64, maxRetries int) *OracleScanResult {
+func tryAllServiceNames(ctx context.Context, info *common.HostInfo, credential OracleCredential, timeoutSeconds int64, maxRetries int) *OracleScanResult {
 	for _, serviceName := range commonServiceNames {
 		result := tryOracleCredential(ctx, info, credential, serviceName, timeoutSeconds, maxRetries)
 		if result.Success {
@@ -120,9 +120,9 @@ func tryAllServiceNames(ctx context.Context, info *Common.HostInfo, credential O
 }
 
 // concurrentOracleScan 并发扫描Oracle服务
-func concurrentOracleScan(ctx context.Context, info *Common.HostInfo, credentials []OracleCredential, timeoutSeconds int64, maxRetries int) *OracleScanResult {
+func concurrentOracleScan(ctx context.Context, info *common.HostInfo, credentials []OracleCredential, timeoutSeconds int64, maxRetries int) *OracleScanResult {
 	// 使用ModuleThreadNum控制并发数
-	maxConcurrent := Common.ModuleThreadNum
+	maxConcurrent := common.ModuleThreadNum
 	if maxConcurrent <= 0 {
 		maxConcurrent = 10 // 默认值
 	}
@@ -169,7 +169,7 @@ func concurrentOracleScan(ctx context.Context, info *Common.HostInfo, credential
 			case <-scanCtx.Done():
 				break
 			default:
-				Common.LogDebug(fmt.Sprintf("[%d/%d] 尝试: %s:%s", i+1, len(credentials), cred.Username, cred.Password))
+				common.LogDebug(fmt.Sprintf("[%d/%d] 尝试: %s:%s", i+1, len(credentials), cred.Username, cred.Password))
 				workChan <- cred
 			}
 		}
@@ -190,14 +190,14 @@ func concurrentOracleScan(ctx context.Context, info *Common.HostInfo, credential
 		}
 		return nil
 	case <-ctx.Done():
-		Common.LogDebug("Oracle并发扫描全局超时")
+		common.LogDebug("Oracle并发扫描全局超时")
 		scanCancel() // 确保取消所有未完成工作
 		return nil
 	}
 }
 
 // tryOracleCredential 尝试单个Oracle凭据
-func tryOracleCredential(ctx context.Context, info *Common.HostInfo, credential OracleCredential, serviceName string, timeoutSeconds int64, maxRetries int) *OracleScanResult {
+func tryOracleCredential(ctx context.Context, info *common.HostInfo, credential OracleCredential, serviceName string, timeoutSeconds int64, maxRetries int) *OracleScanResult {
 	var lastErr error
 
 	for retry := 0; retry < maxRetries; retry++ {
@@ -210,7 +210,7 @@ func tryOracleCredential(ctx context.Context, info *Common.HostInfo, credential 
 			}
 		default:
 			if retry > 0 {
-				Common.LogDebug(fmt.Sprintf("第%d次重试: %s:%s@%s", retry+1, credential.Username, credential.Password, serviceName))
+				common.LogDebug(fmt.Sprintf("第%d次重试: %s:%s@%s", retry+1, credential.Username, credential.Password, serviceName))
 				time.Sleep(500 * time.Millisecond) // 重试前等待
 			}
 
@@ -266,7 +266,7 @@ func tryOracleCredential(ctx context.Context, info *Common.HostInfo, credential 
 				}
 
 				// 检查是否需要重试
-				if retryErr := Common.CheckErrs(err); retryErr == nil {
+				if retryErr := common.CheckErrs(err); retryErr == nil {
 					break // 不需要重试的错误
 				}
 			}
@@ -281,7 +281,7 @@ func tryOracleCredential(ctx context.Context, info *Common.HostInfo, credential 
 }
 
 // tryOracleSysCredential 尝试SYS用户SYSDBA模式连接
-func tryOracleSysCredential(ctx context.Context, info *Common.HostInfo, credential OracleCredential, serviceName string, timeoutSeconds int64, maxRetries int) *OracleScanResult {
+func tryOracleSysCredential(ctx context.Context, info *common.HostInfo, credential OracleCredential, serviceName string, timeoutSeconds int64, maxRetries int) *OracleScanResult {
 	var lastErr error
 
 	for retry := 0; retry < maxRetries; retry++ {
@@ -294,7 +294,7 @@ func tryOracleSysCredential(ctx context.Context, info *Common.HostInfo, credenti
 			}
 		default:
 			if retry > 0 {
-				Common.LogDebug(fmt.Sprintf("第%d次重试SYS用户SYSDBA模式: %s:%s@%s", retry+1, credential.Username, credential.Password, serviceName))
+				common.LogDebug(fmt.Sprintf("第%d次重试SYS用户SYSDBA模式: %s:%s@%s", retry+1, credential.Username, credential.Password, serviceName))
 				time.Sleep(500 * time.Millisecond) // 重试前等待
 			}
 
@@ -350,7 +350,7 @@ func tryOracleSysCredential(ctx context.Context, info *Common.HostInfo, credenti
 				}
 
 				// 检查是否需要重试
-				if retryErr := Common.CheckErrs(err); retryErr == nil {
+				if retryErr := common.CheckErrs(err); retryErr == nil {
 					break // 不需要重试的错误
 				}
 			}
@@ -365,12 +365,12 @@ func tryOracleSysCredential(ctx context.Context, info *Common.HostInfo, credenti
 }
 
 // OracleConn 尝试Oracle连接
-func OracleConn(ctx context.Context, info *Common.HostInfo, user string, pass string, serviceName string, asSysdba bool) (bool, error) {
+func OracleConn(ctx context.Context, info *common.HostInfo, user string, pass string, serviceName string, asSysdba bool) (bool, error) {
 	host, port := info.Host, info.Ports
 
 	// 构造连接字符串，添加更多参数
 	connStr := fmt.Sprintf("oracle://%s:%s@%s:%s/%s?connect_timeout=%d",
-		user, pass, host, port, serviceName, Common.Timeout)
+		user, pass, host, port, serviceName, common.Timeout)
 
 	// 对SYS用户使用SYSDBA权限
 	if asSysdba {
@@ -385,13 +385,13 @@ func OracleConn(ctx context.Context, info *Common.HostInfo, user string, pass st
 	defer db.Close()
 
 	// 设置连接参数
-	db.SetConnMaxLifetime(time.Duration(Common.Timeout) * time.Second)
-	db.SetConnMaxIdleTime(time.Duration(Common.Timeout) * time.Second)
+	db.SetConnMaxLifetime(time.Duration(common.Timeout) * time.Second)
+	db.SetConnMaxIdleTime(time.Duration(common.Timeout) * time.Second)
 	db.SetMaxIdleConns(0)
 	db.SetMaxOpenConns(1)
 
 	// 使用上下文测试连接
-	pingCtx, cancel := context.WithTimeout(ctx, time.Duration(Common.Timeout)*time.Second)
+	pingCtx, cancel := context.WithTimeout(ctx, time.Duration(common.Timeout)*time.Second)
 	defer cancel()
 
 	// 测试连接
@@ -405,7 +405,7 @@ func OracleConn(ctx context.Context, info *Common.HostInfo, user string, pass st
 }
 
 // saveOracleResult 保存Oracle扫描结果
-func saveOracleResult(info *Common.HostInfo, target string, credential OracleCredential, serviceName string) {
+func saveOracleResult(info *common.HostInfo, target string, credential OracleCredential, serviceName string) {
 	var successMsg string
 	if strings.ToUpper(credential.Username) == "SYS" {
 		successMsg = fmt.Sprintf("Oracle %s 成功爆破 用户名: %v 密码: %v 服务名: %s (可能需要SYSDBA权限)",
@@ -414,12 +414,12 @@ func saveOracleResult(info *Common.HostInfo, target string, credential OracleCre
 		successMsg = fmt.Sprintf("Oracle %s 成功爆破 用户名: %v 密码: %v 服务名: %s",
 			target, credential.Username, credential.Password, serviceName)
 	}
-	Common.LogSuccess(successMsg)
+	common.LogSuccess(successMsg)
 
 	// 保存结果
-	vulnResult := &Common.ScanResult{
+	vulnResult := &common.ScanResult{
 		Time:   time.Now(),
-		Type:   Common.VULN,
+		Type:   common.VULN,
 		Target: info.Host,
 		Status: "vulnerable",
 		Details: map[string]interface{}{
@@ -431,5 +431,5 @@ func saveOracleResult(info *Common.HostInfo, target string, credential OracleCre
 			"type":         "weak-password",
 		},
 	}
-	Common.SaveResult(vulnResult)
+	common.SaveResult(vulnResult)
 }

@@ -3,8 +3,8 @@ package WebScan
 import (
 	"crypto/md5"
 	"fmt"
-	"github.com/shadow1ng/fscan/Common"
-	"github.com/shadow1ng/fscan/WebScan/info"
+	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/webscan/info"
 	"regexp"
 )
 
@@ -35,7 +35,7 @@ func InfoCheck(Url string, CheckData *[]CheckDatas) []string {
 
 			// 处理匹配错误
 			if err != nil {
-				Common.LogError(fmt.Sprintf("规则匹配错误 [%s]: %v", rule.Name, err))
+				common.LogError(fmt.Sprintf("规则匹配错误 [%s]: %v", rule.Name, err))
 				continue
 			}
 
@@ -59,7 +59,7 @@ func InfoCheck(Url string, CheckData *[]CheckDatas) []string {
 	// 输出结果
 	if len(matchedInfos) > 0 {
 		result := fmt.Sprintf("发现指纹 目标: %-25v 指纹: %s", Url, matchedInfos)
-		Common.LogInfo(result)
+		common.LogInfo(result)
 		return matchedInfos
 	}
 

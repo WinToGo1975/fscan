@@ -3,7 +3,7 @@ package Plugins
 import (
 	"context"
 	"fmt"
-	"github.com/shadow1ng/fscan/Common"
+	"github.com/shadow1ng/fscan/common"
 	"github.com/stacktitan/smb/smb"
 	"strings"
 	"sync"
@@ -23,22 +23,22 @@ type SmbScanResult struct {
 	Credential SmbCredential
 }
 
-func SmbScan(info *Common.HostInfo) error {
-	if Common.DisableBrute {
+func SmbScan(info *common.HostInfo) error {
+	if common.DisableBrute {
 		return nil
 	}
 
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
-	Common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
+	common.LogDebug(fmt.Sprintf("开始扫描 %s", target))
 
 	// 设置全局超时上下文
-	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(Common.GlobalTimeout)*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(common.GlobalTimeout)*time.Second)
 	defer cancel()
 
 	// 构建凭据列表
 	var credentials []SmbCredential
-	for _, user := range Common.Userdict["smb"] {
-		for _, pass := range Common.Passwords {
+	for _, user := range common.Userdict["smb"] {
+		for _, pass := range common.Passwords {
 			actualPass := strings.Replace(pass, "{user}", user, -1)
 			credentials = append(credentials, SmbCredential{
 				Username: user,
@@ -47,11 +47,11 @@ func SmbScan(info *Common.HostInfo) error {
 		}
 	}
 
-	Common.LogDebug(fmt.Sprintf("开始尝试用户名密码组合 (总用户数: %d, 总密码数: %d, 总组合数: %d)",
-		len(Common.Userdict["smb"]), len(Common.Passwords), len(credentials)))
+	common.LogDebug(fmt.Sprintf("开始尝试用户名密码组合 (总用户数: %d, 总密码数: %d, 总组合数: %d)",
+		len(common.Userdict["smb"]), len(common.Passwords), len(credentials)))
 
 	// 使用工作池并发扫描
-	result := concurrentSmbScan(ctx, info, credentials, Common.Timeout)
+	result := concurrentSmbScan(ctx, info, credentials, common.Timeout)
 	if result != nil {
 		// 记录成功结果
 		saveSmbResult(info, target, result.Credential)
@@ -61,18 +61,18 @@ func SmbScan(info *Common.HostInfo) error {
 	// 检查是否因为全局超时而退出
 	select {
 	case <-ctx.Done():
-		Common.LogDebug("SMB扫描全局超时")
+		common.LogDebug("SMB扫描全局超时")
 		return fmt.Errorf("全局超时")
 	default:
-		Common.LogDebug(fmt.Sprintf("扫描完成，共尝试 %d 个组合", len(credentials)))
+		common.LogDebug(fmt.Sprintf("扫描完成，共尝试 %d 个组合", len(credentials)))
 		return nil
 	}
 }
 
 // concurrentSmbScan 并发扫描SMB服务
-func concurrentSmbScan(ctx context.Context, info *Common.HostInfo, credentials []SmbCredential, timeoutSeconds int64) *SmbScanResult {
+func concurrentSmbScan(ctx context.Context, info *common.HostInfo, credentials []SmbCredential, timeoutSeconds int64) *SmbScanResult {
 	// 使用ModuleThreadNum控制并发数
-	maxConcurrent := Common.ModuleThreadNum
+	maxConcurrent := common.ModuleThreadNum
 	if maxConcurrent <= 0 {
 		maxConcurrent = 10 // 默认值
 	}
@@ -106,7 +106,7 @@ func concurrentSmbScan(ctx context.Context, info *Common.HostInfo, credentials [
 					locked := lockedUsers[credential.Username]
 					lockedMutex.Unlock()
 					if locked {
-						Common.LogDebug(fmt.Sprintf("跳过已锁定用户: %s", credential.Username))
+						common.LogDebug(fmt.Sprintf("跳过已锁定用户: %s", credential.Username))
 						continue
 					}
 
@@ -125,7 +125,7 @@ func concurrentSmbScan(ctx context.Context, info *Common.HostInfo, credentials [
 						lockedMutex.Lock()
 						lockedUsers[credential.Username] = true
 						lockedMutex.Unlock()
-						Common.LogError(fmt.Sprintf("用户 %s 已被锁定", credential.Username))
+						common.LogError(fmt.Sprintf("用户 %s 已被锁定", credential.Username))
 					}
 				}
 			}
@@ -147,7 +147,7 @@ func concurrentSmbScan(ctx context.Context, info *Common.HostInfo, credentials [
 					continue // 跳过已锁定用户
 				}
 
-				Common.LogDebug(fmt.Sprintf("[%d/%d] 尝试: %s:%s", i+1, len(credentials), cred.Username, cred.Password))
+				common.LogDebug(fmt.Sprintf("[%d/%d] 尝试: %s:%s", i+1, len(credentials), cred.Username, cred.Password))
 				workChan <- cred
 			}
 		}
@@ -168,14 +168,14 @@ func concurrentSmbScan(ctx context.Context, info *Common.HostInfo, credentials [
 		}
 		return nil
 	case <-ctx.Done():
-		Common.LogDebug("SMB并发扫描全局超时")
+		common.LogDebug("SMB并发扫描全局超时")
 		scanCancel() // 确保取消所有未完成工作
 		return nil
 	}
 }
 
 // trySmbCredential 尝试单个SMB凭据
-func trySmbCredential(ctx context.Context, info *Common.HostInfo, credential SmbCredential, timeoutSeconds int64) *SmbScanResult {
+func trySmbCredential(ctx context.Context, info *common.HostInfo, credential SmbCredential, timeoutSeconds int64) *SmbScanResult {
 	// 创建单个连接超时上下文的结果通道
 	resultChan := make(chan struct {
 		success bool
@@ -220,7 +220,7 @@ func trySmbCredential(ctx context.Context, info *Common.HostInfo, credential Smb
 }
 
 // saveSmbResult 保存SMB扫描结果
-func saveSmbResult(info *Common.HostInfo, target string, credential SmbCredential) {
+func saveSmbResult(info *common.HostInfo, target string, credential SmbCredential) {
 	// 构建结果消息
 	var successMsg string
 	details := map[string]interface{}{
@@ -231,35 +231,35 @@ func saveSmbResult(info *Common.HostInfo, target string, credential SmbCredentia
 		"type":     "weak-password",
 	}
 
-	if Common.Domain != "" {
-		successMsg = fmt.Sprintf("SMB认证成功 %s %s\\%s:%s", target, Common.Domain, credential.Username, credential.Password)
-		details["domain"] = Common.Domain
+	if common.Domain != "" {
+		successMsg = fmt.Sprintf("SMB认证成功 %s %s\\%s:%s", target, common.Domain, credential.Username, credential.Password)
+		details["domain"] = common.Domain
 	} else {
 		successMsg = fmt.Sprintf("SMB认证成功 %s %s:%s", target, credential.Username, credential.Password)
 	}
 
 	// 记录成功日志
-	Common.LogSuccess(successMsg)
+	common.LogSuccess(successMsg)
 
 	// 保存结果
-	result := &Common.ScanResult{
+	result := &common.ScanResult{
 		Time:    time.Now(),
-		Type:    Common.VULN,
+		Type:    common.VULN,
 		Target:  info.Host,
 		Status:  "vulnerable",
 		Details: details,
 	}
-	Common.SaveResult(result)
+	common.SaveResult(result)
 }
 
 // SmblConn 尝试建立SMB连接并认证
-func SmblConn(info *Common.HostInfo, user string, pass string, signal chan struct{}) (flag bool, err error) {
+func SmblConn(info *common.HostInfo, user string, pass string, signal chan struct{}) (flag bool, err error) {
 	options := smb.Options{
 		Host:        info.Host,
 		Port:        445,
 		User:        user,
 		Password:    pass,
-		Domain:      Common.Domain,
+		Domain:      common.Domain,
 		Workstation: "",
 	}
 

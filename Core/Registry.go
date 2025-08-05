@@ -1,9 +1,9 @@
-package Core
+package core
 
 import (
-	"github.com/shadow1ng/fscan/Common"
-	"github.com/shadow1ng/fscan/Common/parsers"
-	"github.com/shadow1ng/fscan/Plugins"
+	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/common/parsers"
+	"github.com/shadow1ng/fscan/plugins"
 	"sort"
 )
 
@@ -12,277 +12,277 @@ import (
 func init() {
 	// 1. 标准网络服务扫描插件
 	// 文件传输和远程访问服务
-	Common.RegisterPlugin("ftp", Common.ScanPlugin{
+	common.RegisterPlugin("ftp", common.ScanPlugin{
 		Name:     "FTP",
 		Ports:    []int{21},
 		ScanFunc: Plugins.FtpScan,
-		Types:    []string{Common.PluginTypeService},
+		Types:    []string{common.PluginTypeService},
 	})
 
-	Common.RegisterPlugin("ssh", Common.ScanPlugin{
+	common.RegisterPlugin("ssh", common.ScanPlugin{
 		Name:     "SSH",
 		Ports:    []int{22, 2222},
 		ScanFunc: Plugins.SshScan,
-		Types:    []string{Common.PluginTypeService},
+		Types:    []string{common.PluginTypeService},
 	})
 
-	Common.RegisterPlugin("telnet", Common.ScanPlugin{
+	common.RegisterPlugin("telnet", common.ScanPlugin{
 		Name:     "Telnet",
 		Ports:    []int{23},
 		ScanFunc: Plugins.TelnetScan,
-		Types:    []string{Common.PluginTypeService},
+		Types:    []string{common.PluginTypeService},
 	})
 
 	// Windows网络服务
-	Common.RegisterPlugin("findnet", Common.ScanPlugin{
+	common.RegisterPlugin("findnet", common.ScanPlugin{
 		Name:     "FindNet",
 		Ports:    []int{135},
 		ScanFunc: Plugins.Findnet,
-		Types:    []string{Common.PluginTypeService},
+		Types:    []string{common.PluginTypeService},
 	})
 
-	Common.RegisterPlugin("netbios", Common.ScanPlugin{
+	common.RegisterPlugin("netbios", common.ScanPlugin{
 		Name:     "NetBIOS",
 		Ports:    []int{139},
 		ScanFunc: Plugins.NetBIOS,
-		Types:    []string{Common.PluginTypeService},
+		Types:    []string{common.PluginTypeService},
 	})
 
-	Common.RegisterPlugin("smb", Common.ScanPlugin{
+	common.RegisterPlugin("smb", common.ScanPlugin{
 		Name:     "SMB",
 		Ports:    []int{445},
 		ScanFunc: Plugins.SmbScan,
-		Types:    []string{Common.PluginTypeService},
+		Types:    []string{common.PluginTypeService},
 	})
 
 	// 数据库服务
-	Common.RegisterPlugin("mssql", Common.ScanPlugin{
+	common.RegisterPlugin("mssql", common.ScanPlugin{
 		Name:     "MSSQL",
 		Ports:    []int{1433, 1434},
 		ScanFunc: Plugins.MssqlScan,
-		Types:    []string{Common.PluginTypeService},
+		Types:    []string{common.PluginTypeService},
 	})
 
-	Common.RegisterPlugin("oracle", Common.ScanPlugin{
+	common.RegisterPlugin("oracle", common.ScanPlugin{
 		Name:     "Oracle",
 		Ports:    []int{1521, 1522, 1526},
 		ScanFunc: Plugins.OracleScan,
-		Types:    []string{Common.PluginTypeService},
+		Types:    []string{common.PluginTypeService},
 	})
 
-	Common.RegisterPlugin("mysql", Common.ScanPlugin{
+	common.RegisterPlugin("mysql", common.ScanPlugin{
 		Name:     "MySQL",
 		Ports:    []int{3306, 3307, 13306, 33306},
 		ScanFunc: Plugins.MysqlScan,
-		Types:    []string{Common.PluginTypeService},
+		Types:    []string{common.PluginTypeService},
 	})
 
 	// 中间件和消息队列服务
-	Common.RegisterPlugin("elasticsearch", Common.ScanPlugin{
+	common.RegisterPlugin("elasticsearch", common.ScanPlugin{
 		Name:     "Elasticsearch",
 		Ports:    []int{9200, 9300},
 		ScanFunc: Plugins.ElasticScan,
-		Types:    []string{Common.PluginTypeService},
+		Types:    []string{common.PluginTypeService},
 	})
 
-	Common.RegisterPlugin("rabbitmq", Common.ScanPlugin{
+	common.RegisterPlugin("rabbitmq", common.ScanPlugin{
 		Name:     "RabbitMQ",
 		Ports:    []int{5672, 5671, 15672, 15671},
 		ScanFunc: Plugins.RabbitMQScan,
-		Types:    []string{Common.PluginTypeService},
+		Types:    []string{common.PluginTypeService},
 	})
 
-	Common.RegisterPlugin("kafka", Common.ScanPlugin{
+	common.RegisterPlugin("kafka", common.ScanPlugin{
 		Name:     "Kafka",
 		Ports:    []int{9092, 9093},
 		ScanFunc: Plugins.KafkaScan,
-		Types:    []string{Common.PluginTypeService},
+		Types:    []string{common.PluginTypeService},
 	})
 
-	Common.RegisterPlugin("activemq", Common.ScanPlugin{
+	common.RegisterPlugin("activemq", common.ScanPlugin{
 		Name:     "ActiveMQ",
 		Ports:    []int{61613},
 		ScanFunc: Plugins.ActiveMQScan,
-		Types:    []string{Common.PluginTypeService},
+		Types:    []string{common.PluginTypeService},
 	})
 
 	// 目录和认证服务
-	Common.RegisterPlugin("ldap", Common.ScanPlugin{
+	common.RegisterPlugin("ldap", common.ScanPlugin{
 		Name:     "LDAP",
 		Ports:    []int{389, 636},
 		ScanFunc: Plugins.LDAPScan,
-		Types:    []string{Common.PluginTypeService},
+		Types:    []string{common.PluginTypeService},
 	})
 
 	// 邮件服务
-	Common.RegisterPlugin("smtp", Common.ScanPlugin{
+	common.RegisterPlugin("smtp", common.ScanPlugin{
 		Name:     "SMTP",
 		Ports:    []int{25, 465, 587},
 		ScanFunc: Plugins.SmtpScan,
-		Types:    []string{Common.PluginTypeService},
+		Types:    []string{common.PluginTypeService},
 	})
 
-	Common.RegisterPlugin("imap", Common.ScanPlugin{
+	common.RegisterPlugin("imap", common.ScanPlugin{
 		Name:     "IMAP",
 		Ports:    []int{143, 993},
 		ScanFunc: Plugins.IMAPScan,
-		Types:    []string{Common.PluginTypeService},
+		Types:    []string{common.PluginTypeService},
 	})
 
-	Common.RegisterPlugin("pop3", Common.ScanPlugin{
+	common.RegisterPlugin("pop3", common.ScanPlugin{
 		Name:     "POP3",
 		Ports:    []int{110, 995},
 		ScanFunc: Plugins.POP3Scan,
-		Types:    []string{Common.PluginTypeService},
+		Types:    []string{common.PluginTypeService},
 	})
 
 	// 网络管理和监控服务
-	Common.RegisterPlugin("snmp", Common.ScanPlugin{
+	common.RegisterPlugin("snmp", common.ScanPlugin{
 		Name:     "SNMP",
 		Ports:    []int{161, 162},
 		ScanFunc: Plugins.SNMPScan,
-		Types:    []string{Common.PluginTypeService},
+		Types:    []string{common.PluginTypeService},
 	})
 
-	Common.RegisterPlugin("modbus", Common.ScanPlugin{
+	common.RegisterPlugin("modbus", common.ScanPlugin{
 		Name:     "Modbus",
 		Ports:    []int{502, 5020},
 		ScanFunc: Plugins.ModbusScan,
-		Types:    []string{Common.PluginTypeService},
+		Types:    []string{common.PluginTypeService},
 	})
 
 	// 数据同步和备份服务
-	Common.RegisterPlugin("rsync", Common.ScanPlugin{
+	common.RegisterPlugin("rsync", common.ScanPlugin{
 		Name:     "Rsync",
 		Ports:    []int{873},
 		ScanFunc: Plugins.RsyncScan,
-		Types:    []string{Common.PluginTypeService},
+		Types:    []string{common.PluginTypeService},
 	})
 
 	// NoSQL数据库
-	Common.RegisterPlugin("cassandra", Common.ScanPlugin{
+	common.RegisterPlugin("cassandra", common.ScanPlugin{
 		Name:     "Cassandra",
 		Ports:    []int{9042},
 		ScanFunc: Plugins.CassandraScan,
-		Types:    []string{Common.PluginTypeService},
+		Types:    []string{common.PluginTypeService},
 	})
 
-	Common.RegisterPlugin("neo4j", Common.ScanPlugin{
+	common.RegisterPlugin("neo4j", common.ScanPlugin{
 		Name:     "Neo4j",
 		Ports:    []int{7687},
 		ScanFunc: Plugins.Neo4jScan,
-		Types:    []string{Common.PluginTypeService},
+		Types:    []string{common.PluginTypeService},
 	})
 
 	// 远程桌面和显示服务
-	Common.RegisterPlugin("rdp", Common.ScanPlugin{
+	common.RegisterPlugin("rdp", common.ScanPlugin{
 		Name:     "RDP",
 		Ports:    []int{3389, 13389, 33389},
 		ScanFunc: Plugins.RdpScan,
-		Types:    []string{Common.PluginTypeService},
+		Types:    []string{common.PluginTypeService},
 	})
 
-	Common.RegisterPlugin("postgres", Common.ScanPlugin{
+	common.RegisterPlugin("postgres", common.ScanPlugin{
 		Name:     "PostgreSQL",
 		Ports:    []int{5432, 5433},
 		ScanFunc: Plugins.PostgresScan,
-		Types:    []string{Common.PluginTypeService},
+		Types:    []string{common.PluginTypeService},
 	})
 
-	Common.RegisterPlugin("vnc", Common.ScanPlugin{
+	common.RegisterPlugin("vnc", common.ScanPlugin{
 		Name:     "VNC",
 		Ports:    []int{5900, 5901, 5902},
 		ScanFunc: Plugins.VncScan,
-		Types:    []string{Common.PluginTypeService},
+		Types:    []string{common.PluginTypeService},
 	})
 
 	// 缓存和键值存储服务
-	Common.RegisterPlugin("redis", Common.ScanPlugin{
+	common.RegisterPlugin("redis", common.ScanPlugin{
 		Name:     "Redis",
 		Ports:    []int{6379, 6380, 16379},
 		ScanFunc: Plugins.RedisScan,
-		Types:    []string{Common.PluginTypeService},
+		Types:    []string{common.PluginTypeService},
 	})
 
-	Common.RegisterPlugin("memcached", Common.ScanPlugin{
+	common.RegisterPlugin("memcached", common.ScanPlugin{
 		Name:     "Memcached",
 		Ports:    []int{11211},
 		ScanFunc: Plugins.MemcachedScan,
-		Types:    []string{Common.PluginTypeService},
+		Types:    []string{common.PluginTypeService},
 	})
 
-	Common.RegisterPlugin("mongodb", Common.ScanPlugin{
+	common.RegisterPlugin("mongodb", common.ScanPlugin{
 		Name:     "MongoDB",
 		Ports:    []int{27017, 27018},
 		ScanFunc: Plugins.MongodbScan,
-		Types:    []string{Common.PluginTypeService},
+		Types:    []string{common.PluginTypeService},
 	})
 
 	// 2. 特殊漏洞扫描插件
-	Common.RegisterPlugin("ms17010", Common.ScanPlugin{
+	common.RegisterPlugin("ms17010", common.ScanPlugin{
 		Name:     "MS17010",
 		Ports:    []int{445},
 		ScanFunc: Plugins.MS17010,
-		Types:    []string{Common.PluginTypeService},
+		Types:    []string{common.PluginTypeService},
 	})
 
-	Common.RegisterPlugin("smbghost", Common.ScanPlugin{
+	common.RegisterPlugin("smbghost", common.ScanPlugin{
 		Name:     "SMBGhost",
 		Ports:    []int{445},
 		ScanFunc: Plugins.SmbGhost,
-		Types:    []string{Common.PluginTypeService},
+		Types:    []string{common.PluginTypeService},
 	})
 
 	// 3. Web应用扫描插件
-	Common.RegisterPlugin("webtitle", Common.ScanPlugin{
+	common.RegisterPlugin("webtitle", common.ScanPlugin{
 		Name:     "WebTitle",
-		Ports:    parsers.ParsePortsFromString(Common.WebPorts),
+		Ports:    parsers.ParsePortsFromString(common.WebPorts),
 		ScanFunc: Plugins.WebTitle,
-		Types:    []string{Common.PluginTypeWeb},
+		Types:    []string{common.PluginTypeWeb},
 	})
 
-	Common.RegisterPlugin("webpoc", Common.ScanPlugin{
+	common.RegisterPlugin("webpoc", common.ScanPlugin{
 		Name:     "WebPoc",
-		Ports:    parsers.ParsePortsFromString(Common.WebPorts),
+		Ports:    parsers.ParsePortsFromString(common.WebPorts),
 		ScanFunc: Plugins.WebPoc,
-		Types:    []string{Common.PluginTypeWeb},
+		Types:    []string{common.PluginTypeWeb},
 	})
 
 	// 4. Windows系统专用插件
-	Common.RegisterPlugin("smb2", Common.ScanPlugin{
+	common.RegisterPlugin("smb2", common.ScanPlugin{
 		Name:     "SMBScan2",
 		Ports:    []int{445},
 		ScanFunc: Plugins.SmbScan2,
-		Types:    []string{Common.PluginTypeService},
+		Types:    []string{common.PluginTypeService},
 	})
 
 	// 5. 本地信息收集插件
-	Common.RegisterPlugin("localinfo", Common.ScanPlugin{
+	common.RegisterPlugin("localinfo", common.ScanPlugin{
 		Name:     "LocalInfo",
 		Ports:    []int{},
 		ScanFunc: Plugins.LocalInfoScan,
-		Types:    []string{Common.PluginTypeLocal},
+		Types:    []string{common.PluginTypeLocal},
 	})
 
-	Common.RegisterPlugin("dcinfo", Common.ScanPlugin{
+	common.RegisterPlugin("dcinfo", common.ScanPlugin{
 		Name:     "DCInfo",
 		Ports:    []int{},
 		ScanFunc: Plugins.DCInfoScan,
-		Types:    []string{Common.PluginTypeLocal},
+		Types:    []string{common.PluginTypeLocal},
 	})
 
-	Common.RegisterPlugin("minidump", Common.ScanPlugin{
+	common.RegisterPlugin("minidump", common.ScanPlugin{
 		Name:     "MiniDump",
 		Ports:    []int{},
 		ScanFunc: Plugins.MiniDump,
-		Types:    []string{Common.PluginTypeLocal},
+		Types:    []string{common.PluginTypeLocal},
 	})
 }
 
 // GetAllPlugins 返回所有已注册插件的名称列表
 func GetAllPlugins() []string {
-	pluginNames := make([]string, 0, len(Common.PluginManager))
-	for name := range Common.PluginManager {
+	pluginNames := make([]string, 0, len(common.PluginManager))
+	for name := range common.PluginManager {
 		pluginNames = append(pluginNames, name)
 	}
 	sort.Strings(pluginNames)

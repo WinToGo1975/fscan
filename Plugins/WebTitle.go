@@ -14,9 +14,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/shadow1ng/fscan/Common"
-	"github.com/shadow1ng/fscan/WebScan"
-	"github.com/shadow1ng/fscan/WebScan/lib"
+	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/webscan"
+	"github.com/shadow1ng/fscan/webscan/lib"
 	"golang.org/x/text/encoding/simplifiedchinese"
 )
 
@@ -64,14 +64,14 @@ type ProtocolResult struct {
 }
 
 // WebTitle 获取Web标题和指纹信息
-func WebTitle(info *Common.HostInfo) error {
+func WebTitle(info *common.HostInfo) error {
 	if info == nil {
 		return fmt.Errorf("主机信息为空")
 	}
 
 	// 初始化Url
 	if err := initializeUrl(info); err != nil {
-		Common.LogError(fmt.Sprintf("初始化Url失败: %v", err))
+		common.LogError(fmt.Sprintf("初始化Url失败: %v", err))
 		return err
 	}
 
@@ -79,7 +79,7 @@ func WebTitle(info *Common.HostInfo) error {
 	checkData, err := fetchWebInfo(info)
 	if err != nil {
 		// 记录错误但继续处理可能获取的数据
-		Common.LogError(fmt.Sprintf("获取网站信息失败: %s %v", info.Url, err))
+		common.LogError(fmt.Sprintf("获取网站信息失败: %s %v", info.Url, err))
 	}
 
 	// 分析指纹
@@ -89,7 +89,7 @@ func WebTitle(info *Common.HostInfo) error {
 		// 检查是否为打印机，避免意外打印
 		for _, v := range info.Infostr {
 			if v == printerFingerPrint {
-				Common.LogBase("检测到打印机，停止扫描")
+				common.LogBase("检测到打印机，停止扫描")
 				return nil
 			}
 		}
@@ -99,7 +99,7 @@ func WebTitle(info *Common.HostInfo) error {
 }
 
 // 初始化Url：根据主机和端口生成完整Url
-func initializeUrl(info *Common.HostInfo) error {
+func initializeUrl(info *common.HostInfo) error {
 	if info.Url == "" {
 		// 根据端口推断Url
 		switch info.Ports {
@@ -109,7 +109,7 @@ func initializeUrl(info *Common.HostInfo) error {
 			info.Url = fmt.Sprintf("%s://%s", httpsProtocol, info.Host)
 		default:
 			host := fmt.Sprintf("%s:%s", info.Host, info.Ports)
-			protocol, err := detectProtocol(host, Common.Timeout)
+			protocol, err := detectProtocol(host, common.Timeout)
 			if err != nil {
 				return fmt.Errorf("协议检测失败: %w", err)
 			}
@@ -118,7 +118,7 @@ func initializeUrl(info *Common.HostInfo) error {
 	} else if !strings.Contains(info.Url, "://") {
 		// 处理未指定协议的Url
 		host := strings.Split(info.Url, "/")[0]
-		protocol, err := detectProtocol(host, Common.Timeout)
+		protocol, err := detectProtocol(host, common.Timeout)
 		if err != nil {
 			return fmt.Errorf("协议检测失败: %w", err)
 		}
@@ -129,7 +129,7 @@ func initializeUrl(info *Common.HostInfo) error {
 }
 
 // 获取Web信息：标题、指纹等
-func fetchWebInfo(info *Common.HostInfo) ([]WebScan.CheckDatas, error) {
+func fetchWebInfo(info *common.HostInfo) ([]WebScan.CheckDatas, error) {
 	var checkData []WebScan.CheckDatas
 
 	// 记录原始Url协议
@@ -190,7 +190,7 @@ func fetchWebInfo(info *Common.HostInfo) ([]WebScan.CheckDatas, error) {
 }
 
 // 尝试获取Url，支持重试
-func fetchUrlWithRetry(info *Common.HostInfo, followRedirect bool, checkData *[]WebScan.CheckDatas) (*WebResponse, error) {
+func fetchUrlWithRetry(info *common.HostInfo, followRedirect bool, checkData *[]WebScan.CheckDatas) (*WebResponse, error) {
 	// 获取页面内容
 	resp, err := fetchUrl(info.Url, followRedirect)
 	if err != nil {
@@ -223,11 +223,11 @@ func fetchUrl(targetUrl string, followRedirect bool) (*WebResponse, error) {
 	}
 
 	// 设置请求头
-	req.Header.Set("User-agent", Common.UserAgent)
-	req.Header.Set("Accept", Common.Accept)
+	req.Header.Set("User-agent", common.UserAgent)
+	req.Header.Set("Accept", common.Accept)
 	req.Header.Set("Accept-Language", "zh-CN,zh;q=0.9")
-	if Common.Cookie != "" {
-		req.Header.Set("Cookie", Common.Cookie)
+	if common.Cookie != "" {
+		req.Header.Set("Cookie", common.Cookie)
 	}
 	req.Header.Set("Connection", "close")
 
@@ -355,7 +355,7 @@ func extractTitle(body []byte) string {
 }
 
 // 保存Web扫描结果
-func saveWebResult(info *Common.HostInfo, resp *WebResponse) {
+func saveWebResult(info *common.HostInfo, resp *WebResponse) {
 	// 处理指纹信息
 	fingerprints := info.Infostr
 	if len(fingerprints) == 1 && fingerprints[0] == "" {
@@ -379,9 +379,9 @@ func saveWebResult(info *Common.HostInfo, resp *WebResponse) {
 	}
 
 	// 保存扫描结果
-	result := &Common.ScanResult{
+	result := &common.ScanResult{
 		Time:   time.Now(),
-		Type:   Common.SERVICE,
+		Type:   common.SERVICE,
 		Target: info.Host,
 		Status: "identified",
 		Details: map[string]interface{}{
@@ -395,7 +395,7 @@ func saveWebResult(info *Common.HostInfo, resp *WebResponse) {
 			"fingerprints": fingerprints,
 		},
 	}
-	Common.SaveResult(result)
+	common.SaveResult(result)
 
 	// 输出控制台日志
 	logMsg := fmt.Sprintf("网站标题 %-25v 状态码:%-3v 长度:%-6v 标题:%v",
@@ -409,7 +409,7 @@ func saveWebResult(info *Common.HostInfo, resp *WebResponse) {
 		logMsg += fmt.Sprintf(" 指纹:%v", fingerprints)
 	}
 
-	Common.LogInfo(logMsg)
+	common.LogInfo(logMsg)
 }
 
 // 检测目标主机的协议类型(HTTP/HTTPS)

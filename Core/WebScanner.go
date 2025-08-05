@@ -1,8 +1,8 @@
-package Core
+package core
 
 import (
 	"fmt"
-	"github.com/shadow1ng/fscan/Common"
+	"github.com/shadow1ng/fscan/common"
 	"strings"
 	"sync"
 )
@@ -26,12 +26,12 @@ func (s *WebScanStrategy) Description() string {
 }
 
 // Execute 执行Web扫描策略
-func (s *WebScanStrategy) Execute(info Common.HostInfo, ch *chan struct{}, wg *sync.WaitGroup) {
-	Common.LogBase("开始Web扫描")
+func (s *WebScanStrategy) Execute(info common.HostInfo, ch *chan struct{}, wg *sync.WaitGroup) {
+	common.LogBase("开始Web扫描")
 
 	// 验证插件配置
 	if err := validateScanPlugins(); err != nil {
-		Common.LogError(err.Error())
+		common.LogError(err.Error())
 		return
 	}
 
@@ -46,10 +46,10 @@ func (s *WebScanStrategy) Execute(info Common.HostInfo, ch *chan struct{}, wg *s
 }
 
 // PrepareTargets 准备URL目标列表
-func (s *WebScanStrategy) PrepareTargets(baseInfo Common.HostInfo) []Common.HostInfo {
-	var targetInfos []Common.HostInfo
+func (s *WebScanStrategy) PrepareTargets(baseInfo common.HostInfo) []common.HostInfo {
+	var targetInfos []common.HostInfo
 
-	for _, url := range Common.URLs {
+	for _, url := range common.URLs {
 		urlInfo := baseInfo
 		// 确保URL包含协议头
 		if !strings.HasPrefix(url, "http://") && !strings.HasPrefix(url, "https://") {
@@ -65,16 +65,16 @@ func (s *WebScanStrategy) PrepareTargets(baseInfo Common.HostInfo) []Common.Host
 // GetPlugins 获取Web扫描插件列表
 func (s *WebScanStrategy) GetPlugins() ([]string, bool) {
 	// 如果指定了自定义插件并且不是"all"
-	if Common.ScanMode != "" && Common.ScanMode != "all" {
-		requestedPlugins := parsePluginList(Common.ScanMode)
+	if common.ScanMode != "" && common.ScanMode != "all" {
+		requestedPlugins := parsePluginList(common.ScanMode)
 		if len(requestedPlugins) == 0 {
-			requestedPlugins = []string{Common.ScanMode}
+			requestedPlugins = []string{common.ScanMode}
 		}
 
 		// 验证插件是否存在，不做Web类型过滤
 		var validPlugins []string
 		for _, name := range requestedPlugins {
-			if _, exists := Common.PluginManager[name]; exists {
+			if _, exists := common.PluginManager[name]; exists {
 				validPlugins = append(validPlugins, name)
 			}
 		}
@@ -94,32 +94,32 @@ func (s *WebScanStrategy) LogPluginInfo() {
 
 	// 如果是自定义模式，直接显示用户指定的插件
 	if isCustomMode {
-		Common.LogBase(fmt.Sprintf("Web扫描模式: 使用指定插件: %s", strings.Join(allPlugins, ", ")))
+		common.LogBase(fmt.Sprintf("Web扫描模式: 使用指定插件: %s", strings.Join(allPlugins, ", ")))
 		return
 	}
 
 	// 在自动模式下，只显示Web类型的插件
 	var applicablePlugins []string
 	for _, pluginName := range allPlugins {
-		plugin, exists := Common.PluginManager[pluginName]
-		if exists && plugin.HasType(Common.PluginTypeWeb) {
+		plugin, exists := common.PluginManager[pluginName]
+		if exists && plugin.HasType(common.PluginTypeWeb) {
 			applicablePlugins = append(applicablePlugins, pluginName)
 		}
 	}
 
 	if len(applicablePlugins) > 0 {
-		Common.LogBase(fmt.Sprintf("Web扫描模式: 使用Web插件: %s", strings.Join(applicablePlugins, ", ")))
+		common.LogBase(fmt.Sprintf("Web扫描模式: 使用Web插件: %s", strings.Join(applicablePlugins, ", ")))
 	} else {
-		Common.LogBase("Web扫描模式: 未找到可用的Web插件")
+		common.LogBase("Web扫描模式: 未找到可用的Web插件")
 	}
 }
 
 // IsPluginApplicable 判断插件是否适用于Web扫描
-func (s *WebScanStrategy) IsPluginApplicable(plugin Common.ScanPlugin, targetPort int, isCustomMode bool) bool {
+func (s *WebScanStrategy) IsPluginApplicable(plugin common.ScanPlugin, targetPort int, isCustomMode bool) bool {
 	// 自定义模式下运行所有明确指定的插件
 	if isCustomMode {
 		return true
 	}
 	// 非自定义模式下，只运行Web类型插件
-	return plugin.HasType(Common.PluginTypeWeb)
+	return plugin.HasType(common.PluginTypeWeb)
 }

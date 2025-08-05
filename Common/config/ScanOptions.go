@@ -4,7 +4,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/shadow1ng/fscan/Common/i18n"
+	"github.com/shadow1ng/fscan/common/i18n"
 )
 
 // ScanOptionsManager 扫描选项管理器

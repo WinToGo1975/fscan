@@ -12,7 +12,7 @@ import (
 	"github.com/google/cel-go/common/types"
 	"github.com/google/cel-go/common/types/ref"
 	"github.com/google/cel-go/interpreter/functions"
-	"github.com/shadow1ng/fscan/Common"
+	"github.com/shadow1ng/fscan/common"
 	exprpb "google.golang.org/genproto/googleapis/api/expr/v1alpha1"
 	"io"
 	"math/rand"
@@ -594,7 +594,7 @@ func randomString(n int) string {
 // reverseCheck 检查 DNS 记录是否存在
 func reverseCheck(r *Reverse, timeout int64) bool {
 	// 检查必要条件
-	if ceyeApi == "" || r.Domain == "" || !Common.DnsLog {
+	if ceyeApi == "" || r.Domain == "" || !common.DnsLog {
 		return false
 	}
 
@@ -694,7 +694,7 @@ func DoRequest(req *http.Request, redirect bool) (*Response, error) {
 	// 解析响应
 	resp, err := ParseResponse(oResp)
 	if err != nil {
-		Common.LogError("响应解析失败: " + err.Error())
+		common.LogError("响应解析失败: " + err.Error())
 	}
 
 	return resp, err
