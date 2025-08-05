@@ -126,6 +126,9 @@ func Banner() {
 func Flag(Info *HostInfo) {
 	Banner()
 
+	// 预处理语言设置 - 在定义flag之前检查lang参数
+	preProcessLanguage()
+
 	// ═════════════════════════════════════════════════
 	// 目标配置参数
 	// ═════════════════════════════════════════════════
@@ -219,11 +222,21 @@ func Flag(Info *HostInfo) {
 	flag.StringVar(&Shellcode, "sc", "", GetText("flag_shellcode"))
 	flag.StringVar(&Language, "lang", "zh", GetText("flag_language"))
 
+	// 帮助参数
+	var showHelp bool
+	flag.BoolVar(&showHelp, "help", false, GetText("flag_help"))
+
 	// 解析命令行参数
 	parseCommandLineArgs()
 
 	// 设置语言
 	SetLanguage(Language)
+
+	// 如果显示帮助或者没有提供目标，显示帮助信息并退出
+	if showHelp || shouldShowHelp(Info) {
+		flag.Usage()
+		os.Exit(0)
+	}
 }
 
 // parseCommandLineArgs 处理来自环境变量和命令行的参数
@@ -283,4 +296,46 @@ func parseEnvironmentArgs(argsString string) ([]string, error) {
 	}
 
 	return args, nil
+}
+
+// preProcessLanguage 预处理语言参数，在定义flag之前设置语言
+func preProcessLanguage() {
+	// 遍历命令行参数查找-lang参数
+	for i, arg := range os.Args {
+		if arg == "-lang" && i+1 < len(os.Args) {
+			lang := os.Args[i+1]
+			if lang == "en" || lang == "zh" {
+				Language = lang
+				SetLanguage(lang)
+				return
+			}
+		} else if strings.HasPrefix(arg, "-lang=") {
+			lang := strings.TrimPrefix(arg, "-lang=")
+			if lang == "en" || lang == "zh" {
+				Language = lang
+				SetLanguage(lang)
+				return
+			}
+		}
+	}
+	
+	// 检查环境变量
+	envLang := os.Getenv("FS_LANG")
+	if envLang == "en" || envLang == "zh" {
+		Language = envLang
+		SetLanguage(envLang)
+	}
+}
+
+// shouldShowHelp 检查是否应该显示帮助信息
+func shouldShowHelp(Info *HostInfo) bool {
+	// 检查是否提供了扫描目标
+	hasTarget := Info.Host != "" || TargetURL != "" || LocalMode
+	
+	// 如果没有提供任何扫描目标，则显示帮助
+	if !hasTarget {
+		return true
+	}
+	
+	return false
 }
