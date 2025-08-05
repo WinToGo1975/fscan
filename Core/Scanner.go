@@ -2,7 +2,6 @@ package Core
 
 import (
 	"fmt"
-	"github.com/schollz/progressbar/v3"
 	"github.com/shadow1ng/fscan/Common"
 	"github.com/shadow1ng/fscan/WebScan/lib"
 	"strconv"
@@ -82,10 +81,12 @@ func (s *Scanner) Scan(info Common.HostInfo) {
 
 // finishScan 完成扫描并输出结果
 func (s *Scanner) finishScan() {
-	if Common.ProgressBar != nil {
-		Common.ProgressBar.Finish()
-		fmt.Println()
+	// 确保进度条正确完成
+	if Common.IsProgressActive() {
+		Common.FinishProgressBar()
 	}
+	
+	// 输出扫描完成信息
 	Common.LogBase(Common.GetText("scan_task_complete", Common.End, Common.Num))
 }
 
@@ -104,7 +105,8 @@ func ExecuteScanTasks(targets []Common.HostInfo, strategy ScanStrategy, ch *chan
 
 	// 初始化进度条
 	if len(tasks) > 0 && Common.ShowProgress {
-		initProgressBar(len(tasks))
+		description := Common.GetText("progress_scanning_description")
+		Common.InitProgressBar(int64(len(tasks)), description)
 	}
 
 	// 执行所有任务
@@ -161,26 +163,6 @@ func logScanPlan(tasks []ScanTask) {
 	Common.LogBase(planInfo.String())
 }
 
-// 初始化进度条
-func initProgressBar(totalTasks int) {
-	Common.ProgressBar = progressbar.NewOptions(totalTasks,
-		progressbar.OptionEnableColorCodes(true),
-		progressbar.OptionShowCount(),
-		progressbar.OptionSetWidth(15),
-		progressbar.OptionSetDescription("[cyan]扫描进度:[reset]"),
-		progressbar.OptionSetTheme(progressbar.Theme{
-			Saucer:        "[green]=[reset]",
-			SaucerHead:    "[green]>[reset]",
-			SaucerPadding: " ",
-			BarStart:      "[",
-			BarEnd:        "]",
-		}),
-		progressbar.OptionThrottle(65*time.Millisecond),
-		progressbar.OptionUseANSICodes(true),
-		progressbar.OptionSetRenderBlankState(true),
-	)
-}
-
 // 调度单个扫描任务
 func scheduleScanTask(pluginName string, target Common.HostInfo, ch *chan struct{}, wg *sync.WaitGroup) {
 	wg.Add(1)
@@ -209,7 +191,7 @@ func scheduleScanTask(pluginName string, target Common.HostInfo, ch *chan struct
 
 		atomic.AddInt64(&Common.Num, 1)
 		executeSingleScan(pluginName, target)
-		updateProgress()
+		Common.UpdateProgressBar(1)
 	}()
 }
 
@@ -226,18 +208,6 @@ func executeSingleScan(pluginName string, info Common.HostInfo) {
 	}
 }
 
-// 更新扫描进度
-func updateProgress() {
-	Common.OutputMutex.Lock()
-	defer Common.OutputMutex.Unlock()
-
-	atomic.AddInt64(&Common.End, 1)
-
-	if Common.ProgressBar != nil {
-		fmt.Print("\033[2K\r")
-		Common.ProgressBar.Add(1)
-	}
-}
 
 // 入口函数，向后兼容旧的调用方式
 func Scan(info Common.HostInfo) {

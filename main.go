@@ -9,10 +9,11 @@ import (
 )
 
 func main() {
-	Common.InitLogger()
-
 	var Info Common.HostInfo
 	Common.Flag(&Info)
+
+	// 在flag解析后初始化logger，确保LogLevel参数生效
+	Common.InitLogger()
 
 	// 解析 CLI 参数
 	if err := Common.Parse(&Info); err != nil {

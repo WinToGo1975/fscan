@@ -37,7 +37,10 @@ const (
 
 // RegisterPlugin 注册插件到全局管理器 - 保持向后兼容
 func RegisterPlugin(name string, plugin ScanPlugin) {
-	Core.RegisterPlugin(name, plugin)
+	if err := Core.RegisterPlugin(name, plugin); err != nil {
+		// 注册失败时记录错误，但不中断程序
+		LogError("Failed to register plugin " + name + ": " + err.Error())
+	}
 }
 
 // GetGlobalPluginManager 获取全局插件管理器

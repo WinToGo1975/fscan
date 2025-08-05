@@ -212,7 +212,9 @@ func Flag(Info *HostInfo) {
 	flag.BoolVar(&Silent, "silent", false, GetText("flag_silent_mode"))
 	flag.BoolVar(&NoColor, "nocolor", false, GetText("flag_no_color"))
 	flag.StringVar(&LogLevel, "log", LogLevelBaseInfoSuccess, GetText("flag_log_level"))
-	flag.BoolVar(&ShowProgress, "pg", false, GetText("flag_show_progress"))
+	flag.BoolVar(&ShowProgress, "pg", true, GetText("flag_show_progress"))
+	var noProgress bool
+	flag.BoolVar(&noProgress, "np-bar", false, GetText("flag_no_progress"))
 	flag.BoolVar(&ShowScanPlan, "sp", false, GetText("flag_show_scan_plan"))
 	flag.BoolVar(&SlowLogOutput, "slow", false, GetText("flag_slow_log_output"))
 
@@ -231,6 +233,11 @@ func Flag(Info *HostInfo) {
 
 	// 设置语言
 	SetLanguage(Language)
+
+	// 处理进度条禁用逻辑
+	if noProgress {
+		ShowProgress = false
+	}
 
 	// 如果显示帮助或者没有提供目标，显示帮助信息并退出
 	if showHelp || shouldShowHelp(Info) {

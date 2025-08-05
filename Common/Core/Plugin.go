@@ -328,7 +328,17 @@ func RegisterPlugin(name string, plugin ScanPlugin) error {
 		Enabled:  true,
 		ScanFunc: plugin.ScanFunc,
 	}
-	return globalPluginManager.RegisterPlugin(newPlugin)
+	
+	// 注册到新的插件管理器
+	err := globalPluginManager.RegisterPlugin(newPlugin)
+	if err != nil {
+		return err
+	}
+	
+	// 同时更新Legacy管理器以保持向后兼容
+	LegacyPluginManager[name] = plugin
+	
+	return nil
 }
 
 // GetGlobalPluginManager 获取全局插件管理器

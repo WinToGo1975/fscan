@@ -62,7 +62,7 @@ var (
 	Num, End     int64
 	StartTime    = time.Now()
 	globalLogger *logging.Logger
-	loggerOnce   sync.Once
+	loggerMutex  sync.Mutex
 )
 
 // 日志级别常量
@@ -83,9 +83,15 @@ type ScanStatus = logging.ScanStatus
 type ProgressDisplay = logging.ProgressDisplay
 
 func getGlobalLogger() *logging.Logger {
-	loggerOnce.Do(func() {
+	loggerMutex.Lock()
+	defer loggerMutex.Unlock()
+	
+	if globalLogger == nil {
+		// 获取正确的日志级别 - 动态获取确保使用最新值
+		level := getLogLevelFromString(LogLevel)
+		
 		config := &logging.LoggerConfig{
-			Level: logging.LevelBaseInfoSuccess, EnableColor: !NoColor, SlowOutput: SlowLogOutput,
+			Level: level, EnableColor: !NoColor, SlowOutput: SlowLogOutput,
 			ShowProgress: true, StartTime: StartTime,
 			LevelColors: map[logging.LogLevel]color.Attribute{
 				logging.LevelError: color.FgBlue, logging.LevelBase: color.FgYellow,
@@ -98,18 +104,161 @@ func getGlobalLogger() *logging.Logger {
 		}
 		globalLogger.SetOutputMutex(&OutputMutex)
 		status = globalLogger.GetScanStatus()
-	})
+	}
 	return globalLogger
 }
 
+// shouldLogLevel 检查是否应该记录该级别的日志
+func shouldLogLevel(logger *logging.Logger, level logging.LogLevel) bool {
+	// 直接基于当前的LogLevel配置判断
+	switch LogLevel {
+	case "all", "ALL":
+		return true
+	case "error", "ERROR":
+		return level == logging.LevelError
+	case "base", "BASE":
+		return level == logging.LevelBase
+	case "info", "INFO":
+		return level == logging.LevelInfo
+	case "success", "SUCCESS":
+		return level == logging.LevelSuccess
+	case "debug", "DEBUG":
+		return level == logging.LevelDebug || level == logging.LevelError
+	case "info,success", "INFO_SUCCESS":
+		return level == logging.LevelInfo || level == logging.LevelSuccess
+	case "base,info,success", "BASE_INFO_SUCCESS":
+		return level == logging.LevelBase || level == logging.LevelInfo || level == logging.LevelSuccess
+	default:
+		// 默认使用BaseInfoSuccess级别，不包含DEBUG和ERROR级别
+		return level == logging.LevelBase || level == logging.LevelInfo || level == logging.LevelSuccess
+	}
+}
+
+// getLogLevelFromString 根据字符串获取日志级别
+func getLogLevelFromString(levelStr string) logging.LogLevel {
+	switch levelStr {
+	case "all", "ALL":
+		return logging.LevelAll
+	case "error", "ERROR":
+		return logging.LevelError
+	case "base", "BASE":
+		return logging.LevelBase
+	case "info", "INFO":
+		return logging.LevelInfo
+	case "success", "SUCCESS":
+		return logging.LevelSuccess
+	case "debug", "DEBUG":
+		return logging.LevelDebug
+	case "info,success":
+		return logging.LevelInfoSuccess
+	case "base,info,success", "BASE_INFO_SUCCESS":
+		return logging.LevelBaseInfoSuccess
+	default:
+		// 默认使用InfoSuccess级别，只显示Info和Success消息
+		return logging.LevelInfoSuccess
+	}
+}
+
 // 日志相关函数
-func InitLogger()               { log.SetOutput(io.Discard); getGlobalLogger().Initialize() }
-func LogDebug(msg string)       { getGlobalLogger().Debug(msg) }
-func LogBase(msg string)        { getGlobalLogger().Base(msg) }
-func LogInfo(msg string)        { getGlobalLogger().Info(msg) }
-func LogSuccess(result string)  { getGlobalLogger().Success(result) }
-func LogError(errMsg string)    { getGlobalLogger().Error(errMsg) }
+func InitLogger() { 
+	// 重置全局logger以确保使用最新的LogLevel配置
+	loggerMutex.Lock()
+	globalLogger = nil
+	loggerMutex.Unlock()
+	
+	log.SetOutput(io.Discard) 
+	getGlobalLogger().Initialize() 
+}
+func LogDebug(msg string)       { logWithProgressCoordination(msg, "debug") }
+func LogBase(msg string)        { logWithProgressCoordination(msg, "base") }
+func LogInfo(msg string)        { logWithProgressCoordination(msg, "info") }
+func LogSuccess(result string)  { logWithProgressCoordination(result, "success") }
+func LogError(errMsg string)    { logWithProgressCoordination(errMsg, "error") }
 func CheckErrs(err error) error { return logging.CheckErrs(err) }
+
+// logWithProgressCoordination 协调日志输出与进度条的冲突
+func logWithProgressCoordination(msg, level string) {
+	logger := getGlobalLogger()
+	
+	// 首先检查是否应该记录这个级别的日志
+	var logLevel logging.LogLevel
+	switch level {
+	case "debug":
+		logLevel = logging.LevelDebug
+	case "base":
+		logLevel = logging.LevelBase
+	case "info":
+		logLevel = logging.LevelInfo
+	case "success":
+		logLevel = logging.LevelSuccess
+	case "error":
+		logLevel = logging.LevelError
+	default:
+		logLevel = logging.LevelDebug
+	}
+	
+	// 如果当前日志级别不应该显示这条消息，直接返回
+	if !shouldLogLevel(logger, logLevel) {
+		return
+	}
+	
+	// 如果进度条活跃，使用协调输出
+	if IsProgressActive() {
+		// 简单格式化消息，保持时间戳格式一致
+		elapsed := time.Since(StartTime)
+		var prefix, colorCode, resetCode string
+		
+		if !NoColor {
+			resetCode = "\033[0m"
+			switch level {
+			case "debug":
+				colorCode = "\033[37m" // 白色
+				prefix = "   "
+			case "base":
+				colorCode = "\033[33m" // 黄色
+				prefix = "   "  
+			case "info":
+				colorCode = "\033[32m" // 绿色
+				prefix = " [*] "
+			case "success":
+				colorCode = "\033[31m" // 红色
+				prefix = " [+] "
+			case "error":
+				colorCode = "\033[34m" // 蓝色
+				prefix = " [-] "
+			}
+		} else {
+			switch level {
+			case "info":
+				prefix = " [*] "
+			case "success":
+				prefix = " [+] "
+			case "error":
+				prefix = " [-] "
+			default:
+				prefix = "   "
+			}
+		}
+		
+		formattedMsg := fmt.Sprintf("[%.1fs]%s%s%s%s", 
+			elapsed.Seconds(), prefix, colorCode, msg, resetCode)
+		LogWithProgress(formattedMsg)
+	} else {
+		// 如果进度条不活跃，使用原始日志方法
+		switch level {
+		case "debug":
+			logger.Debug(msg)
+		case "base":
+			logger.Base(msg)
+		case "info":
+			logger.Info(msg)
+		case "success":
+			logger.Success(msg)
+		case "error":
+			logger.Error(msg)
+		}
+	}
+}
 
 // =============================================================================
 // 输出桥接 (Output.go 功能)

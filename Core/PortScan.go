@@ -27,6 +27,22 @@ func EnhancedPortScan(hosts []string, ports string, timeout int64) []string {
 		exclude[p] = struct{}{}
 	}
 
+	// 计算总扫描数量
+	totalTasks := 0
+	for range hosts {
+		for _, port := range portList {
+			if _, excluded := exclude[port]; !excluded {
+				totalTasks++
+			}
+		}
+	}
+
+	// 初始化端口扫描进度条
+	if totalTasks > 0 && Common.ShowProgress {
+		description := Common.GetText("progress_port_scanning")
+		Common.InitProgressBar(int64(totalTasks), description)
+	}
+
 	// 初始化并发控制
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -51,7 +67,11 @@ func EnhancedPortScan(hosts []string, ports string, timeout int64) []string {
 			}
 
 			g.Go(func() error {
-				defer sem.Release(1)
+				defer func() {
+					sem.Release(1)
+					// 更新端口扫描进度
+					Common.UpdateProgressBar(1)
+				}()
 
 				// 连接测试 - 支持SOCKS5代理
 				conn, err := Common.WrapperTcpWithTimeout("tcp", addr, to)
@@ -146,6 +166,12 @@ func EnhancedPortScan(hosts []string, ports string, timeout int64) []string {
 		return true
 	})
 
+	// 完成端口扫描进度条
+	if Common.IsProgressActive() {
+		Common.FinishProgressBar()
+	}
+	
 	Common.LogBase(Common.GetText("scan_complete_ports_found", count))
 	return aliveAddrs
 }
+

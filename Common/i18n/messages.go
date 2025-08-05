@@ -709,8 +709,12 @@ var coreMessages = map[string]map[string]string{
 		LangEN: "Log level",
 	},
 	"flag_show_progress": {
-		LangZH: "显示进度",
-		LangEN: "Show progress",
+		LangZH: "显示进度条 (默认启用)",
+		LangEN: "Show progress bar (enabled by default)",
+	},
+	"flag_no_progress": {
+		LangZH: "禁用进度条",
+		LangEN: "Disable progress bar",
 	},
 	"flag_show_scan_plan": {
 		LangZH: "显示扫描计划",
@@ -735,6 +739,28 @@ var coreMessages = map[string]map[string]string{
 	"flag_version": {
 		LangZH: "显示版本信息",
 		LangEN: "Show version information",
+	},
+
+	// ========================= 进度条消息 =========================
+	"progress_scanning_description": {
+		LangZH: "扫描进度",
+		LangEN: "Scanning Progress",
+	},
+	"progress_port_scanning": {
+		LangZH: "端口扫描",
+		LangEN: "Port Scanning",
+	},
+	"progress_scan_completed": {
+		LangZH: "✅ 扫描完成:",
+		LangEN: "✅ Scan Completed:",
+	},
+	"progress_port_scan_completed": {
+		LangZH: "🔍 端口扫描完成:",
+		LangEN: "🔍 Port Scan Completed:",
+	},
+	"progress_open_ports": {
+		LangZH: "开放端口",
+		LangEN: "Open Ports",
 	},
 }
 
