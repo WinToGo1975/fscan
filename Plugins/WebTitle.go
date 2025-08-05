@@ -200,7 +200,10 @@ func fetchUrlWithRetry(info *Common.HostInfo, followRedirect bool, checkData *[]
 	// 保存检查数据
 	if resp.Body != nil && len(resp.Body) > 0 {
 		headers := fmt.Sprintf("%v", resp.Headers)
-		*checkData = append(*checkData, WebScan.CheckDatas{resp.Body, headers})
+		*checkData = append(*checkData, WebScan.CheckDatas{
+			Body:    resp.Body,
+			Headers: headers,
+		})
 	}
 
 	// 保存扫描结果

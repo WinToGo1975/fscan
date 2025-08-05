@@ -3,6 +3,7 @@ package Core
 import (
 	"fmt"
 	"github.com/shadow1ng/fscan/Common"
+	"github.com/shadow1ng/fscan/Common/parsers"
 	"strings"
 	"sync"
 )
@@ -40,7 +41,7 @@ func (s *ServiceScanStrategy) Execute(info Common.HostInfo, ch *chan struct{}, w
 	}
 
 	// 解析目标主机
-	hosts, err := Common.ParseIP(info.Host, Common.HostsFile, Common.ExcludeHosts)
+	hosts, err := parsers.ParseIP(info.Host, Common.HostsFile, Common.ExcludeHosts)
 	if err != nil {
 		Common.LogError(fmt.Sprintf("解析主机错误: %v", err))
 		return
@@ -110,7 +111,7 @@ func (s *ServiceScanStrategy) discoverAlivePorts(hosts []string) []string {
 // PrepareTargets 准备目标信息
 func (s *ServiceScanStrategy) PrepareTargets(info Common.HostInfo) []Common.HostInfo {
 	// 解析目标主机
-	hosts, err := Common.ParseIP(info.Host, Common.HostsFile, Common.ExcludeHosts)
+	hosts, err := parsers.ParseIP(info.Host, Common.HostsFile, Common.ExcludeHosts)
 	if err != nil {
 		Common.LogError(fmt.Sprintf("解析主机错误: %v", err))
 		return nil

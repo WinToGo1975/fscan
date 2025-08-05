@@ -157,7 +157,7 @@ func Flag(Info *HostInfo) {
 	parseCommandLineArgs()
 
 	// 设置语言
-	SetLanguage()
+	SetLanguage(Language)
 }
 
 // parseCommandLineArgs 处理来自环境变量和命令行的参数

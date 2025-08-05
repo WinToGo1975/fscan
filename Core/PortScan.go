@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"github.com/shadow1ng/fscan/Common"
+	"github.com/shadow1ng/fscan/Common/parsers"
 	"golang.org/x/sync/errgroup"
 	"golang.org/x/sync/semaphore"
 	"strings"
@@ -15,14 +16,14 @@ import (
 // EnhancedPortScan 高性能端口扫描函数
 func EnhancedPortScan(hosts []string, ports string, timeout int64) []string {
 	// 解析端口和排除端口
-	portList := Common.ParsePort(ports)
+	portList := parsers.ParsePort(ports)
 	if len(portList) == 0 {
 		Common.LogError("无效端口: " + ports)
 		return nil
 	}
 
 	exclude := make(map[int]struct{})
-	for _, p := range Common.ParsePort(Common.ExcludePorts) {
+	for _, p := range parsers.ParsePort(Common.ExcludePorts) {
 		exclude[p] = struct{}{}
 	}
 

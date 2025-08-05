@@ -111,72 +111,8 @@ func ParsePort(ports string) []int {
 	return portList
 }
 
-// ParseIPEx 扩展的IP解析函数，提供更多选项
-func ParseIPEx(host string, filename string, options *TargetParserOptions, nohosts ...string) ([]string, error) {
-	// 创建临时解析器
-	tempParser := NewTargetParser(globalFileReader, options)
-	
-	// 构建输入参数
-	input := &TargetInput{
-		Host:      host,
-		HostsFile: filename,
-	}
-	
-	// 处理排除主机
-	if len(nohosts) > 0 && nohosts[0] != "" {
-		input.ExcludeHosts = nohosts[0]
-	}
 
-	// 解析
-	result, err := tempParser.Parse(input, nil)
-	if err != nil {
-		return nil, err
-	}
-
-	if !result.Success && len(result.Errors) > 0 {
-		return nil, result.Errors[0]
-	}
-
-	return result.Config.Targets.Hosts, nil
-}
-
-// ParsePortEx 扩展的端口解析函数，提供更多选项
-func ParsePortEx(ports string, options *TargetParserOptions) ([]int, error) {
-	// 创建临时解析器
-	tempParser := NewTargetParser(globalFileReader, options)
-	
-	// 构建输入参数
-	input := &TargetInput{
-		Ports: ports,
-	}
-
-	// 解析
-	result, err := tempParser.Parse(input, nil)
-	if err != nil {
-		return nil, err
-	}
-
-	if !result.Success && len(result.Errors) > 0 {
-		return nil, result.Errors[0]
-	}
-
-	return result.Config.Targets.Ports, nil
-}
-
-// ParseTargets 解析完整的目标配置
-func ParseTargets(input *TargetInput, options *TargetParserOptions) (*ParseResult, error) {
-	var parser *TargetParser
-	
-	if options != nil {
-		parser = NewTargetParser(globalFileReader, options)
-	} else {
-		parser = globalTargetParser
-	}
-	
-	return parser.Parse(input, nil)
-}
-
-// 辅助函数
+// 核心辅助函数
 
 // removeDuplicateStrings 去重字符串切片
 func removeDuplicateStrings(slice []string) []string {
@@ -208,72 +144,23 @@ func removeDuplicatePorts(slice []int) []int {
 	return result
 }
 
-// GetTargetParser 获取全局目标解析器实例
-func GetTargetParser() *TargetParser {
-	return globalTargetParser
-}
-
-// SetTargetParser 设置全局目标解析器实例
-func SetTargetParser(parser *TargetParser) {
-	globalTargetParser = parser
-}
-
-// GetFileReader 获取全局文件读取器实例
-func GetFileReader() *FileReader {
-	return globalFileReader
-}
-
-// SetFileReader 设置全局文件读取器实例
-func SetFileReader(reader *FileReader) {
-	globalFileReader = reader
-}
-
-// ValidateIP 验证IP地址格式
-func ValidateIP(ip string) bool {
-	valid, _ := globalTargetParser.validateHost(ip)
-	return valid
-}
-
-// ValidatePort 验证端口号
-func ValidatePort(port int) bool {
-	return port >= 1 && port <= 65535
-}
-
-// ValidatePortRange 验证端口范围
-func ValidatePortRange(startPort, endPort int) bool {
-	return ValidatePort(startPort) && ValidatePort(endPort) && startPort <= endPort
-}
-
-// GetSupportedPortGroups 获取支持的端口组列表
-func GetSupportedPortGroups() []string {
-	return []string{"service", "db", "web", "all", "main"}
-}
-
-// ExpandPortGroup 展开端口组
-func ExpandPortGroup(group string) string {
-	return globalTargetParser.expandPortGroups(group)
-}
-
-// GetDefaultPorts 获取默认端口列表
-func GetDefaultPorts() string {
-	return globalTargetParser.options.DefaultPorts
-}
-
-// SetDefaultPorts 设置默认端口列表
-func SetDefaultPorts(ports string) {
-	if globalTargetParser.options != nil {
-		globalTargetParser.options.DefaultPorts = ports
+// ParsePortsFromString 解析端口字符串为端口列表（兼容函数）
+// 这个函数提供与Common/Ports.go中ParsePortsFromString相同的功能
+func ParsePortsFromString(portsStr string) []int {
+	if portsStr == "" {
+		return []int{}
 	}
-}
-
-// GetMaxTargets 获取最大目标数量限制
-func GetMaxTargets() int {
-	return globalTargetParser.options.MaxTargets
-}
-
-// SetMaxTargets 设置最大目标数量限制
-func SetMaxTargets(max int) {
-	if globalTargetParser.options != nil {
-		globalTargetParser.options.MaxTargets = max
+	
+	// 使用全局解析器解析端口
+	portList, err := globalTargetParser.parsePortList(portsStr)
+	if err != nil {
+		// 如果解析失败，返回空列表（保持原函数行为）
+		return []int{}
 	}
+	
+	// 去重并排序
+	portList = removeDuplicatePorts(portList)
+	sort.Ints(portList)
+	
+	return portList
 }

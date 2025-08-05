@@ -2,6 +2,7 @@ package Core
 
 import (
 	"github.com/shadow1ng/fscan/Common"
+	"github.com/shadow1ng/fscan/Common/parsers"
 	"github.com/shadow1ng/fscan/Plugins"
 	"sort"
 )
@@ -235,14 +236,14 @@ func init() {
 	// 3. Web应用扫描插件
 	Common.RegisterPlugin("webtitle", Common.ScanPlugin{
 		Name:     "WebTitle",
-		Ports:    Common.ParsePortsFromString(Common.WebPorts),
+		Ports:    parsers.ParsePortsFromString(Common.WebPorts),
 		ScanFunc: Plugins.WebTitle,
 		Types:    []string{Common.PluginTypeWeb},
 	})
 
 	Common.RegisterPlugin("webpoc", Common.ScanPlugin{
 		Name:     "WebPoc",
-		Ports:    Common.ParsePortsFromString(Common.WebPorts),
+		Ports:    parsers.ParsePortsFromString(Common.WebPorts),
 		ScanFunc: Plugins.WebPoc,
 		Types:    []string{Common.PluginTypeWeb},
 	})
