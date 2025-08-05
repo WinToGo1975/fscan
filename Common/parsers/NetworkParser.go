@@ -8,6 +8,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/shadow1ng/fscan/Common/i18n"
 )
 
 // NetworkParser 网络配置解析器
@@ -207,7 +209,7 @@ func (np *NetworkParser) parseTimeouts(timeout, webTimeout int64) (time.Duration
 
 	// 验证超时配置合理性
 	if finalWebTimeout > finalTimeout {
-		warnings = append(warnings, "Web超时时间大于普通超时时间，可能导致不期望的行为")
+		warnings = append(warnings, i18n.GetText("config_web_timeout_warning"))
 	}
 
 	return finalTimeout, finalWebTimeout, errors, warnings

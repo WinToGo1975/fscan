@@ -463,6 +463,42 @@ var coreMessages = map[string]map[string]string{
 		LangEN: "Invalid scan mode: %s",
 	},
 
+	// ========================= 扫描流程消息 =========================
+	"scan_mode_service_selected": {
+		LangZH: "已选择服务扫描模式",
+		LangEN: "Service scan mode selected",
+	},
+	"scan_info_start": {
+		LangZH: "开始信息扫描",
+		LangEN: "Starting information scan",
+	},
+	"scan_host_start": {
+		LangZH: "开始主机扫描",
+		LangEN: "Starting host scan",
+	},
+	"scan_no_service_plugins": {
+		LangZH: "未找到可用的服务插件",
+		LangEN: "No available service plugins found",
+	},
+	"scan_complete_ports_found": {
+		LangZH: "扫描完成, 发现 %d 个开放端口",
+		LangEN: "Scan completed, found %d open ports",
+	},
+	"scan_alive_ports_count": {
+		LangZH: "存活端口数量: %d",
+		LangEN: "Alive ports count: %d",
+	},
+	"scan_task_complete": {
+		LangZH: "扫描已完成: %d/%d",
+		LangEN: "Scan completed: %d/%d",
+	},
+
+	// ========================= 配置验证消息 =========================
+	"config_web_timeout_warning": {
+		LangZH: "Web超时时间大于普通超时时间，可能导致不期望的行为",
+		LangEN: "Web timeout is larger than normal timeout, may cause unexpected behavior",
+	},
+
 	// ========================= Flag参数帮助消息 =========================
 	"flag_host": {
 		LangZH: "目标主机: IP, IP段, IP段文件, 域名",

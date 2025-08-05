@@ -3,6 +3,8 @@ package config
 import (
 	"sync"
 	"time"
+
+	"github.com/shadow1ng/fscan/Common/i18n"
 )
 
 // ScanOptionsManager 扫描选项管理器
@@ -177,7 +179,7 @@ func (som *ScanOptionsManager) ValidateConfig() []string {
 
 	// 验证超时配置
 	if som.options.ScanControl.Timeout > som.options.WebScan.WebTimeout {
-		warnings = append(warnings, "Web超时时间大于普通超时时间，可能导致不期望的行为")
+		warnings = append(warnings, i18n.GetText("config_web_timeout_warning"))
 	}
 
 	// 验证超时配置合理性

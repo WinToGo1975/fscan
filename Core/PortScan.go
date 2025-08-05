@@ -146,6 +146,6 @@ func EnhancedPortScan(hosts []string, ports string, timeout int64) []string {
 		return true
 	})
 
-	Common.LogBase(fmt.Sprintf("扫描完成, 发现 %d 个开放端口", count))
+	Common.LogBase(Common.GetText("scan_complete_ports_found", count))
 	return aliveAddrs
 }

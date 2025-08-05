@@ -59,13 +59,13 @@ func (s *Scanner) selectStrategy(info Common.HostInfo) {
 		Common.LogBase("已选择Web扫描模式")
 	default:
 		s.strategy = NewServiceScanStrategy()
-		Common.LogBase("已选择服务扫描模式")
+		Common.LogBase(Common.GetText("scan_mode_service_selected"))
 	}
 }
 
 // Scan 执行整体扫描流程
 func (s *Scanner) Scan(info Common.HostInfo) {
-	Common.LogBase("开始信息扫描")
+	Common.LogBase(Common.GetText("scan_info_start"))
 	lib.Inithttp()
 
 	// 并发控制初始化
@@ -86,7 +86,7 @@ func (s *Scanner) finishScan() {
 		Common.ProgressBar.Finish()
 		fmt.Println()
 	}
-	Common.LogBase(fmt.Sprintf("扫描已完成: %v/%v", Common.End, Common.Num))
+	Common.LogBase(Common.GetText("scan_task_complete", Common.End, Common.Num))
 }
 
 // 任务执行通用框架

@@ -47,7 +47,7 @@ func (s *ServiceScanStrategy) Execute(info Common.HostInfo, ch *chan struct{}, w
 		return
 	}
 
-	Common.LogBase("开始主机扫描")
+	Common.LogBase(Common.GetText("scan_host_start"))
 
 	// 输出插件信息
 	s.LogPluginInfo()
@@ -94,7 +94,7 @@ func (s *ServiceScanStrategy) discoverAlivePorts(hosts []string) []string {
 	// 根据扫描模式选择端口扫描方式
 	if len(hosts) > 0 {
 		alivePorts = EnhancedPortScan(hosts, Common.Ports, Common.Timeout)
-		Common.LogBase(fmt.Sprintf("存活端口数量: %d", len(alivePorts)))
+		Common.LogBase(Common.GetText("scan_alive_ports_count", len(alivePorts)))
 	}
 
 	// 合并额外指定的端口
@@ -102,7 +102,7 @@ func (s *ServiceScanStrategy) discoverAlivePorts(hosts []string) []string {
 		alivePorts = append(alivePorts, Common.HostPort...)
 		alivePorts = Common.RemoveDuplicate(alivePorts)
 		Common.HostPort = nil
-		Common.LogBase(fmt.Sprintf("存活端口数量: %d", len(alivePorts)))
+		Common.LogBase(Common.GetText("scan_alive_ports_count", len(alivePorts)))
 	}
 
 	return alivePorts
@@ -193,7 +193,7 @@ func (s *ServiceScanStrategy) LogPluginInfo() {
 	if len(applicablePlugins) > 0 {
 		Common.LogBase(fmt.Sprintf("使用服务插件: %s", strings.Join(applicablePlugins, ", ")))
 	} else {
-		Common.LogBase("未找到可用的服务插件")
+		Common.LogBase(Common.GetText("scan_no_service_plugins"))
 	}
 }
 
