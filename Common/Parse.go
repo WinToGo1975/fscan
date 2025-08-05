@@ -114,12 +114,12 @@ func Parse(Info *HostInfo) error {
 	// 执行解析
 	result, err := parser.ParseAll(input)
 	if err != nil {
-		return fmt.Errorf("解析配置失败: %v", err)
+		return fmt.Errorf(GetText("parse_error_config_failed", err))
 	}
 
 	// 更新全局变量以保持兼容性
 	if err := updateGlobalVariables(result.Config, Info); err != nil {
-		return fmt.Errorf("更新全局变量失败: %v", err)
+		return fmt.Errorf(GetText("parse_error_update_vars_failed", err))
 	}
 
 	// 报告警告
@@ -143,14 +143,14 @@ type AllInputs struct {
 // ParseAll 解析所有配置
 func (p *Parser) ParseAll(input *AllInputs) (*parsers.ParseResult, error) {
 	if input == nil {
-		return nil, fmt.Errorf("输入参数为空")
+		return nil, fmt.Errorf(GetText("parse_error_empty_input"))
 	}
 
 	p.mu.Lock()
 	defer p.mu.Unlock()
 
 	if !p.initialized {
-		return nil, fmt.Errorf("解析器未初始化")
+		return nil, fmt.Errorf(GetText("parse_error_parser_not_init"))
 	}
 
 	startTime := time.Now()
@@ -166,7 +166,7 @@ func (p *Parser) ParseAll(input *AllInputs) (*parsers.ParseResult, error) {
 	if input.Credential != nil {
 		credResult, err := p.credentialParser.Parse(input.Credential, p.options)
 		if err != nil {
-			allErrors = append(allErrors, fmt.Errorf("凭据解析失败: %v", err))
+			allErrors = append(allErrors, fmt.Errorf(GetText("parse_error_credential_failed", err)))
 		} else {
 			result.Config.Credentials = credResult.Config.Credentials
 			allErrors = append(allErrors, credResult.Errors...)
@@ -178,7 +178,7 @@ func (p *Parser) ParseAll(input *AllInputs) (*parsers.ParseResult, error) {
 	if input.Target != nil {
 		targetResult, err := p.targetParser.Parse(input.Target, p.options)
 		if err != nil {
-			allErrors = append(allErrors, fmt.Errorf("目标解析失败: %v", err))
+			allErrors = append(allErrors, fmt.Errorf(GetText("parse_error_target_failed", err)))
 		} else {
 			result.Config.Targets = targetResult.Config.Targets
 			allErrors = append(allErrors, targetResult.Errors...)
@@ -190,7 +190,7 @@ func (p *Parser) ParseAll(input *AllInputs) (*parsers.ParseResult, error) {
 	if input.Network != nil {
 		networkResult, err := p.networkParser.Parse(input.Network, p.options)
 		if err != nil {
-			allErrors = append(allErrors, fmt.Errorf("网络解析失败: %v", err))
+			allErrors = append(allErrors, fmt.Errorf(GetText("parse_error_network_failed", err)))
 		} else {
 			result.Config.Network = networkResult.Config.Network
 			allErrors = append(allErrors, networkResult.Errors...)
@@ -212,7 +212,7 @@ func (p *Parser) ParseAll(input *AllInputs) (*parsers.ParseResult, error) {
 
 	validationResult, err := p.validationParser.Parse(validationInput, result.Config, p.options)
 	if err != nil {
-		allErrors = append(allErrors, fmt.Errorf("验证失败: %v", err))
+		allErrors = append(allErrors, fmt.Errorf(GetText("parse_error_validation_failed", err)))
 	} else {
 		result.Config.Validation = validationResult.Config.Validation
 		allErrors = append(allErrors, validationResult.Errors...)
@@ -367,63 +367,63 @@ func showParseSummary(config *parsers.ParsedConfig) {
 	if config.Targets != nil {
 		if len(config.Targets.Hosts) > 0 {
 			if len(config.Targets.Hosts) <= 5 {
-				LogBase(fmt.Sprintf("目标主机: %s", joinStrings(config.Targets.Hosts, ", ")))
+				LogBase(GetText("target_hosts_found", joinStrings(config.Targets.Hosts, ", ")))
 			} else {
-				LogBase(fmt.Sprintf("目标主机: %s ... (共%d个)", joinStrings(config.Targets.Hosts[:5], ", "), len(config.Targets.Hosts)))
+				LogBase(GetText("target_hosts_count", joinStrings(config.Targets.Hosts[:5], ", "), len(config.Targets.Hosts)))
 			}
 		}
 
 		if len(config.Targets.URLs) > 0 {
 			if len(config.Targets.URLs) <= 3 {
-				LogBase(fmt.Sprintf("目标URL: %s", joinStrings(config.Targets.URLs, ", ")))
+				LogBase(GetText("target_urls_found", joinStrings(config.Targets.URLs, ", ")))
 			} else {
-				LogBase(fmt.Sprintf("目标URL: %s ... (共%d个)", joinStrings(config.Targets.URLs[:3], ", "), len(config.Targets.URLs)))
+				LogBase(GetText("target_urls_count", joinStrings(config.Targets.URLs[:3], ", "), len(config.Targets.URLs)))
 			}
 		}
 
 		if len(config.Targets.Ports) > 0 {
 			if len(config.Targets.Ports) <= 20 {
-				LogBase(fmt.Sprintf("扫描端口: %s", joinInts(config.Targets.Ports, ", ")))
+				LogBase(GetText("target_ports_found", joinInts(config.Targets.Ports, ", ")))
 			} else {
-				LogBase(fmt.Sprintf("扫描端口: %s ... (共%d个)", joinInts(config.Targets.Ports[:20], ", "), len(config.Targets.Ports)))
+				LogBase(GetText("target_ports_count", joinInts(config.Targets.Ports[:20], ", "), len(config.Targets.Ports)))
 			}
 		}
 
 		if len(config.Targets.ExcludePorts) > 0 {
-			LogBase(fmt.Sprintf("排除端口: %s", joinInts(config.Targets.ExcludePorts, ", ")))
+			LogBase(GetText("target_exclude_ports", joinInts(config.Targets.ExcludePorts, ", ")))
 		}
 
 		if config.Targets.LocalMode {
-			LogBase("本地扫描模式")
+			LogBase(GetText("target_local_mode"))
 		}
 	}
 
 	// 显示网络配置
 	if config.Network != nil {
 		if config.Network.HttpProxy != "" {
-			LogBase(fmt.Sprintf("HTTP代理: %s", config.Network.HttpProxy))
+			LogBase(GetText("network_http_proxy", config.Network.HttpProxy))
 		}
 		if config.Network.Socks5Proxy != "" {
-			LogBase(fmt.Sprintf("Socks5代理: %s", config.Network.Socks5Proxy))
+			LogBase(GetText("network_socks5_proxy", config.Network.Socks5Proxy))
 		}
 		if config.Network.Timeout > 0 {
-			LogBase(fmt.Sprintf("连接超时: %v", config.Network.Timeout))
+			LogBase(GetText("network_timeout", config.Network.Timeout))
 		}
 		if config.Network.WebTimeout > 0 {
-			LogBase(fmt.Sprintf("Web超时: %v", config.Network.WebTimeout))
+			LogBase(GetText("network_web_timeout", config.Network.WebTimeout))
 		}
 	}
 
 	// 显示凭据信息
 	if config.Credentials != nil {
 		if len(config.Credentials.Usernames) > 0 {
-			LogBase(fmt.Sprintf("用户名数量: %d", len(config.Credentials.Usernames)))
+			LogBase(GetText("credential_username_count", len(config.Credentials.Usernames)))
 		}
 		if len(config.Credentials.Passwords) > 0 {
-			LogBase(fmt.Sprintf("密码数量: %d", len(config.Credentials.Passwords)))
+			LogBase(GetText("credential_password_count", len(config.Credentials.Passwords)))
 		}
 		if len(config.Credentials.HashValues) > 0 {
-			LogBase(fmt.Sprintf("Hash数量: %d", len(config.Credentials.HashValues)))
+			LogBase(GetText("credential_hash_count", len(config.Credentials.HashValues)))
 		}
 	}
 }

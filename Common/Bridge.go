@@ -140,7 +140,7 @@ func createOutputManager(outputPath, outputFormat string) (*OutputManager, error
 	case "csv":
 		format = output.FormatCSV
 	default:
-		return nil, fmt.Errorf(GetText("output_format_invalid"), outputFormat)
+		return nil, fmt.Errorf(GetText("output_format_invalid", outputFormat))
 	}
 
 	config := output.DefaultManagerConfig(outputPath, format)
@@ -157,7 +157,7 @@ func InitOutput() error {
 	switch OutputFormat {
 	case "txt", "json", "csv":
 	default:
-		return fmt.Errorf(GetText("output_format_invalid"), OutputFormat)
+		return fmt.Errorf(GetText("output_format_invalid", OutputFormat))
 	}
 	if Outputfile == "" {
 		return fmt.Errorf(GetText("output_path_empty"))
@@ -220,24 +220,24 @@ func WrapperTcpWithContext(ctx context.Context, network, address string) (net.Co
 
 func Socks5Dialer(forward *net.Dialer) (interface{}, error) {
 	if err := syncProxyConfig(); err != nil {
-		return nil, fmt.Errorf(GetText("socks5_create_failed"), err)
+		return nil, fmt.Errorf(GetText("socks5_create_failed", err))
 	}
 	manager := proxy.GetGlobalProxy()
 	dialer, err := manager.GetDialer()
 	if err != nil {
-		return nil, fmt.Errorf(GetText("socks5_create_failed"), err)
+		return nil, fmt.Errorf(GetText("socks5_create_failed", err))
 	}
 	return dialer, nil
 }
 
 func WrapperTlsWithContext(ctx context.Context, network, address string, tlsConfig *tls.Config) (net.Conn, error) {
 	if err := syncProxyConfig(); err != nil {
-		LogError("proxy_config_sync_failed: " + err.Error())
+		LogError(GetText("proxy_config_sync_failed", err.Error()))
 	}
 	conn, err := proxy.DialTLSContextWithProxy(ctx, network, address, tlsConfig)
 	if err != nil {
-		LogError("tls_conn_failed: " + err.Error())
-		return nil, fmt.Errorf("tls_conn_failed: %v", err)
+		LogError(GetText("tls_conn_failed", err.Error()))
+		return nil, fmt.Errorf(GetText("tls_conn_failed", err))
 	}
 	return conn, nil
 }
@@ -259,13 +259,13 @@ func syncProxyConfig() error {
 	}
 
 	if err := proxy.InitGlobalProxy(proxyURL); err != nil {
-		return fmt.Errorf("初始化代理配置失败: %v", err)
+		return fmt.Errorf(GetText("proxy_init_failed", err))
 	}
 
 	if proxyURL != "" {
-		LogBase(fmt.Sprintf("代理已启用: %s %s", proxy.GetGlobalProxyType(), proxy.GetGlobalProxyAddress()))
+		LogBase(GetText("proxy_enabled", proxy.GetGlobalProxyType(), proxy.GetGlobalProxyAddress()))
 	} else {
-		LogBase("代理已禁用")
+		LogBase(GetText("proxy_disabled"))
 	}
 	return nil
 }
