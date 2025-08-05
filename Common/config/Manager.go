@@ -143,10 +143,10 @@ func (m *Manager) SetDefaults() {
 	// 设置应用程序默认值
 	if m.config.Application != nil {
 		m.config.Application.Version = Version{
-			Major: 2,
-			Minor: 0,
-			Patch: 2,
-			Full:  "2.0.2",
+			Major: VersionMajor,
+			Minor: VersionMinor,
+			Patch: VersionPatch,
+			Full:  VersionFull,
 		}
 	}
 

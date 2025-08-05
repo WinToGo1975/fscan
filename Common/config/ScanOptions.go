@@ -113,53 +113,53 @@ func (som *ScanOptionsManager) SetDefaults() {
 
 	// 设置扫描控制默认值
 	if som.options.ScanControl.ThreadNum <= 0 {
-		som.options.ScanControl.ThreadNum = 600
+		som.options.ScanControl.ThreadNum = DefaultThreadNum
 	}
 	if som.options.ScanControl.ModuleThreadNum <= 0 {
-		som.options.ScanControl.ModuleThreadNum = 10
+		som.options.ScanControl.ModuleThreadNum = DefaultModuleThreadNum
 	}
 	if som.options.ScanControl.Timeout <= 0 {
-		som.options.ScanControl.Timeout = 3
+		som.options.ScanControl.Timeout = DefaultTimeout
 	}
 	if som.options.ScanControl.GlobalTimeout <= 0 {
-		som.options.ScanControl.GlobalTimeout = 300 // 5分钟
+		som.options.ScanControl.GlobalTimeout = DefaultGlobalTimeout
 	}
 
 	// 设置Web扫描默认值
 	if som.options.WebScan.WebTimeout <= 0 {
-		som.options.WebScan.WebTimeout = 5
+		som.options.WebScan.WebTimeout = DefaultWebTimeout
 	}
 
 	// 设置暴力破解默认值
 	if som.options.BruteForce.MaxRetries <= 0 {
-		som.options.BruteForce.MaxRetries = 3
+		som.options.BruteForce.MaxRetries = DefaultMaxRetries
 	}
 
 	// 设置显示默认值
 	if som.options.Display.LogLevel == "" {
-		som.options.Display.LogLevel = "SUCCESS"
+		som.options.Display.LogLevel = DefaultLogLevel
 	}
 	if som.options.Display.Language == "" {
-		som.options.Display.Language = "zh"
+		som.options.Display.Language = DefaultLanguage
 	}
 
 	// 设置输出默认值
 	if som.options.Output.OutputFormat == "" {
-		som.options.Output.OutputFormat = "txt"
+		som.options.Output.OutputFormat = DefaultOutputFormat
 	}
 	if som.options.Output.Outputfile == "" {
-		som.options.Output.Outputfile = "result.txt"
+		som.options.Output.Outputfile = DefaultOutputFile
 	}
 
 	// 设置网络默认值
 	if som.options.Network.UserAgent == "" {
-		som.options.Network.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/104.0.0.0 Safari/537.36"
+		som.options.Network.UserAgent = DefaultUserAgent
 	}
 	if som.options.Network.Accept == "" {
-		som.options.Network.Accept = "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9"
+		som.options.Network.Accept = DefaultAccept
 	}
 	if som.options.Network.PocNum <= 0 {
-		som.options.Network.PocNum = 20
+		som.options.Network.PocNum = DefaultPocNum
 	}
 
 	som.options.LastUpdated = time.Now()
@@ -173,7 +173,7 @@ func (som *ScanOptionsManager) ValidateConfig() []string {
 	var warnings []string
 
 	// 验证线程数配置
-	if som.options.ScanControl.ThreadNum > 1000 {
+	if som.options.ScanControl.ThreadNum > MaxThreadNumWarning {
 		warnings = append(warnings, "线程数过大，可能影响系统性能")
 	}
 
@@ -183,16 +183,16 @@ func (som *ScanOptionsManager) ValidateConfig() []string {
 	}
 
 	// 验证超时配置合理性
-	if som.options.ScanControl.Timeout < 1 {
+	if som.options.ScanControl.Timeout < MinTimeoutWarning {
 		warnings = append(warnings, "超时时间过短，可能导致误报")
 	}
 
-	if som.options.WebScan.WebTimeout < 1 {
+	if som.options.WebScan.WebTimeout < MinTimeoutWarning {
 		warnings = append(warnings, "Web超时时间过短，可能导致误报")
 	}
 
 	// 验证全局超时
-	if som.options.ScanControl.GlobalTimeout < 60 {
+	if som.options.ScanControl.GlobalTimeout < MinGlobalTimeout {
 		warnings = append(warnings, "全局超时时间过短，扫描可能提前终止")
 	}
 
