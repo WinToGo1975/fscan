@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/common/output"
 
 	"github.com/hirochachacha/go-smb2"
 )
@@ -401,9 +402,9 @@ func logSuccessfulAuth(info *common.HostInfo, user, pass string, hash []byte) {
 	}
 
 	// 保存认证成功结果
-	result := &common.ScanResult{
+	result := &output.ScanResult{
 		Time:   time.Now(),
-		Type:   common.VULN,
+		Type:   output.TypeVuln,
 		Target: info.Host,
 		Status: "success",
 		Details: map[string]interface{}{
@@ -456,9 +457,9 @@ func logShareInfo(info *common.HostInfo, user string, pass string, hash []byte, 
 	}
 
 	// 保存共享信息结果
-	result := &common.ScanResult{
+	result := &output.ScanResult{
 		Time:   time.Now(),
-		Type:   common.VULN,
+		Type:   output.TypeVuln,
 		Target: info.Host,
 		Status: "shares-found",
 		Details: map[string]interface{}{

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/common/i18n"
+	"github.com/shadow1ng/fscan/common/output"
 	"github.com/shadow1ng/fscan/common/parsers"
 	"golang.org/x/sync/errgroup"
 	"golang.org/x/sync/semaphore"
@@ -85,8 +86,8 @@ func EnhancedPortScan(hosts []string, ports string, timeout int64) []string {
 				atomic.AddInt64(&count, 1)
 				aliveMap.Store(addr, struct{}{})
 				common.LogInfo("端口开放 " + addr)
-				common.SaveResult(&common.ScanResult{
-					Time: time.Now(), Type: common.PORT, Target: host,
+				common.SaveResult(&output.ScanResult{
+					Time: time.Now(), Type: output.TypePort, Target: host,
 					Status: "open", Details: map[string]interface{}{"port": port},
 				})
 
@@ -116,8 +117,8 @@ func EnhancedPortScan(hosts []string, ports string, timeout int64) []string {
 						}
 
 						// 保存服务结果
-						common.SaveResult(&common.ScanResult{
-							Time: time.Now(), Type: common.SERVICE, Target: host,
+						common.SaveResult(&output.ScanResult{
+							Time: time.Now(), Type: output.TypeService, Target: host,
 							Status: "identified", Details: details,
 						})
 

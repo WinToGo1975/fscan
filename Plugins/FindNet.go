@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/common/output"
 	"net"
 	"regexp"
 	"strconv"
@@ -192,9 +193,9 @@ func read(text []byte, host string) error {
 	}
 
 	// 保存扫描结果
-	result := &common.ScanResult{
+	result := &output.ScanResult{
 		Time:    time.Now(),
-		Type:    common.SERVICE,
+		Type:    output.TypeService,
 		Target:  host,
 		Status:  "identified",
 		Details: details,

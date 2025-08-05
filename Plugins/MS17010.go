@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/common/output"
 	"os"
 	"strings"
 	"time"
@@ -218,9 +219,9 @@ func MS17010Scan(info *common.HostInfo) error {
 		}
 
 		// 保存 MS17-010 漏洞结果
-		result := &common.ScanResult{
+		result := &output.ScanResult{
 			Time:    time.Now(),
-			Type:    common.VULN,
+			Type:    output.TypeVuln,
 			Target:  ip,
 			Status:  "vulnerable",
 			Details: details,
@@ -248,9 +249,9 @@ func MS17010Scan(info *common.HostInfo) error {
 			common.LogSuccess(fmt.Sprintf("发现后门 %s DOUBLEPULSAR", ip))
 
 			// 保存 DOUBLEPULSAR 后门结果
-			backdoorResult := &common.ScanResult{
+			backdoorResult := &output.ScanResult{
 				Time:   time.Now(),
-				Type:   common.VULN,
+				Type:   output.TypeVuln,
 				Target: ip,
 				Status: "backdoor",
 				Details: map[string]interface{}{
@@ -270,9 +271,9 @@ func MS17010Scan(info *common.HostInfo) error {
 		common.LogBase(fmt.Sprintf("系统信息 %s [%s]", ip, os))
 
 		// 保存系统信息
-		sysResult := &common.ScanResult{
+		sysResult := &output.ScanResult{
 			Time:   time.Now(),
-			Type:   common.SERVICE,
+			Type:   output.TypeService,
 			Target: ip,
 			Status: "identified",
 			Details: map[string]interface{}{

@@ -11,6 +11,7 @@ import (
 
 	"github.com/go-sql-driver/mysql"
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/common/output"
 )
 
 // MySQLProxyDialer 自定义dialer结构体
@@ -327,9 +328,9 @@ func saveMySQLResult(info *common.HostInfo, target string, credential MySQLCrede
 	common.LogSuccess(successMsg)
 
 	// 保存结果
-	vulnResult := &common.ScanResult{
+	vulnResult := &output.ScanResult{
 		Time:   time.Now(),
-		Type:   common.VULN,
+		Type:   output.TypeVuln,
 		Target: info.Host,
 		Status: "vulnerable",
 		Details: map[string]interface{}{

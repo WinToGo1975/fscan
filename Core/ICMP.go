@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/common/i18n"
+	"github.com/shadow1ng/fscan/common/output"
 	"golang.org/x/net/icmp"
 	"net"
 	"os/exec"
@@ -68,9 +69,9 @@ func handleAliveHosts(chanHosts chan string, hostslist []string, isPing bool) {
 				protocol = "PING"
 			}
 
-			result := &common.ScanResult{
+			result := &output.ScanResult{
 				Time:   time.Now(),
-				Type:   common.HOST,
+				Type:   output.TypeHost,
 				Target: ip,
 				Status: "alive",
 				Details: map[string]interface{}{

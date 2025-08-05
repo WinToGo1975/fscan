@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/common/output"
 	"golang.org/x/crypto/ssh"
 	"io/ioutil"
 	"net"
@@ -348,9 +349,9 @@ func logAndSaveSuccess(info *common.HostInfo, target string, result *SshScanResu
 
 	common.LogSuccess(successMsg)
 
-	vulnResult := &common.ScanResult{
+	vulnResult := &output.ScanResult{
 		Time:    time.Now(),
-		Type:    common.VULN,
+		Type:    output.TypeVuln,
 		Target:  info.Host,
 		Status:  "vulnerable",
 		Details: details,

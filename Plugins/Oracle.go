@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/common/output"
 	_ "github.com/sijms/go-ora/v2"
 	"strings"
 	"sync"
@@ -417,9 +418,9 @@ func saveOracleResult(info *common.HostInfo, target string, credential OracleCre
 	common.LogSuccess(successMsg)
 
 	// 保存结果
-	vulnResult := &common.ScanResult{
+	vulnResult := &output.ScanResult{
 		Time:   time.Now(),
-		Type:   common.VULN,
+		Type:   output.TypeVuln,
 		Target: info.Host,
 		Status: "vulnerable",
 		Details: map[string]interface{}{

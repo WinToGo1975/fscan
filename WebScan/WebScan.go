@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/common/config"
 	"github.com/shadow1ng/fscan/webscan/lib"
 )
 
@@ -72,13 +73,13 @@ func WebScan(info *common.HostInfo) {
 	// 根据扫描策略执行POC
 	if common.Pocinfo.PocName == "" && len(info.Infostr) == 0 {
 		// 执行所有POC
-		executePOCs(ctx, common.PocInfo{Target: target})
+		executePOCs(ctx, config.PocInfo{Target: target})
 	} else if len(info.Infostr) > 0 {
 		// 基于指纹信息执行POC
 		scanByFingerprints(ctx, target, info.Infostr)
 	} else if common.Pocinfo.PocName != "" {
 		// 基于指定POC名称执行
-		executePOCs(ctx, common.PocInfo{Target: target, PocName: common.Pocinfo.PocName})
+		executePOCs(ctx, config.PocInfo{Target: target, PocName: common.Pocinfo.PocName})
 	}
 }
 
@@ -117,12 +118,12 @@ func scanByFingerprints(ctx context.Context, target string, fingerprints []strin
 			continue
 		}
 
-		executePOCs(ctx, common.PocInfo{Target: target, PocName: pocName})
+		executePOCs(ctx, config.PocInfo{Target: target, PocName: pocName})
 	}
 }
 
 // executePOCs 执行POC检测
-func executePOCs(ctx context.Context, pocInfo common.PocInfo) {
+func executePOCs(ctx context.Context, pocInfo config.PocInfo) {
 	// 验证目标
 	if pocInfo.Target == "" {
 		common.LogError(ErrEmptyTarget.Error())

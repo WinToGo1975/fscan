@@ -15,6 +15,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/common/output"
 	"github.com/shadow1ng/fscan/webscan"
 	"github.com/shadow1ng/fscan/webscan/lib"
 	"golang.org/x/text/encoding/simplifiedchinese"
@@ -379,9 +380,9 @@ func saveWebResult(info *common.HostInfo, resp *WebResponse) {
 	}
 
 	// 保存扫描结果
-	result := &common.ScanResult{
+	result := &output.ScanResult{
 		Time:   time.Now(),
-		Type:   common.SERVICE,
+		Type:   output.TypeService,
 		Target: info.Host,
 		Status: "identified",
 		Details: map[string]interface{}{

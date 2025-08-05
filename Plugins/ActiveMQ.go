@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/common/output"
 )
 
 // ActiveMQCredential 表示一个ActiveMQ凭据
@@ -300,9 +301,9 @@ func saveActiveMQSuccess(info *common.HostInfo, target string, credential Active
 	common.LogSuccess(successMsg)
 
 	// 保存结果
-	result := &common.ScanResult{
+	result := &output.ScanResult{
 		Time:   time.Now(),
-		Type:   common.VULN,
+		Type:   output.TypeVuln,
 		Target: info.Host,
 		Status: "vulnerable",
 		Details: map[string]interface{}{

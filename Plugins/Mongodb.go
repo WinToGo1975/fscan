@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/common/output"
 )
 
 // MongodbScan 执行MongoDB未授权扫描
@@ -53,9 +54,9 @@ func MongodbScan(info *common.HostInfo) error {
 			common.LogSuccess(fmt.Sprintf("MongoDB %v 未授权访问", target))
 
 			// 保存未授权访问结果
-			scanResult := &common.ScanResult{
+			scanResult := &output.ScanResult{
 				Time:   time.Now(),
-				Type:   common.VULN,
+				Type:   output.TypeVuln,
 				Target: info.Host,
 				Status: "vulnerable",
 				Details: map[string]interface{}{

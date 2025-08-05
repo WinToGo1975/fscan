@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"github.com/jlaffaye/ftp"
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/common/output"
 	"strings"
 	"sync"
 	"time"
@@ -326,9 +327,9 @@ func saveFtpResult(info *common.HostInfo, target string, result *FtpScanResult) 
 	common.LogSuccess(successMsg)
 
 	// 保存结果
-	vulnResult := &common.ScanResult{
+	vulnResult := &output.ScanResult{
 		Time:    time.Now(),
-		Type:    common.VULN,
+		Type:    output.TypeVuln,
 		Target:  info.Host,
 		Status:  "vulnerable",
 		Details: details,

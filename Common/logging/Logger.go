@@ -79,6 +79,18 @@ func (l *Logger) SetOutputMutex(mutex *sync.Mutex) {
 	l.outputMutex = mutex
 }
 
+// SetCoordinatedOutput 设置协调输出函数（用于进度条协调）
+func (l *Logger) SetCoordinatedOutput(fn func(string)) {
+	l.mu.RLock()
+	defer l.mu.RUnlock()
+	
+	for _, handler := range l.handlers {
+		if consoleHandler, ok := handler.(*ConsoleHandler); ok {
+			consoleHandler.SetCoordinatedOutput(fn)
+		}
+	}
+}
+
 // Log 记录日志
 func (l *Logger) Log(level LogLevel, content string, metadata ...map[string]interface{}) {
 	if !l.shouldLog(level) {
@@ -213,10 +225,11 @@ func (l *Logger) Initialize() {
 
 // ConsoleHandler 控制台日志处理器
 type ConsoleHandler struct {
-	config    *LoggerConfig
-	formatter LogFormatter
-	enabled   bool
-	mu        sync.RWMutex
+	config           *LoggerConfig
+	formatter        LogFormatter
+	enabled          bool
+	coordinatedOutput func(string) // 协调输出函数
+	mu               sync.RWMutex
 }
 
 // NewConsoleHandler 创建控制台处理器
@@ -243,15 +256,29 @@ func (h *ConsoleHandler) Handle(entry *LogEntry) {
 	// 使用自己的格式化器格式化消息
 	logMsg := h.formatter.Format(entry)
 
-	// 根据颜色设置输出
-	if h.config.EnableColor {
-		if colorAttr, ok := h.config.LevelColors[entry.Level]; ok {
-			color.New(colorAttr).Println(logMsg)
+	// 使用协调输出函数，如果设置了的话
+	if h.coordinatedOutput != nil {
+		if h.config.EnableColor {
+			if colorAttr, ok := h.config.LevelColors[entry.Level]; ok {
+				coloredMsg := color.New(colorAttr).Sprint(logMsg)
+				h.coordinatedOutput(coloredMsg)
+			} else {
+				h.coordinatedOutput(logMsg)
+			}
+		} else {
+			h.coordinatedOutput(logMsg)
+		}
+	} else {
+		// 回到原来的直接输出方式
+		if h.config.EnableColor {
+			if colorAttr, ok := h.config.LevelColors[entry.Level]; ok {
+				color.New(colorAttr).Println(logMsg)
+			} else {
+				fmt.Println(logMsg)
+			}
 		} else {
 			fmt.Println(logMsg)
 		}
-	} else {
-		fmt.Println(logMsg)
 	}
 
 	// 根据慢速输出设置决定是否添加延迟
@@ -265,6 +292,13 @@ func (h *ConsoleHandler) SetEnabled(enabled bool) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	h.enabled = enabled
+}
+
+// SetCoordinatedOutput 设置协调输出函数
+func (h *ConsoleHandler) SetCoordinatedOutput(fn func(string)) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.coordinatedOutput = fn
 }
 
 // IsEnabled 检查处理器是否启用

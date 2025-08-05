@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/common/output"
 )
 
 // ModbusScanResult 表示 Modbus 扫描结果
@@ -251,9 +252,9 @@ func parseModbusResponse(response []byte) string {
 // saveModbusResult 保存Modbus扫描结果
 func saveModbusResult(info *common.HostInfo, target string, result *ModbusScanResult) {
 	// 保存扫描结果
-	scanResult := &common.ScanResult{
+	scanResult := &output.ScanResult{
 		Time:   time.Now(),
-		Type:   common.VULN,
+		Type:   output.TypeVuln,
 		Target: info.Host,
 		Status: "vulnerable",
 		Details: map[string]interface{}{

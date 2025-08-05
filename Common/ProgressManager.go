@@ -72,6 +72,9 @@ func (pm *ProgressManager) InitProgress(total int64, description string) {
 	pm.isActive = true
 	pm.enabled = true
 	
+	// 为进度条保留空间
+	pm.setupProgressSpace()
+	
 	// 初始显示进度条
 	pm.renderProgress()
 }
@@ -130,33 +133,29 @@ func (pm *ProgressManager) FinishProgress() {
 	pm.isActive = false
 }
 
-// reserveProgressSpace 为进度条保留底部空间
-func (pm *ProgressManager) reserveProgressSpace() {
-	if pm.terminalHeight <= 0 {
-		return
-	}
-	
-	// 移动到底部保留区域上方
-	targetLine := pm.terminalHeight - pm.reservedLines
-	fmt.Printf("\033[%d;1H", targetLine)
-	
-	// 在底部创建空行
-	for i := 0; i < pm.reservedLines; i++ {
-		fmt.Println()
-	}
-	
-	// 回到内容输出位置
-	fmt.Printf("\033[%d;1H", targetLine)
-	pm.lastContentLine = targetLine - 1
+// setupProgressSpace 设置进度条空间
+func (pm *ProgressManager) setupProgressSpace() {
+	// 简化设计：进度条在原地更新，不需要预留额外空间
+	// 只是标记进度条开始的位置
+	pm.lastContentLine = 0
+}
+
+// moveToContentArea 移动到内容输出区域
+func (pm *ProgressManager) moveToContentArea() {
+	// 对于简化的实现，直接在当前位置输出内容
+	// 不需要复杂的光标移动
+}
+
+// moveToProgressLine 移动到进度条位置
+func (pm *ProgressManager) moveToProgressLine() {
+	// 移动到行首准备重绘进度条
+	fmt.Print("\r")
 }
 
 // renderProgress 渲染进度条（使用锁避免输出冲突）
 func (pm *ProgressManager) renderProgress() {
 	pm.outputMutex.Lock()
 	defer pm.outputMutex.Unlock()
-	
-	// 清除当前行并回到行首
-	fmt.Print("\033[2K\r")
 	
 	pm.renderProgressUnsafe()
 }
@@ -308,13 +307,13 @@ func LogWithProgress(message string) {
 	pm.outputMutex.Lock()
 	defer pm.outputMutex.Unlock()
 	
-	// 清除当前进度条
+	// 清除当前行（清除进度条）
 	fmt.Print("\033[2K\r")
 	
-	// 输出消息
+	// 输出日志消息
 	fmt.Println(message)
 	
-	// 重新绘制进度条
+	// 重绘进度条
 	pm.renderProgressUnsafe()
 }
 
@@ -323,6 +322,9 @@ func (pm *ProgressManager) renderProgressUnsafe() {
 	if !pm.enabled || !pm.isActive {
 		return
 	}
+	
+	// 移动到行首并清除当前行
+	fmt.Print("\033[2K\r")
 	
 	// 生成进度条内容
 	progressBar := pm.generateProgressBar()

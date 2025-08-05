@@ -7,7 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/shadow1ng/fscan/common"
-	"golang.org/x/net/proxy"
+	"github.com/shadow1ng/fscan/common/proxy"
 	"gopkg.in/yaml.v2"
 	"net"
 	"net/http"
@@ -67,15 +67,17 @@ func InitHttpClient(ThreadsNum int, DownProxy string, Timeout time.Duration) err
 
 	// 配置Socks5代理
 	if common.Socks5Proxy != "" {
-		dialSocksProxy, err := common.Socks5Dialer(dialer)
+		proxyConfig := &proxy.ProxyConfig{
+			Type:    proxy.ProxyTypeSOCKS5,
+			Address: common.Socks5Proxy,
+			Timeout: time.Second * 10,
+		}
+		proxyManager := proxy.NewProxyManager(proxyConfig)
+		proxyDialer, err := proxyManager.GetDialer()
 		if err != nil {
 			return err
 		}
-		if contextDialer, ok := dialSocksProxy.(proxy.ContextDialer); ok {
-			tr.DialContext = contextDialer.DialContext
-		} else {
-			return errors.New("无法转换为DialContext类型")
-		}
+		tr.DialContext = proxyDialer.DialContext
 	} else if DownProxy != "" {
 		// 处理其他代理配置
 		if DownProxy == "1" {

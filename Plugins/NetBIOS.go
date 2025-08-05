@@ -52,15 +52,7 @@ func NetBIOS(info *common.HostInfo) error {
 			details["os_version"] = netbios.OsVersion
 		}
 
-		scanResult := &common.ScanResult{
-			Time:    time.Now(),
-			Type:    common.SERVICE,
-			Target:  info.Host,
-			Status:  "identified",
-			Details: details,
-		}
-
-		common.SaveResult(scanResult)
+		// NetBIOS信息已通过上面的LogSuccess记录，不需要额外保存结果
 		return nil
 	}
 	return errNetBIOS

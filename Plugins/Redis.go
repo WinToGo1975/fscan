@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/common/output"
 	"io"
 	"net"
 	"os"
@@ -62,9 +63,9 @@ func RedisScan(info *common.HostInfo) error {
 			common.LogSuccess(fmt.Sprintf("Redis无密码连接成功: %s", target))
 
 			// 保存未授权访问结果
-			scanResult := &common.ScanResult{
+			scanResult := &output.ScanResult{
 				Time:   time.Now(),
-				Type:   common.VULN,
+				Type:   output.TypeVuln,
 				Target: info.Host,
 				Status: "vulnerable",
 				Details: map[string]interface{}{
@@ -107,9 +108,9 @@ func RedisScan(info *common.HostInfo) error {
 		common.LogSuccess(fmt.Sprintf("Redis认证成功 %s [%s]", target, result.Credential.Password))
 
 		// 保存弱密码结果
-		scanResult := &common.ScanResult{
+		scanResult := &output.ScanResult{
 			Time:   time.Now(),
-			Type:   common.VULN,
+			Type:   output.TypeVuln,
 			Target: info.Host,
 			Status: "vulnerable",
 			Details: map[string]interface{}{

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"github.com/IBM/sarama"
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/common/output"
 	"strings"
 	"sync"
 	"time"
@@ -45,9 +46,9 @@ func KafkaScan(info *common.HostInfo) error {
 		common.LogSuccess(fmt.Sprintf("Kafka服务 %s 无需认证即可访问", target))
 
 		// 保存无认证访问结果
-		result := &common.ScanResult{
+		result := &output.ScanResult{
 			Time:   time.Now(),
-			Type:   common.VULN,
+			Type:   output.TypeVuln,
 			Target: info.Host,
 			Status: "vulnerable",
 			Details: map[string]interface{}{
@@ -79,9 +80,9 @@ func KafkaScan(info *common.HostInfo) error {
 	result := concurrentKafkaScan(ctx, info, credentials, common.Timeout, common.MaxRetries)
 	if result != nil {
 		// 保存爆破成功结果
-		vulnResult := &common.ScanResult{
+		vulnResult := &output.ScanResult{
 			Time:   time.Now(),
-			Type:   common.VULN,
+			Type:   output.TypeVuln,
 			Target: info.Host,
 			Status: "vulnerable",
 			Details: map[string]interface{}{

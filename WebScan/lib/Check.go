@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"github.com/google/cel-go/cel"
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/common/output"
 	"github.com/shadow1ng/fscan/webscan/info"
 	"math/rand"
 	"net/http"
@@ -90,9 +91,9 @@ func CheckMultiPoc(req *http.Request, pocs []*Poc, workers int) {
 					}
 
 					// 创建并保存扫描结果
-					result := &common.ScanResult{
+					result := &output.ScanResult{
 						Time:    time.Now(),
-						Type:    common.VULN,
+						Type:    output.TypeVuln,
 						Target:  task.Req.URL.String(),
 						Status:  "vulnerable",
 						Details: details,
@@ -495,9 +496,9 @@ func clusterpoc(oReq *http.Request, p *Poc, variableMap map[string]interface{}, 
 
 		// 保存漏洞结果（除非明确指示跳过）
 		if !skipSave {
-			result := &common.ScanResult{
+			result := &output.ScanResult{
 				Time:    time.Now(),
-				Type:    common.VULN,
+				Type:    output.TypeVuln,
 				Target:  targetURL,
 				Status:  "vulnerable",
 				Details: details,

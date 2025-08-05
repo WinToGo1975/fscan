@@ -131,6 +131,9 @@ func Parse(Info *HostInfo) error {
 	// 显示解析结果摘要
 	showParseSummary(result.Config)
 
+	// 同步变量到core包
+	syncToCore()
+
 	return nil
 }
 
@@ -498,6 +501,9 @@ func applyLogLevel() {
 			newLogger.SetProgressBar(ProgressBar)
 		}
 		newLogger.SetOutputMutex(&OutputMutex)
+		
+		// 设置协调输出函数，使用LogWithProgress
+		newLogger.SetCoordinatedOutput(LogWithProgress)
 
 		// 更新全局日志管理器
 		globalLogger = newLogger

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/common/output"
 	"strings"
 	"time"
 )
@@ -29,9 +30,9 @@ func MemcachedScan(info *common.HostInfo) error {
 
 	if result.Success {
 		// 保存成功结果
-		scanResult := &common.ScanResult{
+		scanResult := &output.ScanResult{
 			Time:   time.Now(),
-			Type:   common.VULN,
+			Type:   output.TypeVuln,
 			Target: info.Host,
 			Status: "vulnerable",
 			Details: map[string]interface{}{

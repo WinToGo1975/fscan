@@ -42,10 +42,10 @@ var (
 	LocalMode   bool   // 本地模式
 
 	// 基础认证配置
-	Username  string               // 用户名
-	Password  string               // 密码
-	Userdict  map[string][]string  // 用户字典
-	Passwords []string             // 密码列表
+	Username  string              // 用户名
+	Password  string              // 密码
+	Userdict  map[string][]string // 用户字典
+	Passwords []string            // 密码列表
 
 	// 网络配置
 	HttpProxy   string // HTTP代理
