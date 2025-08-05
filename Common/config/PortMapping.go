@@ -178,14 +178,14 @@ func getDefaultPortMap() map[int][]string {
 func (pm *ProbeMapping) GetProbesForPort(port int) []string {
 	pm.mu.RLock()
 	defer pm.mu.RUnlock()
-	
+
 	if probes, exists := pm.portMap[port]; exists {
 		// 返回副本，避免外部修改
 		result := make([]string, len(probes))
 		copy(result, probes)
 		return result
 	}
-	
+
 	// 返回默认探测器
 	result := make([]string, len(pm.defaultMap))
 	copy(result, pm.defaultMap)
@@ -196,7 +196,7 @@ func (pm *ProbeMapping) GetProbesForPort(port int) []string {
 func (pm *ProbeMapping) SetProbesForPort(port int, probes []string) {
 	pm.mu.Lock()
 	defer pm.mu.Unlock()
-	
+
 	if len(probes) > 0 {
 		// 创建副本
 		probesCopy := make([]string, len(probes))
@@ -211,11 +211,11 @@ func (pm *ProbeMapping) SetProbesForPort(port int, probes []string) {
 func (pm *ProbeMapping) AddProbeToPort(port int, probe string) {
 	pm.mu.Lock()
 	defer pm.mu.Unlock()
-	
+
 	if probe == "" {
 		return
 	}
-	
+
 	if existing, exists := pm.portMap[port]; exists {
 		// 检查是否已存在
 		for _, p := range existing {
@@ -235,7 +235,7 @@ func (pm *ProbeMapping) AddProbeToPort(port int, probe string) {
 func (pm *ProbeMapping) RemoveProbeFromPort(port int, probe string) {
 	pm.mu.Lock()
 	defer pm.mu.Unlock()
-	
+
 	if existing, exists := pm.portMap[port]; exists {
 		var result []string
 		for _, p := range existing {
@@ -243,7 +243,7 @@ func (pm *ProbeMapping) RemoveProbeFromPort(port int, probe string) {
 				result = append(result, p)
 			}
 		}
-		
+
 		if len(result) > 0 {
 			pm.portMap[port] = result
 		} else {
@@ -256,7 +256,7 @@ func (pm *ProbeMapping) RemoveProbeFromPort(port int, probe string) {
 func (pm *ProbeMapping) GetDefaultProbes() []string {
 	pm.mu.RLock()
 	defer pm.mu.RUnlock()
-	
+
 	result := make([]string, len(pm.defaultMap))
 	copy(result, pm.defaultMap)
 	return result
@@ -266,7 +266,7 @@ func (pm *ProbeMapping) GetDefaultProbes() []string {
 func (pm *ProbeMapping) SetDefaultProbes(probes []string) {
 	pm.mu.Lock()
 	defer pm.mu.Unlock()
-	
+
 	if len(probes) > 0 {
 		defaultCopy := make([]string, len(probes))
 		copy(defaultCopy, probes)
@@ -278,7 +278,7 @@ func (pm *ProbeMapping) SetDefaultProbes(probes []string) {
 func (pm *ProbeMapping) GetAllPortMappings() map[int][]string {
 	pm.mu.RLock()
 	defer pm.mu.RUnlock()
-	
+
 	result := make(map[int][]string)
 	for port, probes := range pm.portMap {
 		probesCopy := make([]string, len(probes))
@@ -292,12 +292,12 @@ func (pm *ProbeMapping) GetAllPortMappings() map[int][]string {
 func (pm *ProbeMapping) GetMappedPorts() []int {
 	pm.mu.RLock()
 	defer pm.mu.RUnlock()
-	
+
 	ports := make([]int, 0, len(pm.portMap))
 	for port := range pm.portMap {
 		ports = append(ports, port)
 	}
-	
+
 	sort.Ints(ports)
 	return ports
 }
@@ -306,7 +306,7 @@ func (pm *ProbeMapping) GetMappedPorts() []int {
 func (pm *ProbeMapping) HasMappingForPort(port int) bool {
 	pm.mu.RLock()
 	defer pm.mu.RUnlock()
-	
+
 	_, exists := pm.portMap[port]
 	return exists
 }
@@ -315,7 +315,7 @@ func (pm *ProbeMapping) HasMappingForPort(port int) bool {
 func (pm *ProbeMapping) GetProbeCount(port int) int {
 	pm.mu.RLock()
 	defer pm.mu.RUnlock()
-	
+
 	if probes, exists := pm.portMap[port]; exists {
 		return len(probes)
 	}
@@ -326,7 +326,7 @@ func (pm *ProbeMapping) GetProbeCount(port int) int {
 func (pm *ProbeMapping) ResetToDefaults() {
 	pm.mu.Lock()
 	defer pm.mu.Unlock()
-	
+
 	pm.defaultMap = getDefaultProbeMap()
 	pm.portMap = getDefaultPortMap()
 }
@@ -335,7 +335,7 @@ func (pm *ProbeMapping) ResetToDefaults() {
 func (pm *ProbeMapping) ClearPortMapping(port int) {
 	pm.mu.Lock()
 	defer pm.mu.Unlock()
-	
+
 	delete(pm.portMap, port)
 }
 
@@ -343,7 +343,7 @@ func (pm *ProbeMapping) ClearPortMapping(port int) {
 func (pm *ProbeMapping) ClearAllMappings() {
 	pm.mu.Lock()
 	defer pm.mu.Unlock()
-	
+
 	pm.portMap = make(map[int][]string)
 }
 
@@ -359,31 +359,4 @@ func GetGlobalProbeMapping() *ProbeMapping {
 		globalProbeMapping = NewProbeMapping()
 	})
 	return globalProbeMapping
-}
-
-// SetGlobalProbeMapping 设置全局探测器映射实例
-func SetGlobalProbeMapping(mapping *ProbeMapping) {
-	globalProbeMapping = mapping
-}
-
-// 便利函数，直接使用全局实例
-
-// GetProbesForPort 获取指定端口的探测器列表（全局函数）
-func GetProbesForPort(port int) []string {
-	return GetGlobalProbeMapping().GetProbesForPort(port)
-}
-
-// GetDefaultProbes 获取默认探测器列表（全局函数）
-func GetDefaultProbes() []string {
-	return GetGlobalProbeMapping().GetDefaultProbes()
-}
-
-// SetProbesForPort 设置指定端口的探测器列表（全局函数）
-func SetProbesForPort(port int, probes []string) {
-	GetGlobalProbeMapping().SetProbesForPort(port, probes)
-}
-
-// GetMappedPorts 获取所有已映射的端口列表（全局函数）
-func GetMappedPorts() []int {
-	return GetGlobalProbeMapping().GetMappedPorts()
 }

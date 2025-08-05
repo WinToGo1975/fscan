@@ -27,7 +27,7 @@ func (f *StandardFormatter) Format(entry *LogEntry) string {
 	elapsed := time.Since(f.startTime)
 	timeStr := f.formatElapsedTime(elapsed)
 	prefix := f.getLevelPrefix(entry.Level)
-	
+
 	return fmt.Sprintf("[%s] %s %s", timeStr, prefix, entry.Content)
 }
 
@@ -75,40 +75,24 @@ type DetailedFormatter struct {
 	includeMetadata bool
 }
 
-// NewDetailedFormatter 创建详细格式化器
-func NewDetailedFormatter(includeSource, includeMetadata bool) *DetailedFormatter {
-	return &DetailedFormatter{
-		StandardFormatter: StandardFormatter{startTime: time.Now()},
-		includeSource:     includeSource,
-		includeMetadata:   includeMetadata,
-	}
-}
-
 // Format 格式化日志条目（包含详细信息）
 func (f *DetailedFormatter) Format(entry *LogEntry) string {
 	baseFormat := f.StandardFormatter.Format(entry)
-	
+
 	if f.includeSource && entry.Source != "" {
 		baseFormat += fmt.Sprintf(" [%s]", entry.Source)
 	}
-	
+
 	if f.includeMetadata && len(entry.Metadata) > 0 {
 		baseFormat += fmt.Sprintf(" %v", entry.Metadata)
 	}
-	
+
 	return baseFormat
 }
 
 // JSONFormatter JSON格式化器
 type JSONFormatter struct {
 	startTime time.Time
-}
-
-// NewJSONFormatter 创建JSON格式化器
-func NewJSONFormatter() *JSONFormatter {
-	return &JSONFormatter{
-		startTime: time.Now(),
-	}
 }
 
 // SetStartTime 设置开始时间
@@ -119,23 +103,23 @@ func (f *JSONFormatter) SetStartTime(startTime time.Time) {
 // Format 格式化为JSON格式
 func (f *JSONFormatter) Format(entry *LogEntry) string {
 	elapsed := time.Since(f.startTime)
-	
+
 	jsonStr := fmt.Sprintf(`{"level":"%s","time":"%s","elapsed_ms":%d,"content":"%s"`,
 		entry.Level,
 		entry.Time.Format("2006-01-02T15:04:05.000Z07:00"),
 		elapsed.Milliseconds(),
 		entry.Content)
-	
+
 	if entry.Source != "" {
 		jsonStr += fmt.Sprintf(`,"source":"%s"`, entry.Source)
 	}
-	
+
 	if len(entry.Metadata) > 0 {
 		jsonStr += `,"metadata":`
 		// 这里为简化处理，使用简单的格式
 		jsonStr += fmt.Sprintf(`%v`, entry.Metadata)
 	}
-	
+
 	jsonStr += "}"
 	return jsonStr
 }

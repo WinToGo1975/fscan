@@ -38,7 +38,7 @@ func GetText(key string, args ...interface{}) string {
 	if lang == "" {
 		lang = LangZH
 	}
-	
+
 	if textMap, exists := coreMessages[key]; exists {
 		if text, langExists := textMap[lang]; langExists {
 			if len(args) > 0 {
@@ -48,11 +48,6 @@ func GetText(key string, args ...interface{}) string {
 		}
 	}
 	return key // 找不到时返回key
-}
-
-// T 简化别名
-func T(key string, args ...interface{}) string {
-	return GetText(key, args...)
 }
 
 // SetLanguage 设置语言（保持兼容性）

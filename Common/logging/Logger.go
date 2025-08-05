@@ -15,14 +15,14 @@ import (
 
 // Logger 日志管理器
 type Logger struct {
-	mu            sync.RWMutex
-	config        *LoggerConfig
-	formatter     LogFormatter
-	handlers      []LogHandler
-	scanStatus    *ScanStatus
-	progressBar   ProgressDisplay
-	outputMutex   *sync.Mutex
-	initialized   bool
+	mu          sync.RWMutex
+	config      *LoggerConfig
+	formatter   LogFormatter
+	handlers    []LogHandler
+	scanStatus  *ScanStatus
+	progressBar ProgressDisplay
+	outputMutex *sync.Mutex
+	initialized bool
 }
 
 // NewLogger 创建新的日志管理器
@@ -223,7 +223,7 @@ type ConsoleHandler struct {
 func NewConsoleHandler(config *LoggerConfig) *ConsoleHandler {
 	formatter := NewStandardFormatter()
 	formatter.SetStartTime(config.StartTime)
-	
+
 	return &ConsoleHandler{
 		config:    config,
 		formatter: formatter,
@@ -272,25 +272,6 @@ func (h *ConsoleHandler) IsEnabled() bool {
 	h.mu.RLock()
 	defer h.mu.RUnlock()
 	return h.enabled
-}
-
-// 全局日志管理器实例
-var (
-	globalLogger *Logger
-	initOnce     sync.Once
-)
-
-// GetGlobalLogger 获取全局日志管理器
-func GetGlobalLogger() *Logger {
-	initOnce.Do(func() {
-		globalLogger = NewLogger(DefaultLoggerConfig())
-	})
-	return globalLogger
-}
-
-// SetGlobalLogger 设置全局日志管理器
-func SetGlobalLogger(logger *Logger) {
-	globalLogger = logger
 }
 
 // 错误检查函数（保持原有逻辑）

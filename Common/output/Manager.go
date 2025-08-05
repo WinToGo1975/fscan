@@ -10,17 +10,17 @@ import (
 
 // Manager 输出管理器
 type Manager struct {
-	mu           sync.RWMutex
-	config       *ManagerConfig
-	writer       OutputWriter
-	reader       OutputReader
-	statistics   *Statistics
-	buffer       []*ScanResult
-	bufferMutex  sync.Mutex
-	flushTicker  *time.Ticker
-	stopChan     chan struct{}
-	initialized  bool
-	closed       bool
+	mu          sync.RWMutex
+	config      *ManagerConfig
+	writer      OutputWriter
+	reader      OutputReader
+	statistics  *Statistics
+	buffer      []*ScanResult
+	bufferMutex sync.Mutex
+	flushTicker *time.Ticker
+	stopChan    chan struct{}
+	initialized bool
+	closed      bool
 }
 
 // NewManager 创建新的输出管理器
@@ -56,7 +56,7 @@ func NewManager(config *ManagerConfig) (*Manager, error) {
 	// 如果启用缓冲，初始化缓冲区
 	if config.EnableBuffer {
 		manager.buffer = make([]*ScanResult, 0, config.BufferSize)
-		
+
 		// 如果启用自动刷新，启动定时器
 		if config.AutoFlush {
 			manager.startAutoFlush()
@@ -299,7 +299,7 @@ func (m *Manager) IsClosed() bool {
 func (m *Manager) GetConfig() *ManagerConfig {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	
+
 	// 返回配置副本
 	config := *m.config
 	return &config
@@ -354,26 +354,9 @@ func (m *Manager) UpdateConfig(updates map[string]interface{}) error {
 // 全局输出管理器实例
 var (
 	globalManager *Manager
-	managerOnce   sync.Once
 )
-
-// GetGlobalManager 获取全局输出管理器
-func GetGlobalManager() *Manager {
-	return globalManager
-}
 
 // SetGlobalManager 设置全局输出管理器
 func SetGlobalManager(manager *Manager) {
 	globalManager = manager
-}
-
-// InitGlobalManager 初始化全局输出管理器
-func InitGlobalManager(config *ManagerConfig) error {
-	manager, err := NewManager(config)
-	if err != nil {
-		return err
-	}
-	
-	SetGlobalManager(manager)
-	return nil
 }

@@ -69,9 +69,9 @@ func getGlobalParser() *Parser {
 func Parse(Info *HostInfo) error {
 	// 首先应用LogLevel配置到日志系统
 	applyLogLevel()
-	
+
 	parser := getGlobalParser()
-	
+
 	// 构建输入参数
 	input := &AllInputs{
 		Credential: &parsers.CredentialInput{
@@ -316,168 +316,6 @@ func updateGlobalVariables(config *parsers.ParsedConfig, info *HostInfo) error {
 	return nil
 }
 
-// 保持原有的独立解析函数以确保向后兼容性
-
-// ParseUser 解析用户名配置 - 兼容接口
-func ParseUser() error {
-	parser := getGlobalParser()
-	input := &parsers.CredentialInput{
-		Username:  Username,
-		UsersFile: UsersFile,
-		AddUsers:  AddUsers,
-	}
-
-	result, err := parser.credentialParser.Parse(input, parser.options)
-	if err != nil {
-		return err
-	}
-
-	// 更新全局变量
-	if len(result.Config.Credentials.Usernames) > 0 {
-		for serviceName := range Userdict {
-			Userdict[serviceName] = result.Config.Credentials.Usernames
-		}
-	}
-
-	return nil
-}
-
-// ParsePass 解析密码配置 - 兼容接口
-func ParsePass(Info *HostInfo) error {
-	parser := getGlobalParser()
-	
-	// 处理密码
-	credInput := &parsers.CredentialInput{
-		Password:      Password,
-		PasswordsFile: PasswordsFile,
-		AddPasswords:  AddPasswords,
-		HashValue:     HashValue,
-		HashFile:      HashFile,
-	}
-
-	credResult, err := parser.credentialParser.Parse(credInput, parser.options)
-	if err != nil {
-		LogError(fmt.Sprintf("密码解析失败: %v", err))
-	} else if credResult.Config.Credentials != nil {
-		if len(credResult.Config.Credentials.Passwords) > 0 {
-			Passwords = credResult.Config.Credentials.Passwords
-		}
-		if len(credResult.Config.Credentials.HashValues) > 0 {
-			HashValues = credResult.Config.Credentials.HashValues
-		}
-		if len(credResult.Config.Credentials.HashBytes) > 0 {
-			HashBytes = credResult.Config.Credentials.HashBytes
-		}
-	}
-
-	// 处理URL和主机
-	targetInput := &parsers.TargetInput{
-		TargetURL:    TargetURL,
-		URLsFile:     URLsFile,
-		Host:         Info.Host,
-		HostsFile:    HostsFile,
-		Ports:        Ports,
-		PortsFile:    PortsFile,
-		AddPorts:     AddPorts,
-		ExcludePorts: ExcludePorts,
-	}
-
-	targetResult, err := parser.targetParser.Parse(targetInput, parser.options)
-	if err != nil {
-		LogError(fmt.Sprintf("目标解析失败: %v", err))
-	} else if targetResult.Config.Targets != nil {
-		if len(targetResult.Config.Targets.URLs) > 0 {
-			URLs = targetResult.Config.Targets.URLs
-		}
-		if len(targetResult.Config.Targets.Hosts) > 0 {
-			Info.Host = joinStrings(targetResult.Config.Targets.Hosts, ",")
-		}
-		if len(targetResult.Config.Targets.Ports) > 0 {
-			Ports = joinInts(targetResult.Config.Targets.Ports, ",")
-		}
-	}
-
-	return nil
-}
-
-// ParseInput 解析输入参数 - 兼容接口
-func ParseInput(Info *HostInfo) error {
-	parser := getGlobalParser()
-
-	// 网络配置解析
-	networkInput := &parsers.NetworkInput{
-		HttpProxy:   HttpProxy,
-		Socks5Proxy: Socks5Proxy,
-		Timeout:     Timeout,
-		WebTimeout:  WebTimeout,
-		DisablePing: DisablePing,
-		DnsLog:      DnsLog,
-		UserAgent:   UserAgent,
-		Cookie:      Cookie,
-	}
-
-	networkResult, err := parser.networkParser.Parse(networkInput, parser.options)
-	if err != nil {
-		return fmt.Errorf("网络配置解析失败: %v", err)
-	}
-
-	// 更新全局变量
-	if networkResult.Config.Network != nil {
-		HttpProxy = networkResult.Config.Network.HttpProxy
-		Socks5Proxy = networkResult.Config.Network.Socks5Proxy
-		if networkResult.Config.Network.Timeout > 0 {
-			Timeout = int64(networkResult.Config.Network.Timeout.Seconds())
-		}
-		if networkResult.Config.Network.WebTimeout > 0 {
-			WebTimeout = int64(networkResult.Config.Network.WebTimeout.Seconds())
-		}
-		UserAgent = networkResult.Config.Network.UserAgent
-		Cookie = networkResult.Config.Network.Cookie
-		DisablePing = networkResult.Config.Network.DisablePing
-		DnsLog = networkResult.Config.Network.EnableDNSLog
-	}
-
-	// 验证配置
-	validationInput := &parsers.ValidationInput{
-		ScanMode:    ScanMode,
-		LocalMode:   LocalMode,
-		HasHosts:    Info.Host != "" || HostsFile != "",
-		HasURLs:     TargetURL != "" || URLsFile != "",
-		HasPorts:    Ports != "" || PortsFile != "",
-		HasProxy:    HttpProxy != "" || Socks5Proxy != "",
-		DisablePing: DisablePing,
-	}
-
-	validationResult, err := parser.validationParser.Parse(validationInput, nil, parser.options)
-	if err != nil {
-		return fmt.Errorf("参数验证失败: %v", err)
-	}
-
-	// 报告验证警告
-	for _, warning := range validationResult.Warnings {
-		LogBase(warning)
-	}
-
-	// 如果有严重错误，返回错误
-	for _, validationError := range validationResult.Errors {
-		LogError(validationError.Error())
-	}
-
-	return nil
-}
-
-// 保持原有的工具函数
-
-// ReadFileLines 读取文件行 - 兼容接口
-func ReadFileLines(filename string) ([]string, error) {
-	parser := getGlobalParser()
-	result, err := parser.fileReader.ReadFile(filename)
-	if err != nil {
-		return nil, err
-	}
-	return result.Lines, nil
-}
-
 // RemoveDuplicate 去重函数 - 保持原有实现
 func RemoveDuplicate(old []string) []string {
 	temp := make(map[string]struct{})
@@ -517,23 +355,6 @@ func joinInts(slice []int, sep string) string {
 		result += sep + fmt.Sprintf("%d", slice[i])
 	}
 	return result
-}
-
-// GetParser 获取解析器实例 - 新增API
-func GetParser() *Parser {
-	return getGlobalParser()
-}
-
-// SetParserOptions 设置解析器选项 - 新增API
-func SetParserOptions(options *parsers.ParserOptions) {
-	globalParser = NewParser(options)
-}
-
-// ClearParserCache 清空解析器缓存 - 新增API
-func ClearParserCache() {
-	if globalParser != nil && globalParser.fileReader != nil {
-		globalParser.fileReader.ClearCache()
-	}
 }
 
 // showParseSummary 显示解析结果摘要
@@ -612,7 +433,7 @@ func applyLogLevel() {
 	if LogLevel == "" {
 		return // 使用默认级别
 	}
-	
+
 	// 根据LogLevel字符串获取对应的日志级别
 	var level logging.LogLevel
 	switch LogLevel {
@@ -653,15 +474,15 @@ func applyLogLevel() {
 			return // 无效的级别，保持默认
 		}
 	}
-	
+
 	// 更新全局日志管理器的级别
 	if globalLogger != nil {
 		config := &logging.LoggerConfig{
-			Level:       level,
-			EnableColor: !NoColor,
-			SlowOutput:  SlowLogOutput,
+			Level:        level,
+			EnableColor:  !NoColor,
+			SlowOutput:   SlowLogOutput,
 			ShowProgress: true,
-			StartTime:   StartTime,
+			StartTime:    StartTime,
 			LevelColors: map[logging.LogLevel]color.Attribute{
 				logging.LevelError:   color.FgBlue,
 				logging.LevelBase:    color.FgYellow,
@@ -670,13 +491,13 @@ func applyLogLevel() {
 				logging.LevelDebug:   color.FgWhite,
 			},
 		}
-		
+
 		newLogger := logging.NewLogger(config)
 		if ProgressBar != nil {
 			newLogger.SetProgressBar(ProgressBar)
 		}
 		newLogger.SetOutputMutex(&OutputMutex)
-		
+
 		// 更新全局日志管理器
 		globalLogger = newLogger
 		status = newLogger.GetScanStatus()

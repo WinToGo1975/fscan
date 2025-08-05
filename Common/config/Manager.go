@@ -9,29 +9,29 @@ import (
 
 // Manager 配置管理器，统一管理所有配置
 type Manager struct {
-	mu                sync.RWMutex
-	config            *Config
-	serviceDict       *ServiceDictionary
-	probeMapping      *ProbeMapping
-	scanOptions       *ScanOptionsManager
-	initialized       bool
-	lastUpdate        time.Time
+	mu           sync.RWMutex
+	config       *Config
+	serviceDict  *ServiceDictionary
+	probeMapping *ProbeMapping
+	scanOptions  *ScanOptionsManager
+	initialized  bool
+	lastUpdate   time.Time
 }
 
 // NewManager 创建配置管理器
 func NewManager() *Manager {
 	m := &Manager{
-		config:            NewConfig(),
-		serviceDict:       NewServiceDictionary(),
-		probeMapping:      NewProbeMapping(),
-		scanOptions:       NewScanOptionsManager(),
-		initialized:       true,
-		lastUpdate:        time.Now(),
+		config:       NewConfig(),
+		serviceDict:  NewServiceDictionary(),
+		probeMapping: NewProbeMapping(),
+		scanOptions:  NewScanOptionsManager(),
+		initialized:  true,
+		lastUpdate:   time.Now(),
 	}
-	
+
 	// 设置默认值
 	m.scanOptions.SetDefaults()
-	
+
 	return m
 }
 
@@ -39,7 +39,7 @@ func NewManager() *Manager {
 func (m *Manager) GetConfig() *Config {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	
+
 	return m.scanOptions.GetConfig()
 }
 
@@ -47,7 +47,7 @@ func (m *Manager) GetConfig() *Config {
 func (m *Manager) SetConfig(config *Config) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	
+
 	if config != nil {
 		m.scanOptions.SetConfig(config)
 		m.config = config
@@ -59,7 +59,7 @@ func (m *Manager) SetConfig(config *Config) {
 func (m *Manager) GetServiceDictionary() *ServiceDictionary {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	
+
 	return m.serviceDict
 }
 
@@ -67,7 +67,7 @@ func (m *Manager) GetServiceDictionary() *ServiceDictionary {
 func (m *Manager) GetProbeMapping() *ProbeMapping {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	
+
 	return m.probeMapping
 }
 
@@ -75,7 +75,7 @@ func (m *Manager) GetProbeMapping() *ProbeMapping {
 func (m *Manager) GetScanOptions() *ScanOptionsManager {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	
+
 	return m.scanOptions
 }
 
@@ -83,7 +83,7 @@ func (m *Manager) GetScanOptions() *ScanOptionsManager {
 func (m *Manager) SetProgressBar(pb *progressbar.ProgressBar) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	
+
 	if m.config.Application != nil {
 		m.config.Application.ProgressBar = pb
 		m.lastUpdate = time.Now()
@@ -94,7 +94,7 @@ func (m *Manager) SetProgressBar(pb *progressbar.ProgressBar) {
 func (m *Manager) GetProgressBar() *progressbar.ProgressBar {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	
+
 	if m.config.Application != nil {
 		return m.config.Application.ProgressBar
 	}
@@ -105,7 +105,7 @@ func (m *Manager) GetProgressBar() *progressbar.ProgressBar {
 func (m *Manager) GetVersion() string {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	
+
 	return m.config.Application.Version.Full
 }
 
@@ -113,7 +113,7 @@ func (m *Manager) GetVersion() string {
 func (m *Manager) SetVersion(version string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	
+
 	if m.config.Application != nil {
 		m.config.Application.Version.Full = version
 		m.lastUpdate = time.Now()
@@ -124,7 +124,7 @@ func (m *Manager) SetVersion(version string) {
 func (m *Manager) GetOutputMutex() *sync.Mutex {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	
+
 	if m.config.Application != nil {
 		return &m.config.Application.OutputMutex
 	}
@@ -135,11 +135,11 @@ func (m *Manager) GetOutputMutex() *sync.Mutex {
 func (m *Manager) SetDefaults() {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	
+
 	m.scanOptions.SetDefaults()
 	m.serviceDict.ResetToDefaults()
 	m.probeMapping.ResetToDefaults()
-	
+
 	// 设置应用程序默认值
 	if m.config.Application != nil {
 		m.config.Application.Version = Version{
@@ -149,7 +149,7 @@ func (m *Manager) SetDefaults() {
 			Full:  "2.0.2",
 		}
 	}
-	
+
 	m.lastUpdate = time.Now()
 }
 
@@ -157,14 +157,14 @@ func (m *Manager) SetDefaults() {
 func (m *Manager) ValidateAll() []string {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	
+
 	var warnings []string
-	
+
 	// 验证扫描选项
 	warnings = append(warnings, m.scanOptions.ValidateConfig()...)
-	
+
 	// 可以添加其他模块的验证逻辑
-	
+
 	return warnings
 }
 
@@ -172,16 +172,16 @@ func (m *Manager) ValidateAll() []string {
 func (m *Manager) GetSummary() map[string]interface{} {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	
+
 	summary := m.scanOptions.GetSummary()
-	
+
 	// 添加其他模块信息
 	summary["service_count"] = len(m.serviceDict.GetServiceNames())
 	summary["password_count"] = m.serviceDict.GetPasswordCount()
 	summary["mapped_ports_count"] = len(m.probeMapping.GetMappedPorts())
 	summary["version"] = m.GetVersion()
 	summary["last_updated"] = m.lastUpdate
-	
+
 	return summary
 }
 
@@ -189,7 +189,7 @@ func (m *Manager) GetSummary() map[string]interface{} {
 func (m *Manager) Reset() {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	
+
 	m.config = NewConfig()
 	m.serviceDict.ResetToDefaults()
 	m.probeMapping.ResetToDefaults()
@@ -202,7 +202,7 @@ func (m *Manager) Reset() {
 func (m *Manager) IsInitialized() bool {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	
+
 	return m.initialized
 }
 
@@ -210,7 +210,7 @@ func (m *Manager) IsInitialized() bool {
 func (m *Manager) GetLastUpdate() time.Time {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	
+
 	return m.lastUpdate
 }
 
@@ -228,28 +228,6 @@ func GetGlobalManager() *Manager {
 	return globalManager
 }
 
-// SetGlobalManager 设置全局配置管理器实例
-func SetGlobalManager(manager *Manager) {
-	globalManager = manager
-}
-
-// 便利函数，直接使用全局实例
-
-// GetGlobalConfig 获取全局配置
-func GetGlobalManagerConfig() *Config {
-	return GetGlobalManager().GetConfig()
-}
-
-// SetGlobalManagerConfig 设置全局配置
-func SetGlobalManagerConfig(config *Config) {
-	GetGlobalManager().SetConfig(config)
-}
-
-// GetGlobalVersion 获取全局版本信息
-func GetGlobalVersion() string {
-	return GetGlobalManager().GetVersion()
-}
-
 // SetGlobalVersion 设置全局版本信息
 func SetGlobalVersion(version string) {
 	GetGlobalManager().SetVersion(version)
@@ -258,29 +236,4 @@ func SetGlobalVersion(version string) {
 // GetGlobalProgressBar 获取全局进度条
 func GetGlobalProgressBar() *progressbar.ProgressBar {
 	return GetGlobalManager().GetProgressBar()
-}
-
-// SetGlobalProgressBar 设置全局进度条
-func SetGlobalProgressBar(pb *progressbar.ProgressBar) {
-	GetGlobalManager().SetProgressBar(pb)
-}
-
-// GetGlobalOutputMutex 获取全局输出互斥锁
-func GetGlobalOutputMutex() *sync.Mutex {
-	return GetGlobalManager().GetOutputMutex()
-}
-
-// SetGlobalDefaults 设置全局默认值
-func SetGlobalManagerDefaults() {
-	GetGlobalManager().SetDefaults()
-}
-
-// ValidateAllGlobal 验证全局配置
-func ValidateAllGlobal() []string {
-	return GetGlobalManager().ValidateAll()
-}
-
-// GetGlobalManagerSummary 获取全局配置摘要
-func GetGlobalManagerSummary() map[string]interface{} {
-	return GetGlobalManager().GetSummary()
 }
