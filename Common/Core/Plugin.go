@@ -162,157 +162,11 @@ func (pm *PluginManager) RegisterPlugin(plugin *ScanPlugin) error {
 	return nil
 }
 
-// GetPlugin 获取指定名称的插件
-func (pm *PluginManager) GetPlugin(name string) (*ScanPlugin, bool) {
-	pm.mu.RLock()
-	defer pm.mu.RUnlock()
-	plugin, exists := pm.plugins[name]
-	return plugin, exists
-}
-
-// GetPluginsByType 获取指定类型的所有插件
-func (pm *PluginManager) GetPluginsByType(pluginType string) []*ScanPlugin {
-	pm.mu.RLock()
-	defer pm.mu.RUnlock()
-	
-	plugins := make([]*ScanPlugin, 0)
-	if typePlugins, exists := pm.types[pluginType]; exists {
-		for _, plugin := range typePlugins {
-			if plugin.IsEnabled() {
-				plugins = append(plugins, plugin)
-			}
-		}
-	}
-	return plugins
-}
-
-// GetPluginsByPort 获取支持指定端口的所有插件
-func (pm *PluginManager) GetPluginsByPort(port int) []*ScanPlugin {
-	pm.mu.RLock()
-	defer pm.mu.RUnlock()
-	
-	plugins := make([]*ScanPlugin, 0)
-	
-	// 检查按端口索引的插件
-	if portPlugins, exists := pm.ports[port]; exists {
-		for _, plugin := range portPlugins {
-			if plugin.IsEnabled() {
-				plugins = append(plugins, plugin)
-			}
-		}
-	}
-	
-	// 检查支持所有端口的插件
-	for _, plugin := range pm.plugins {
-		if len(plugin.Ports) == 0 && plugin.IsEnabled() {
-			plugins = append(plugins, plugin)
-		}
-	}
-	
-	return plugins
-}
-
-// GetAllPlugins 获取所有插件
-func (pm *PluginManager) GetAllPlugins() map[string]*ScanPlugin {
-	pm.mu.RLock()
-	defer pm.mu.RUnlock()
-	
-	// 创建副本避免并发修改
-	result := make(map[string]*ScanPlugin)
-	for name, plugin := range pm.plugins {
-		result[name] = plugin
-	}
-	return result
-}
-
-// EnablePlugin 启用插件
-func (pm *PluginManager) EnablePlugin(name string) error {
-	pm.mu.Lock()
-	defer pm.mu.Unlock()
-	
-	plugin, exists := pm.plugins[name]
-	if !exists {
-		return fmt.Errorf("plugin %s not found", name)
-	}
-	
-	plugin.Enabled = true
-	return nil
-}
-
-// DisablePlugin 禁用插件
-func (pm *PluginManager) DisablePlugin(name string) error {
-	pm.mu.Lock()
-	defer pm.mu.Unlock()
-	
-	plugin, exists := pm.plugins[name]
-	if !exists {
-		return fmt.Errorf("plugin %s not found", name)
-	}
-	
-	plugin.Enabled = false
-	return nil
-}
-
-// UnregisterPlugin 注销插件
-func (pm *PluginManager) UnregisterPlugin(name string) error {
-	pm.mu.Lock()
-	defer pm.mu.Unlock()
-	
-	plugin, exists := pm.plugins[name]
-	if !exists {
-		return fmt.Errorf("plugin %s not found", name)
-	}
-	
-	// 从主索引删除
-	delete(pm.plugins, name)
-	
-	// 从类型索引删除
-	for _, pluginType := range plugin.Types {
-		if typePlugins, exists := pm.types[pluginType]; exists {
-			for i, p := range typePlugins {
-				if p.Name == name {
-					pm.types[pluginType] = append(typePlugins[:i], typePlugins[i+1:]...)
-					break
-				}
-			}
-		}
-	}
-	
-	// 从端口索引删除
-	for _, port := range plugin.Ports {
-		if portPlugins, exists := pm.ports[port]; exists {
-			for i, p := range portPlugins {
-				if p.Name == name {
-					pm.ports[port] = append(portPlugins[:i], portPlugins[i+1:]...)
-					break
-				}
-			}
-		}
-	}
-	
-	return nil
-}
-
-// GetPluginCount 获取插件总数
-func (pm *PluginManager) GetPluginCount() int {
-	pm.mu.RLock()
-	defer pm.mu.RUnlock()
-	return len(pm.plugins)
-}
-
-// GetEnabledPluginCount 获取启用的插件数量
-func (pm *PluginManager) GetEnabledPluginCount() int {
-	pm.mu.RLock()
-	defer pm.mu.RUnlock()
-	
-	count := 0
-	for _, plugin := range pm.plugins {
-		if plugin.IsEnabled() {
-			count++
-		}
-	}
-	return count
-}
+// ========================================================================================
+// 未使用的插件管理器方法已删除（死代码清理）
+// 包括：GetPlugin, GetPluginsByType, GetPluginsByPort, GetAllPlugins,
+// EnablePlugin, DisablePlugin, UnregisterPlugin, GetPluginCount, GetEnabledPluginCount
+// ========================================================================================
 
 // =============================================================================
 // 全局插件管理函数 (保持向后兼容)
@@ -341,10 +195,7 @@ func RegisterPlugin(name string, plugin ScanPlugin) error {
 	return nil
 }
 
-// GetGlobalPluginManager 获取全局插件管理器
-func GetGlobalPluginManager() *PluginManager {
-	return globalPluginManager
-}
+// GetGlobalPluginManager 方法已删除（死代码清理）
 
 // 向后兼容的全局变量 (已废弃，建议使用PluginManager)
 var LegacyPluginManager = make(map[string]ScanPlugin)

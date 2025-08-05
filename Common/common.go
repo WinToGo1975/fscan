@@ -51,9 +51,7 @@ func RegisterPlugin(name string, plugin ScanPlugin) {
 	}
 }
 
-func GetGlobalPluginManager() *core.PluginManager {
-	return core.GetGlobalPluginManager()
-}
+// GetGlobalPluginManager 函数已删除（死代码清理）
 
 // =============================================================================
 // 日志系统简化接口

@@ -21,12 +21,7 @@ var (
 // =============================================================================
 
 const (
-	ScanModeAll      = "all"      // 全扫描模式
-	ScanModePortScan = "portscan" // 端口扫描模式
-	ScanModeTcpScan  = "tcpscan"  // TCP扫描模式
-	ScanModeUdpScan  = "udpscan"  // UDP扫描模式
-	ScanModeWebScan  = "webscan"  // Web扫描模式
-	ScanModeNoPoc    = "nopoc"    // 无POC扫描模式
+	ScanModeAll = "all" // 全扫描模式
 )
 
 // =============================================================================
@@ -34,81 +29,9 @@ const (
 // =============================================================================
 
 const (
-	DefaultThreadNum       = 600              // 默认线程数
-	DefaultModuleThreadNum = 6                // 默认模块线程数
-	DefaultTimeout         = 3                // 默认超时时间(秒)
-	DefaultWebTimeout      = 10               // 默认Web超时时间(秒)
-	DefaultGlobalTimeout   = 7200             // 默认全局超时时间(秒)
-	DefaultLiveTop         = 1000             // 默认存活探测端口数
-	DefaultPocNum          = 20               // 默认POC线程数
-	DefaultScanMode        = ScanModeAll      // 默认扫描模式
-	DefaultLanguage        = "zh"             // 默认语言
-	DefaultLogLevel        = "base"           // 默认日志级别
-	DefaultOutputFormat    = "txt"            // 默认输出格式
-	DefaultUserAgent       = "fscan/2.0.2"   // 默认User-Agent
-	DefaultMaxTargets      = 10000            // 默认最大目标数量
-	DefaultMaxPorts        = 5000             // 默认最大端口数量
-	DefaultMaxCredentials  = 1000             // 默认最大凭据数量
-)
-
-// =============================================================================
-// 服务类型常量
-// =============================================================================
-
-const (
-	ServiceTypeSSH     = "ssh"     // SSH服务
-	ServiceTypeFTP     = "ftp"     // FTP服务
-	ServiceTypeSMB     = "smb"     // SMB服务
-	ServiceTypeMySQL   = "mysql"   // MySQL服务
-	ServiceTypeMSSQL   = "mssql"   // MSSQL服务
-	ServiceTypeOracle  = "oracle"  // Oracle服务
-	ServiceTypeRedis   = "redis"   // Redis服务
-	ServiceTypeMongo   = "mongo"   // MongoDB服务
-	ServiceTypeHTTP    = "http"    // HTTP服务
-	ServiceTypeHTTPS   = "https"   // HTTPS服务
-	ServiceTypeTelnet  = "telnet"  // Telnet服务
-	ServiceTypeLDAP    = "ldap"    // LDAP服务
-	ServiceTypeVNC     = "vnc"     // VNC服务
-	ServiceTypeRDP     = "rdp"     // RDP服务
-)
-
-// =============================================================================
-// 输出格式常量
-// =============================================================================
-
-const (
-	OutputFormatTXT  = "txt"  // 文本格式
-	OutputFormatJSON = "json" // JSON格式
-	OutputFormatCSV  = "csv"  // CSV格式
-	OutputFormatXML  = "xml"  // XML格式
-)
-
-// =============================================================================
-// 错误常量
-// =============================================================================
-
-const (
-	ErrInvalidIP          = "invalid_ip"          // 无效IP地址
-	ErrInvalidPort        = "invalid_port"        // 无效端口
-	ErrInvalidURL         = "invalid_url"         // 无效URL
-	ErrFileNotFound       = "file_not_found"      // 文件未找到
-	ErrConnectionTimeout  = "connection_timeout"  // 连接超时
-	ErrConnectionRefused  = "connection_refused"  // 连接被拒绝
-	ErrAuthenticationFail = "authentication_fail" // 认证失败
-	ErrPermissionDenied   = "permission_denied"   // 权限不足
-	ErrInvalidFormat      = "invalid_format"      // 格式无效
-	ErrResourceNotFound   = "resource_not_found"  // 资源未找到
-)
-
-// =============================================================================
-// 版本信息常量
-// =============================================================================
-
-const (
-	Version     = "2.0.2"                          // 版本号
-	BuildTime   = "2024-01-01 00:00:00"           // 构建时间
-	GitCommit   = "unknown"                        // Git提交哈希
-	Description = "Fast comprehensive scanner"     // 项目描述
-	Author      = "shadow1ng"                      // 作者
-	Repository  = "github.com/shadow1ng/fscan"    // 仓库地址
+	DefaultThreadNum = 600         // 默认线程数
+	DefaultTimeout   = 3           // 默认超时时间(秒)
+	DefaultScanMode  = ScanModeAll // 默认扫描模式
+	DefaultLanguage  = "zh"        // 默认语言
+	DefaultLogLevel  = "base"      // 默认日志级别
 )
