@@ -52,9 +52,8 @@ type ScanControlConfig struct {
 	ModuleThreadNum   int    `json:"module_thread_num"`   // 模块内部线程数
 	Timeout           int64  `json:"timeout"`             // 单个扫描操作超时时间(秒)
 	GlobalTimeout     int64  `json:"global_timeout"`      // 整体扫描超时时间(秒)
-	LiveTop           int    `json:"live_top"`            // 显示的存活主机排名数量
+	// LiveTop 已移除，改为智能控制
 	DisablePing       bool   `json:"disable_ping"`        // 是否禁用主机存活性检测
-	UsePing           bool   `json:"use_ping"`            // 是否使用ICMP Ping检测主机存活
 	EnableFingerprint bool   `json:"enable_fingerprint"`  // 是否启用服务指纹识别
 	LocalMode         bool   `json:"local_mode"`          // 是否启用本地信息收集模式
 }
@@ -108,9 +107,7 @@ type DisplayConfig struct {
 	Silent        bool   `json:"silent"`          // 是否启用静默模式
 	NoColor       bool   `json:"no_color"`        // 是否禁用彩色输出
 	LogLevel      string `json:"log_level"`       // 日志输出级别
-	ShowProgress  bool   `json:"show_progress"`   // 是否显示进度条
-	ShowScanPlan  bool   `json:"show_scan_plan"`  // 是否显示扫描计划详情
-	SlowLogOutput bool   `json:"slow_log_output"` // 是否启用慢速日志输出
+	DisableProgress bool   `json:"disable_progress"` // 是否禁用进度条
 	Language      string `json:"language"`        // 界面语言设置
 }
 

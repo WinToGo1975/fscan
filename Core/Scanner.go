@@ -9,7 +9,6 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
-	"time"
 )
 
 // ScanTask 表示单个扫描任务
@@ -99,10 +98,6 @@ func ExecuteScanTasks(targets []common.HostInfo, strategy ScanStrategy, ch *chan
 	// 准备扫描任务
 	tasks := prepareScanTasks(targets, pluginsToRun, isCustomMode, strategy)
 
-	// 输出扫描计划
-	if common.ShowScanPlan && len(tasks) > 0 {
-		logScanPlan(tasks)
-	}
 
 	// 初始化进度条
 	if len(tasks) > 0 && common.ShowProgress {
@@ -170,8 +165,6 @@ func scheduleScanTask(pluginName string, target common.HostInfo, ch *chan struct
 	*ch <- struct{}{} // 获取并发槽位
 
 	go func() {
-		startTime := time.Now()
-
 		defer func() {
 			// 捕获并记录任何可能的panic
 			if r := recover(); r != nil {
@@ -180,11 +173,6 @@ func scheduleScanTask(pluginName string, target common.HostInfo, ch *chan struct
 			}
 
 			// 完成任务，释放资源
-			duration := time.Since(startTime)
-			if common.ShowScanPlan {
-				common.LogBase(fmt.Sprintf("完成 %s 扫描 %s:%s (耗时: %.2fs)",
-					pluginName, target.Host, target.Ports, duration.Seconds()))
-			}
 
 			wg.Done()
 			<-*ch // 释放并发槽位

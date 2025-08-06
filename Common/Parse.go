@@ -474,8 +474,8 @@ func applyLogLevel() {
 		config := &logging.LoggerConfig{
 			Level:        level,
 			EnableColor:  !NoColor,
-			SlowOutput:   SlowLogOutput,
-			ShowProgress: true,
+			SlowOutput:   false,
+			ShowProgress: ShowProgress,
 			StartTime:    StartTime,
 			LevelColors: logging.GetDefaultLevelColors(),
 		}

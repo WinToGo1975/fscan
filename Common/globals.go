@@ -70,6 +70,9 @@ var (
 	NoColor  bool   // 直接映射到base.NoColor
 	Language string // 直接映射到base.Language
 	LogLevel string // 直接映射到base.LogLevel
+	
+	// 进度条控制
+	ShowProgress bool // 计算得出：!DisableProgress
 )
 
 // =============================================================================

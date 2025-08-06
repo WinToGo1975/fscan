@@ -66,7 +66,7 @@ func (s *ServiceScanStrategy) performHostScan(hosts []string, info common.HostIn
 	if len(hosts) > 0 || len(common.HostPort) > 0 {
 		// 主机存活检测
 		if s.shouldPerformLivenessCheck(hosts) {
-			hosts = CheckLive(hosts, common.UsePing)
+			hosts = CheckLive(hosts, false)
 			common.LogBase(fmt.Sprintf("存活主机数量: %d", len(hosts)))
 		}
 
@@ -127,7 +127,7 @@ func (s *ServiceScanStrategy) PrepareTargets(info common.HostInfo) []common.Host
 	if len(hosts) > 0 || len(common.HostPort) > 0 {
 		// 主机存活检测
 		if s.shouldPerformLivenessCheck(hosts) {
-			hosts = CheckLive(hosts, common.UsePing)
+			hosts = CheckLive(hosts, false)
 		}
 
 		// 端口扫描

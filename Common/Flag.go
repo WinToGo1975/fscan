@@ -22,8 +22,6 @@ var (
 	
 	ModuleThreadNum   int
 	GlobalTimeout     int64
-	LiveTop           int
-	UsePing           bool
 	EnableFingerprint bool
 	
 	AddUsers      string
@@ -60,9 +58,7 @@ var (
 	
 	DisableSave   bool
 	Silent        bool
-	ShowProgress  bool
-	ShowScanPlan  bool
-	SlowLogOutput bool
+	DisableProgress bool
 	
 	Shellcode string
 	
@@ -148,9 +144,8 @@ func Flag(Info *HostInfo) {
 	flag.Int64Var(&Timeout, "time", 3, i18n.GetText("flag_timeout"))
 	flag.IntVar(&ModuleThreadNum, "mt", 10, i18n.GetText("flag_module_thread_num"))
 	flag.Int64Var(&GlobalTimeout, "gt", 180, i18n.GetText("flag_global_timeout"))
-	flag.IntVar(&LiveTop, "top", 10, i18n.GetText("flag_live_top"))
+	// LiveTop 参数已移除，改为智能控制
 	flag.BoolVar(&DisablePing, "np", false, i18n.GetText("flag_disable_ping"))
-	flag.BoolVar(&UsePing, "ping", false, i18n.GetText("flag_use_ping"))
 	flag.BoolVar(&EnableFingerprint, "fingerprint", false, i18n.GetText("flag_enable_fingerprint"))
 	flag.BoolVar(&LocalMode, "local", false, i18n.GetText("flag_local_mode"))
 
@@ -213,11 +208,7 @@ func Flag(Info *HostInfo) {
 	flag.BoolVar(&Silent, "silent", false, i18n.GetText("flag_silent_mode"))
 	flag.BoolVar(&NoColor, "nocolor", false, i18n.GetText("flag_no_color"))
 	flag.StringVar(&LogLevel, "log", LogLevelBaseInfoSuccess, i18n.GetText("flag_log_level"))
-	flag.BoolVar(&ShowProgress, "pg", true, i18n.GetText("flag_show_progress"))
-	var noProgress bool
-	flag.BoolVar(&noProgress, "np-bar", false, i18n.GetText("flag_no_progress"))
-	flag.BoolVar(&ShowScanPlan, "sp", false, i18n.GetText("flag_show_scan_plan"))
-	flag.BoolVar(&SlowLogOutput, "slow", false, i18n.GetText("flag_slow_log_output"))
+	flag.BoolVar(&DisableProgress, "nopg", false, i18n.GetText("flag_disable_progress"))
 
 	// ═════════════════════════════════════════════════
 	// 其他参数
@@ -235,11 +226,10 @@ func Flag(Info *HostInfo) {
 	// 设置语言
 	i18n.SetLanguage(Language)
 
-	// 处理进度条禁用逻辑
-	if noProgress {
-		ShowProgress = false
-	}
 
+	// 更新进度条显示状态
+	ShowProgress = !DisableProgress
+	
 	// 如果显示帮助或者没有提供目标，显示帮助信息并退出
 	if showHelp || shouldShowHelp(Info) {
 		flag.Usage()

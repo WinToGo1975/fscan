@@ -69,8 +69,8 @@ func getGlobalLogger() *logging.Logger {
 		config := &logging.LoggerConfig{
 			Level: level, 
 			EnableColor: !NoColor, 
-			SlowOutput: SlowLogOutput,
-			ShowProgress: true, 
+			SlowOutput: false,
+			ShowProgress: ShowProgress, 
 			StartTime: StartTime,
 		}
 		globalLogger = logging.NewLogger(config)

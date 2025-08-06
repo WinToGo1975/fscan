@@ -704,10 +704,6 @@ var coreMessages = map[string]map[string]string{
 		LangZH: "禁用ping探测",
 		LangEN: "Disable ping detection",
 	},
-	"flag_use_ping": {
-		LangZH: "启用ping探测",
-		LangEN: "Enable ping detection",
-	},
 	"flag_enable_fingerprint": {
 		LangZH: "启用指纹识别",
 		LangEN: "Enable fingerprinting",
@@ -860,21 +856,9 @@ var coreMessages = map[string]map[string]string{
 		LangZH: "日志级别",
 		LangEN: "Log level",
 	},
-	"flag_show_progress": {
-		LangZH: "显示进度条 (默认启用)",
-		LangEN: "Show progress bar (enabled by default)",
-	},
-	"flag_no_progress": {
+	"flag_disable_progress": {
 		LangZH: "禁用进度条",
 		LangEN: "Disable progress bar",
-	},
-	"flag_show_scan_plan": {
-		LangZH: "显示扫描计划",
-		LangEN: "Show scan plan",
-	},
-	"flag_slow_log_output": {
-		LangZH: "慢速日志输出",
-		LangEN: "Slow log output",
 	},
 	"flag_shellcode": {
 		LangZH: "Shellcode",
