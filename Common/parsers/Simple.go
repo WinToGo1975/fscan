@@ -230,7 +230,7 @@ func parseShortIPRange(startIPStr, endSuffix string) ([]string, error) {
 
 	var hosts []string
 	startIPParts := strings.Split(startIPStr, ".")
-	if len(startIPParts) != 4 {
+	if len(startIPParts) != IPv4OctetCount {
 		return nil, fmt.Errorf("无效的IP格式: %s", startIPStr)
 	}
 

@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"sync"
 	"time"
+	
+	"github.com/shadow1ng/fscan/common/i18n"
 )
 
 // Manager 输出管理器
@@ -26,7 +28,7 @@ type Manager struct {
 // NewManager 创建新的输出管理器
 func NewManager(config *ManagerConfig) (*Manager, error) {
 	if config == nil {
-		return nil, fmt.Errorf(ErrConfigNil)
+		return nil, fmt.Errorf(i18n.GetText("output_config_nil"))
 	}
 
 	// 验证输出格式
@@ -73,7 +75,7 @@ func validateFormat(format OutputFormat) error {
 	case FormatTXT, FormatJSON, FormatCSV:
 		return nil
 	default:
-		return fmt.Errorf(ErrUnsupportedFormat, format)
+		return fmt.Errorf(i18n.GetText("output_unsupported_format"), format)
 	}
 }
 
@@ -96,11 +98,11 @@ func (m *Manager) initializeWriter() error {
 	case FormatCSV:
 		writer, err = NewCSVWriter(m.config.OutputPath)
 	default:
-		return fmt.Errorf(ErrUnsupportedFormat, m.config.Format)
+		return fmt.Errorf(i18n.GetText("output_unsupported_format"), m.config.Format)
 	}
 
 	if err != nil {
-		return fmt.Errorf(ErrWriterInitFailed, err)
+		return fmt.Errorf(i18n.GetText("output_writer_init_failed"), err)
 	}
 
 	m.writer = writer
@@ -138,11 +140,11 @@ func (m *Manager) SaveResult(result *ScanResult) error {
 	defer m.mu.RUnlock()
 
 	if !m.initialized {
-		return fmt.Errorf(ErrManagerNotInit)
+		return fmt.Errorf(i18n.GetText("output_manager_not_init"))
 	}
 
 	if m.closed {
-		return fmt.Errorf(ErrManagerClosed)
+		return fmt.Errorf(i18n.GetText("output_manager_closed"))
 	}
 
 	// 更新统计信息
@@ -188,13 +190,13 @@ func (m *Manager) flushBufferUnsafe() error {
 	// 批量写入
 	for _, result := range m.buffer {
 		if err := m.writer.Write(result); err != nil {
-			return fmt.Errorf(ErrWriteFailed, err)
+			return fmt.Errorf(i18n.GetText("output_write_failed"), err)
 		}
 	}
 
 	// 刷新写入器
 	if err := m.writer.Flush(); err != nil {
-		return fmt.Errorf(ErrFlushFailed, err)
+		return fmt.Errorf(i18n.GetText("output_flush_failed"), err)
 	}
 
 	// 清空缓冲区

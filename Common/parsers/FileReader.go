@@ -8,6 +8,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+	
+	"github.com/shadow1ng/fscan/common/i18n"
 )
 
 // FileReader 高性能文件读取器
@@ -62,14 +64,14 @@ type FileReaderOptions struct {
 // DefaultFileReaderOptions 默认文件读取器选项
 func DefaultFileReaderOptions() *FileReaderOptions {
 	return &FileReaderOptions{
-		MaxCacheSize:     10,
-		EnableCache:      true,
-		MaxFileSize:      50 * 1024 * 1024, // 50MB
-		Timeout:          30 * time.Second,
-		EnableValidation: true,
-		TrimSpace:        true,
-		SkipEmpty:        true,
-		SkipComments:     true,
+		MaxCacheSize:     DefaultMaxCacheSize,
+		EnableCache:      DefaultEnableCache,
+		MaxFileSize:      DefaultFileReaderMaxFileSize,
+		Timeout:          DefaultFileReaderTimeout,
+		EnableValidation: DefaultFileReaderEnableValidation,
+		TrimSpace:        DefaultTrimSpace,
+		SkipEmpty:        DefaultSkipEmpty,
+		SkipComments:     DefaultSkipComments,
 	}
 }
 
@@ -118,7 +120,7 @@ func (fr *FileReader) ReadFile(filename string, options ...*FileReaderOptions) (
 	case err := <-errorChan:
 		return nil, err
 	case <-ctx.Done():
-		return nil, NewParseError("TIMEOUT", "文件读取超时", filename, 0, ctx.Err())
+		return nil, NewParseError(ErrorTypeTimeout, "文件读取超时", filename, 0, ctx.Err())
 	}
 }
 
@@ -180,7 +182,7 @@ func (fr *FileReader) readFileSync(filename string, options *FileReaderOptions) 
 
 	// 检查扫描错误
 	if err := scanner.Err(); err != nil {
-		return nil, NewParseError(ErrorTypeReadError, ErrFileScanFailedMsg, filename, lineNum, err)
+		return nil, NewParseError(ErrorTypeReadError, i18n.GetText("parser_file_scan_failed"), filename, lineNum, err)
 	}
 
 	// 更新统计信息

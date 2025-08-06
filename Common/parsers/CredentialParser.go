@@ -7,6 +7,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+	
+	"github.com/shadow1ng/fscan/common/i18n"
 )
 
 // CredentialParser 凭据解析器
@@ -288,12 +290,12 @@ func (cp *CredentialParser) validateUsername(username string) (string, bool, err
 	}
 
 	if len(username) > cp.options.MaxUsernameLength {
-		return "", false, fmt.Errorf(ErrUsernameTooLongMsg, len(username), cp.options.MaxUsernameLength)
+		return "", false, fmt.Errorf(i18n.GetText("parser_username_too_long"), len(username), cp.options.MaxUsernameLength)
 	}
 
 	// 检查特殊字符
 	if strings.ContainsAny(username, InvalidUsernameChars) {
-		return "", false, fmt.Errorf("%s", ErrUsernameInvalidCharsMsg)
+		return "", false, fmt.Errorf("%s", i18n.GetText("parser_username_invalid_chars"))
 	}
 
 	return username, true, nil
@@ -302,11 +304,11 @@ func (cp *CredentialParser) validateUsername(username string) (string, bool, err
 // validatePassword 验证密码
 func (cp *CredentialParser) validatePassword(password string) (string, bool, error) {
 	if len(password) == 0 && !cp.options.AllowEmptyPasswords {
-		return "", false, fmt.Errorf("%s", ErrPasswordEmptyMsg)
+		return "", false, fmt.Errorf("%s", i18n.GetText("parser_password_empty"))
 	}
 
 	if len(password) > cp.options.MaxPasswordLength {
-		return "", false, fmt.Errorf(ErrPasswordTooLongMsg, len(password), cp.options.MaxPasswordLength)
+		return "", false, fmt.Errorf(i18n.GetText("parser_password_too_long"), len(password), cp.options.MaxPasswordLength)
 	}
 
 	return password, true, nil
@@ -320,11 +322,11 @@ func (cp *CredentialParser) validateHash(hash string) (bool, error) {
 
 	hash = strings.TrimSpace(hash)
 	if len(hash) == 0 {
-		return false, fmt.Errorf("%s", ErrHashEmptyMsg)
+		return false, fmt.Errorf("%s", i18n.GetText("parser_hash_empty"))
 	}
 
 	if !cp.hashRegex.MatchString(hash) {
-		return false, fmt.Errorf("%s", ErrHashInvalidFormatMsg)
+		return false, fmt.Errorf("%s", i18n.GetText("parser_hash_invalid_format"))
 	}
 
 	return true, nil

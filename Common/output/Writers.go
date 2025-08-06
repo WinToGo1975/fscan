@@ -8,6 +8,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+	
+	"github.com/shadow1ng/fscan/common/i18n"
 )
 
 // TXTWriter 文本格式写入器
@@ -21,7 +23,7 @@ type TXTWriter struct {
 func NewTXTWriter(filePath string) (*TXTWriter, error) {
 	file, err := os.OpenFile(filePath, DefaultFileFlags, DefaultFilePermissions)
 	if err != nil {
-		return nil, fmt.Errorf(ErrCreateFileFailed, "文本", err)
+		return nil, fmt.Errorf(i18n.GetText("output_create_file_failed"), "文本", err)
 	}
 
 	return &TXTWriter{
@@ -40,7 +42,7 @@ func (w *TXTWriter) Write(result *ScanResult) error {
 	defer w.mu.Unlock()
 
 	if w.closed {
-		return fmt.Errorf(ErrWriterClosed)
+		return fmt.Errorf(i18n.GetText("output_writer_closed"))
 	}
 
 	// 格式化 Details 为键值对字符串
@@ -111,7 +113,7 @@ type JSONWriter struct {
 func NewJSONWriter(filePath string) (*JSONWriter, error) {
 	file, err := os.OpenFile(filePath, DefaultFileFlags, DefaultFilePermissions)
 	if err != nil {
-		return nil, fmt.Errorf(ErrCreateFileFailed, "JSON", err)
+		return nil, fmt.Errorf(i18n.GetText("output_create_file_failed"), "JSON", err)
 	}
 
 	encoder := json.NewEncoder(file)
@@ -134,7 +136,7 @@ func (w *JSONWriter) Write(result *ScanResult) error {
 	defer w.mu.Unlock()
 
 	if w.closed {
-		return fmt.Errorf(ErrWriterClosed)
+		return fmt.Errorf(i18n.GetText("output_writer_closed"))
 	}
 
 	return w.encoder.Encode(result)
@@ -183,7 +185,7 @@ type CSVWriter struct {
 func NewCSVWriter(filePath string) (*CSVWriter, error) {
 	file, err := os.OpenFile(filePath, DefaultFileFlags, DefaultFilePermissions)
 	if err != nil {
-		return nil, fmt.Errorf(ErrCreateFileFailed, "CSV", err)
+		return nil, fmt.Errorf(i18n.GetText("output_create_file_failed"), "CSV", err)
 	}
 
 	csvWriter := csv.NewWriter(file)
@@ -206,7 +208,7 @@ func (w *CSVWriter) WriteHeader() error {
 	headers := CSVHeaders
 	err := w.csvWriter.Write(headers)
 	if err != nil {
-		return fmt.Errorf(ErrWriteHeaderFailed, err)
+		return fmt.Errorf(i18n.GetText("output_write_header_failed"), err)
 	}
 
 	w.csvWriter.Flush()
@@ -220,7 +222,7 @@ func (w *CSVWriter) Write(result *ScanResult) error {
 	defer w.mu.Unlock()
 
 	if w.closed {
-		return fmt.Errorf(ErrWriterClosed)
+		return fmt.Errorf(i18n.GetText("output_writer_closed"))
 	}
 
 	// 确保头部已写入
@@ -262,7 +264,7 @@ func (w *CSVWriter) writeHeaderUnsafe() error {
 	headers := CSVHeaders
 	err := w.csvWriter.Write(headers)
 	if err != nil {
-		return fmt.Errorf(ErrWriteHeaderFailed, err)
+		return fmt.Errorf(i18n.GetText("output_write_header_failed"), err)
 	}
 
 	w.csvWriter.Flush()
@@ -333,14 +335,14 @@ func (r *CSVReader) ReadWithFilter(filter *ResultFilter) ([]*ScanResult, error) 
 
 	file, err := os.Open(r.filePath)
 	if err != nil {
-		return nil, fmt.Errorf(ErrOpenFileFailed, err)
+		return nil, fmt.Errorf(i18n.GetText("output_open_file_failed"), err)
 	}
 	defer file.Close()
 
 	reader := csv.NewReader(file)
 	records, err := reader.ReadAll()
 	if err != nil {
-		return nil, fmt.Errorf(ErrReadFileFailed, err)
+		return nil, fmt.Errorf(i18n.GetText("output_read_file_failed"), err)
 	}
 
 	var results []*ScanResult
@@ -453,5 +455,5 @@ func parseTime(timeStr string) (time.Time, error) {
 		}
 	}
 
-	return time.Time{}, fmt.Errorf(ErrParseTimeFailed, timeStr)
+	return time.Time{}, fmt.Errorf(i18n.GetText("output_parse_time_failed"), timeStr)
 }

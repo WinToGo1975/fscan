@@ -145,7 +145,6 @@ const (
 	
 	// IP地址限制
 	MaxIPv4OctetValue             = 255
-	MinIPv4OctetValue             = 0
 	IPv4OctetCount                = 4
 	MaxDomainLength               = 253
 	
@@ -254,29 +253,6 @@ const (
 	ErrorTypePortError           = "PORT_ERROR"
 	ErrorTypeExcludePortError    = "EXCLUDE_PORT_ERROR"
 	
-	// 错误消息模板
-	ErrEmptyInputMsg             = "输入参数为空"
-	ErrFileEmptyMsg              = "文件名为空"
-	ErrFileTooBigMsg             = "文件过大: %d bytes, 最大限制: %d bytes"
-	ErrCannotOpenFileMsg         = "无法打开文件"
-	ErrFileNotExistsMsg          = "文件不存在或无法访问"
-	ErrFileReadTimeoutMsg        = "文件读取超时"
-	ErrFileScanFailedMsg         = "文件扫描失败"
-	ErrUsernameTooLongMsg        = "用户名过长: %d字符，最大允许: %d"
-	ErrUsernameInvalidCharsMsg   = "用户名包含非法字符"
-	ErrPasswordEmptyMsg          = "不允许空密码"
-	ErrPasswordTooLongMsg        = "密码过长: %d字符，最大允许: %d"
-	ErrHashEmptyMsg              = "哈希值为空"
-	ErrHashInvalidFormatMsg      = "哈希值格式无效，需要32位十六进制字符"
-	ErrProxyURLInvalidMsg        = "代理URL格式无效: %v"
-	ErrProxyProtocolUnsupportedMsg = "不支持的代理协议: %s"
-	ErrProxyHostEmptyMsg         = "代理主机名为空"
-	ErrProxyPortInvalidMsg       = "代理端口号无效: %s"
-	ErrProxyPortOutOfRangeMsg    = "代理端口号超出范围: %d"
-	ErrProxyInsecureMsg          = "不允许使用不安全的HTTP代理"
-	ErrUserAgentTooLongMsg       = "用户代理字符串过长"
-	ErrUserAgentInvalidCharsMsg  = "用户代理包含非法字符"
-	ErrCookieTooLongMsg          = "Cookie字符串过长"
 )
 
 // =============================================================================

@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"time"
+	
+	"github.com/shadow1ng/fscan/common/i18n"
 )
 
 // ParsedConfig 解析后的完整配置
@@ -87,7 +89,7 @@ type ParseResult struct {
 
 // 预定义错误类型
 var (
-	ErrEmptyInput = errors.New(ErrEmptyInputMsg)
+	ErrEmptyInput = errors.New(i18n.GetText("parser_empty_input"))
 )
 
 // ParserOptions 解析器选项

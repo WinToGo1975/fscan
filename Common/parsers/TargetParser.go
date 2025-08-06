@@ -541,7 +541,7 @@ func (tp *TargetParser) parseShortIPRange(startIPStr, endSuffix string) ([]strin
 
 	// 分解起始IP
 	ipParts := strings.Split(startIPStr, ".")
-	if len(ipParts) != 4 {
+	if len(ipParts) != IPv4OctetCount {
 		return nil, fmt.Errorf("无效的IP地址格式: %s", startIPStr)
 	}
 

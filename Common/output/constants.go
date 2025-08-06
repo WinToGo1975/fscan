@@ -113,25 +113,6 @@ const (
 	TxtKeyValueFormat   = "%s=%v"                                         // 键值对格式
 )
 
-// =============================================================================
-// 错误消息常量
-// =============================================================================
-
-const (
-	ErrConfigNil          = "配置不能为空"
-	ErrUnsupportedFormat  = "不支持的输出格式: %s"
-	ErrWriterInitFailed   = "初始化写入器失败: %v"
-	ErrWriterClosed       = "写入器已关闭"
-	ErrManagerNotInit     = "输出管理器未初始化"
-	ErrManagerClosed      = "输出管理器已关闭"
-	ErrWriteFailed        = "写入结果失败: %v"
-	ErrFlushFailed        = "刷新写入器失败: %v"
-	ErrCreateFileFailed   = "创建%s文件失败: %v"
-	ErrWriteHeaderFailed  = "写入CSV头部失败: %v"
-	ErrOpenFileFailed     = "打开CSV文件失败: %v"
-	ErrReadFileFailed     = "读取CSV文件失败: %v"
-	ErrParseTimeFailed    = "无法解析时间: %s"
-)
 
 // =============================================================================
 // CSV相关常量

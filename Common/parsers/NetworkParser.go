@@ -29,11 +29,11 @@ type NetworkParserOptions struct {
 // DefaultNetworkParserOptions 默认网络解析器选项
 func DefaultNetworkParserOptions() *NetworkParserOptions {
 	return &NetworkParserOptions{
-		ValidateProxies:   true,
-		AllowInsecure:     false,
-		DefaultTimeout:    30 * time.Second,
-		DefaultWebTimeout: 10 * time.Second,
-		DefaultUserAgent:  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/104.0.0.0 Safari/537.36",
+		ValidateProxies:   DefaultValidateProxies,
+		AllowInsecure:     DefaultAllowInsecure,
+		DefaultTimeout:    DefaultNetworkTimeout,
+		DefaultWebTimeout: DefaultWebTimeout,
+		DefaultUserAgent:  DefaultUserAgent,
 	}
 }
 
@@ -147,7 +147,7 @@ func (np *NetworkParser) parseHttpProxy(proxyStr string) (string, []error, []str
 	// 验证代理URL
 	if np.options.ValidateProxies {
 		if err := np.validateProxyURL(normalizedProxy); err != nil {
-			errors = append(errors, NewParseError("PROXY_ERROR", err.Error(), "http_proxy", 0, err))
+			errors = append(errors, NewParseError(ErrorTypeProxyError, err.Error(), "http_proxy", 0, err))
 			return "", errors, warnings
 		}
 	}
@@ -170,7 +170,7 @@ func (np *NetworkParser) parseSocks5Proxy(proxyStr string) (string, []error, []s
 	// 验证代理URL
 	if np.options.ValidateProxies {
 		if err := np.validateProxyURL(normalizedProxy); err != nil {
-			errors = append(errors, NewParseError("PROXY_ERROR", err.Error(), "socks5_proxy", 0, err))
+			errors = append(errors, NewParseError(ErrorTypeProxyError, err.Error(), "socks5_proxy", 0, err))
 			return "", errors, warnings
 		}
 	}
@@ -224,14 +224,14 @@ func (np *NetworkParser) parseUserAgent(userAgent string) (string, []error, []st
 	}
 
 	// 基本格式验证
-	if len(userAgent) > 512 {
-		errors = append(errors, NewParseError("USERAGENT_ERROR", "用户代理字符串过长", "user_agent", 0, nil))
+	if len(userAgent) > MaxUserAgentLength {
+		errors = append(errors, NewParseError(ErrorTypeUserAgentError, "用户代理字符串过长", "user_agent", 0, nil))
 		return "", errors, warnings
 	}
 
 	// 检查是否包含特殊字符
-	if strings.ContainsAny(userAgent, "\r\n\t") {
-		errors = append(errors, NewParseError("USERAGENT_ERROR", "用户代理包含非法字符", "user_agent", 0, nil))
+	if strings.ContainsAny(userAgent, InvalidUserAgentChars) {
+		errors = append(errors, NewParseError(ErrorTypeUserAgentError, "用户代理包含非法字符", "user_agent", 0, nil))
 		return "", errors, warnings
 	}
 
@@ -253,8 +253,8 @@ func (np *NetworkParser) parseCookie(cookie string) (string, []error, []string) 
 	}
 
 	// 基本格式验证
-	if len(cookie) > 4096 { // HTTP Cookie长度限制
-		errors = append(errors, NewParseError("COOKIE_ERROR", "Cookie字符串过长", "cookie", 0, nil))
+	if len(cookie) > MaxCookieLength { // HTTP Cookie长度限制
+		errors = append(errors, NewParseError(ErrorTypeCookieError, "Cookie字符串过长", "cookie", 0, nil))
 		return "", errors, warnings
 	}
 
@@ -275,11 +275,11 @@ func (np *NetworkParser) normalizeHttpProxy(proxy string) string {
 		return ProxyShortcutSOCKS5
 	default:
 		// 如果没有协议前缀，默认使用HTTP
-		if !strings.Contains(proxy, "://") {
+		if !strings.Contains(proxy, ProtocolPrefix) {
 			if strings.Contains(proxy, ":") {
-				return "http://" + proxy
+				return HTTPPrefix + proxy
 			} else {
-				return "http://127.0.0.1:" + proxy
+				return HTTPPrefix + "127.0.0.1:" + proxy
 			}
 		}
 		return proxy
@@ -288,12 +288,12 @@ func (np *NetworkParser) normalizeHttpProxy(proxy string) string {
 
 // normalizeSocks5Proxy 规范化Socks5代理URL
 func (np *NetworkParser) normalizeSocks5Proxy(proxy string) string {
-	// 如果没有协议前缀，添加socks5://
-	if !strings.HasPrefix(proxy, "socks5://") {
+	// 如果没有协议前缀，添加SOCKS5协议
+	if !strings.HasPrefix(proxy, SOCKS5Prefix) {
 		if strings.Contains(proxy, ":") {
-			return "socks5://" + proxy
+			return SOCKS5Prefix + proxy
 		} else {
-			return "socks5://127.0.0.1:" + proxy
+			return SOCKS5Prefix + "127.0.0.1:" + proxy
 		}
 	}
 	return proxy
@@ -312,7 +312,7 @@ func (np *NetworkParser) validateProxyURL(proxyURL string) error {
 
 	// 检查协议
 	switch parsedURL.Scheme {
-	case "http", "https", "socks5":
+	case ProtocolHTTP, ProtocolHTTPS, ProtocolSOCKS5:
 		// 支持的协议
 	default:
 		return fmt.Errorf("不支持的代理协议: %s", parsedURL.Scheme)
@@ -336,7 +336,7 @@ func (np *NetworkParser) validateProxyURL(proxyURL string) error {
 	}
 
 	// 安全检查
-	if !np.options.AllowInsecure && parsedURL.Scheme == "http" {
+	if !np.options.AllowInsecure && parsedURL.Scheme == ProtocolHTTP {
 		return fmt.Errorf("不允许使用不安全的HTTP代理")
 	}
 
