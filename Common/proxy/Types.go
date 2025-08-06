@@ -21,15 +21,15 @@ const (
 func (pt ProxyType) String() string {
 	switch pt {
 	case ProxyTypeNone:
-		return "none"
+		return ProxyTypeStringNone
 	case ProxyTypeHTTP:
-		return "http"
+		return ProxyTypeStringHTTP
 	case ProxyTypeHTTPS:
-		return "https"
+		return ProxyTypeStringHTTPS
 	case ProxyTypeSOCKS5:
-		return "socks5"
+		return ProxyTypeStringSOCKS5
 	default:
-		return "unknown"
+		return ProxyTypeStringUnknown
 	}
 }
 
@@ -50,11 +50,11 @@ type ProxyConfig struct {
 func DefaultProxyConfig() *ProxyConfig {
 	return &ProxyConfig{
 		Type:         ProxyTypeNone,
-		Timeout:      30 * time.Second,
-		MaxRetries:   3,
-		KeepAlive:    30 * time.Second,
-		IdleTimeout:  90 * time.Second,
-		MaxIdleConns: 10,
+		Timeout:      DefaultProxyTimeout,
+		MaxRetries:   DefaultProxyMaxRetries,
+		KeepAlive:    DefaultProxyKeepAlive,
+		IdleTimeout:  DefaultProxyIdleTimeout,
+		MaxIdleConns: DefaultProxyMaxIdleConns,
 	}
 }
 
@@ -131,11 +131,4 @@ func NewProxyError(errType, message string, code int, cause error) *ProxyError {
 	}
 }
 
-// 预定义错误类型
-const (
-	ErrTypeConfig     = "config_error"
-	ErrTypeConnection = "connection_error"
-	ErrTypeAuth       = "auth_error"
-	ErrTypeTimeout    = "timeout_error"
-	ErrTypeProtocol   = "protocol_error"
-)
+// 预定义错误类型已迁移到constants.go

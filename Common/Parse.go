@@ -5,7 +5,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/fatih/color"
 	"github.com/shadow1ng/fscan/common/i18n"
 	"github.com/shadow1ng/fscan/common/logging"
 	"github.com/shadow1ng/fscan/common/parsers"
@@ -487,13 +486,7 @@ func applyLogLevel() {
 			SlowOutput:   SlowLogOutput,
 			ShowProgress: true,
 			StartTime:    StartTime,
-			LevelColors: map[logging.LogLevel]color.Attribute{
-				logging.LevelError:   color.FgBlue,
-				logging.LevelBase:    color.FgYellow,
-				logging.LevelInfo:    color.FgGreen,
-				logging.LevelSuccess: color.FgRed,
-				logging.LevelDebug:   color.FgWhite,
-			},
+			LevelColors: logging.GetDefaultLevelColors(),
 		}
 
 		newLogger := logging.NewLogger(config)

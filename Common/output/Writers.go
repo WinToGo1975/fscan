@@ -19,9 +19,9 @@ type TXTWriter struct {
 
 // NewTXTWriter 创建文本写入器
 func NewTXTWriter(filePath string) (*TXTWriter, error) {
-	file, err := os.OpenFile(filePath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0644)
+	file, err := os.OpenFile(filePath, DefaultFileFlags, DefaultFilePermissions)
 	if err != nil {
-		return nil, fmt.Errorf("创建文本文件失败: %v", err)
+		return nil, fmt.Errorf(ErrCreateFileFailed, "文本", err)
 	}
 
 	return &TXTWriter{
@@ -40,7 +40,7 @@ func (w *TXTWriter) Write(result *ScanResult) error {
 	defer w.mu.Unlock()
 
 	if w.closed {
-		return fmt.Errorf("写入器已关闭")
+		return fmt.Errorf(ErrWriterClosed)
 	}
 
 	// 格式化 Details 为键值对字符串
@@ -48,22 +48,22 @@ func (w *TXTWriter) Write(result *ScanResult) error {
 	if len(result.Details) > 0 {
 		pairs := make([]string, 0, len(result.Details))
 		for k, v := range result.Details {
-			pairs = append(pairs, fmt.Sprintf("%s=%v", k, v))
+			pairs = append(pairs, fmt.Sprintf(TxtKeyValueFormat, k, v))
 		}
-		details = strings.Join(pairs, ", ")
+		details = strings.Join(pairs, TxtDetailsSeparator)
 	}
 
 	// 使用类似原有格式的文本输出
-	txt := fmt.Sprintf("[%s] [%s] %s - %s",
-		result.Time.Format("2006-01-02 15:04:05"),
+	txt := fmt.Sprintf(TxtOutputTemplate,
+		result.Time.Format(TxtTimeFormat),
 		result.Type,
 		result.Target,
 		result.Status,
 	)
 	if details != "" {
-		txt += fmt.Sprintf(" (%s)", details)
+		txt += fmt.Sprintf(TxtDetailsFormat, details)
 	}
-	txt += "\n"
+	txt += TxtNewline
 
 	_, err := w.file.WriteString(txt)
 	return err
@@ -109,13 +109,13 @@ type JSONWriter struct {
 
 // NewJSONWriter 创建JSON写入器
 func NewJSONWriter(filePath string) (*JSONWriter, error) {
-	file, err := os.OpenFile(filePath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0644)
+	file, err := os.OpenFile(filePath, DefaultFileFlags, DefaultFilePermissions)
 	if err != nil {
-		return nil, fmt.Errorf("创建JSON文件失败: %v", err)
+		return nil, fmt.Errorf(ErrCreateFileFailed, "JSON", err)
 	}
 
 	encoder := json.NewEncoder(file)
-	encoder.SetIndent("", "  ")
+	encoder.SetIndent(JSONIndentPrefix, JSONIndentString)
 
 	return &JSONWriter{
 		file:    file,
@@ -134,7 +134,7 @@ func (w *JSONWriter) Write(result *ScanResult) error {
 	defer w.mu.Unlock()
 
 	if w.closed {
-		return fmt.Errorf("写入器已关闭")
+		return fmt.Errorf(ErrWriterClosed)
 	}
 
 	return w.encoder.Encode(result)
@@ -181,9 +181,9 @@ type CSVWriter struct {
 
 // NewCSVWriter 创建CSV写入器
 func NewCSVWriter(filePath string) (*CSVWriter, error) {
-	file, err := os.OpenFile(filePath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0644)
+	file, err := os.OpenFile(filePath, DefaultFileFlags, DefaultFilePermissions)
 	if err != nil {
-		return nil, fmt.Errorf("创建CSV文件失败: %v", err)
+		return nil, fmt.Errorf(ErrCreateFileFailed, "CSV", err)
 	}
 
 	csvWriter := csv.NewWriter(file)
@@ -203,10 +203,10 @@ func (w *CSVWriter) WriteHeader() error {
 		return nil
 	}
 
-	headers := []string{"Time", "Type", "Target", "Status", "Details"}
+	headers := CSVHeaders
 	err := w.csvWriter.Write(headers)
 	if err != nil {
-		return fmt.Errorf("写入CSV头部失败: %v", err)
+		return fmt.Errorf(ErrWriteHeaderFailed, err)
 	}
 
 	w.csvWriter.Flush()
@@ -220,7 +220,7 @@ func (w *CSVWriter) Write(result *ScanResult) error {
 	defer w.mu.Unlock()
 
 	if w.closed {
-		return fmt.Errorf("写入器已关闭")
+		return fmt.Errorf(ErrWriterClosed)
 	}
 
 	// 确保头部已写入
@@ -233,11 +233,11 @@ func (w *CSVWriter) Write(result *ScanResult) error {
 	// 序列化Details为JSON字符串
 	details, err := json.Marshal(result.Details)
 	if err != nil {
-		details = []byte("{}")
+		details = []byte(EmptyJSONObject)
 	}
 
 	record := []string{
-		result.Time.Format("2006-01-02 15:04:05"),
+		result.Time.Format(DefaultTimeFormat),
 		string(result.Type),
 		result.Target,
 		result.Status,
@@ -259,10 +259,10 @@ func (w *CSVWriter) writeHeaderUnsafe() error {
 		return nil
 	}
 
-	headers := []string{"Time", "Type", "Target", "Status", "Details"}
+	headers := CSVHeaders
 	err := w.csvWriter.Write(headers)
 	if err != nil {
-		return fmt.Errorf("写入CSV头部失败: %v", err)
+		return fmt.Errorf(ErrWriteHeaderFailed, err)
 	}
 
 	w.csvWriter.Flush()
@@ -333,23 +333,23 @@ func (r *CSVReader) ReadWithFilter(filter *ResultFilter) ([]*ScanResult, error) 
 
 	file, err := os.Open(r.filePath)
 	if err != nil {
-		return nil, fmt.Errorf("打开CSV文件失败: %v", err)
+		return nil, fmt.Errorf(ErrOpenFileFailed, err)
 	}
 	defer file.Close()
 
 	reader := csv.NewReader(file)
 	records, err := reader.ReadAll()
 	if err != nil {
-		return nil, fmt.Errorf("读取CSV文件失败: %v", err)
+		return nil, fmt.Errorf(ErrReadFileFailed, err)
 	}
 
 	var results []*ScanResult
 	for i, row := range records {
 		// 跳过CSV头部
-		if i == 0 {
+		if i == CSVHeaderRowIndex {
 			continue
 		}
-		if len(row) < 5 {
+		if len(row) < CSVMinColumns {
 			continue // 数据不完整
 		}
 
@@ -377,22 +377,22 @@ func (r *CSVReader) ReadWithFilter(filter *ResultFilter) ([]*ScanResult, error) 
 // parseCSVRow 解析CSV行
 func (r *CSVReader) parseCSVRow(row []string) (*ScanResult, error) {
 	// 解析时间
-	t, err := parseTime(row[0])
+	t, err := parseTime(row[CSVTimeColumnIndex])
 	if err != nil {
 		return nil, err
 	}
 
 	// 解析Details
 	var details map[string]interface{}
-	if err := json.Unmarshal([]byte(row[4]), &details); err != nil {
+	if err := json.Unmarshal([]byte(row[CSVDetailsColumnIndex]), &details); err != nil {
 		details = make(map[string]interface{})
 	}
 
 	return &ScanResult{
 		Time:    t,
-		Type:    ResultType(row[1]),
-		Target:  row[2],
-		Status:  row[3],
+		Type:    ResultType(row[CSVTypeColumnIndex]),
+		Target:  row[CSVTargetColumnIndex],
+		Status:  row[CSVStatusColumnIndex],
 		Details: details,
 	}, nil
 }
@@ -445,11 +445,7 @@ func (r *CSVReader) Close() error {
 // parseTime 解析时间字符串
 func parseTime(timeStr string) (time.Time, error) {
 	// 尝试多种时间格式
-	formats := []string{
-		"2006-01-02 15:04:05",
-		"2006-01-02T15:04:05Z07:00",
-		"2006-01-02T15:04:05.000Z07:00",
-	}
+	formats := GetSupportedTimeFormats()
 
 	for _, format := range formats {
 		if t, err := time.Parse(format, timeStr); err == nil {
@@ -457,5 +453,5 @@ func parseTime(timeStr string) (time.Time, error) {
 		}
 	}
 
-	return time.Time{}, fmt.Errorf("无法解析时间: %s", timeStr)
+	return time.Time{}, fmt.Errorf(ErrParseTimeFailed, timeStr)
 }

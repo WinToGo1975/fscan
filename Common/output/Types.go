@@ -5,24 +5,7 @@ import (
 	"time"
 )
 
-// OutputFormat 输出格式类型
-type OutputFormat string
 
-const (
-	FormatTXT  OutputFormat = "txt"  // 文本格式
-	FormatJSON OutputFormat = "json" // JSON格式
-	FormatCSV  OutputFormat = "csv"  // CSV格式
-)
-
-// ResultType 定义结果类型
-type ResultType string
-
-const (
-	TypeHost    ResultType = "HOST"    // 主机存活
-	TypePort    ResultType = "PORT"    // 端口开放
-	TypeService ResultType = "SERVICE" // 服务识别
-	TypeVuln    ResultType = "VULN"    // 漏洞发现
-)
 
 // ScanResult 扫描结果结构
 type ScanResult struct {
@@ -79,10 +62,10 @@ func DefaultManagerConfig(outputPath string, format OutputFormat) *ManagerConfig
 	return &ManagerConfig{
 		OutputPath:    outputPath,
 		Format:        format,
-		EnableBuffer:  true,
-		BufferSize:    100,
-		AutoFlush:     true,
-		FlushInterval: 5 * time.Second,
+		EnableBuffer:  DefaultEnableBuffer,
+		BufferSize:    DefaultBufferSize,
+		AutoFlush:     DefaultAutoFlush,
+		FlushInterval: DefaultFlushInterval,
 	}
 }
 

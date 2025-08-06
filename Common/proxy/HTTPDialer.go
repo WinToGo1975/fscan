@@ -27,11 +27,11 @@ func (h *httpDialer) DialContext(ctx context.Context, network, address string) (
 	atomic.AddInt64(&h.stats.TotalConnections, 1)
 	
 	// 连接到HTTP代理服务器
-	proxyConn, err := h.baseDial.DialContext(ctx, "tcp", h.config.Address)
+	proxyConn, err := h.baseDial.DialContext(ctx, NetworkTCP, h.config.Address)
 	if err != nil {
 		atomic.AddInt64(&h.stats.FailedConnections, 1)
 		h.stats.LastError = err.Error()
-		return nil, NewProxyError(ErrTypeConnection, "连接HTTP代理服务器失败", 4001, err)
+		return nil, NewProxyError(ErrTypeConnection, ErrMsgHTTPConnFailed, ErrCodeHTTPConnFailed, err)
 	}
 	
 	// 发送CONNECT请求
@@ -56,43 +56,43 @@ func (h *httpDialer) DialContext(ctx context.Context, network, address string) (
 // sendConnectRequest 发送HTTP CONNECT请求
 func (h *httpDialer) sendConnectRequest(conn net.Conn, address string) error {
 	// 构建CONNECT请求
-	req := fmt.Sprintf("CONNECT %s HTTP/1.1\r\nHost: %s\r\n", address, address)
+	req := fmt.Sprintf(HTTPConnectRequestFormat, address, address)
 	
 	// 添加认证头
 	if h.config.Username != "" {
 		auth := base64.StdEncoding.EncodeToString(
-			[]byte(h.config.Username + ":" + h.config.Password))
-		req += fmt.Sprintf("Proxy-Authorization: Basic %s\r\n", auth)
+			[]byte(h.config.Username + AuthSeparator + h.config.Password))
+		req += fmt.Sprintf(HTTPAuthHeaderFormat, auth)
 	}
 	
-	req += "\r\n"
+	req += HTTPRequestEndFormat
 	
 	// 设置写超时
 	if err := conn.SetWriteDeadline(time.Now().Add(h.config.Timeout)); err != nil {
-		return NewProxyError(ErrTypeTimeout, "设置写超时失败", 4002, err)
+		return NewProxyError(ErrTypeTimeout, ErrMsgHTTPSetWriteTimeout, ErrCodeHTTPSetWriteTimeout, err)
 	}
 	
 	// 发送请求
 	if _, err := conn.Write([]byte(req)); err != nil {
-		return NewProxyError(ErrTypeConnection, "发送CONNECT请求失败", 4003, err)
+		return NewProxyError(ErrTypeConnection, ErrMsgHTTPSendConnectFail, ErrCodeHTTPSendConnectFail, err)
 	}
 	
 	// 设置读超时
 	if err := conn.SetReadDeadline(time.Now().Add(h.config.Timeout)); err != nil {
-		return NewProxyError(ErrTypeTimeout, "设置读超时失败", 4004, err)
+		return NewProxyError(ErrTypeTimeout, ErrMsgHTTPSetReadTimeout, ErrCodeHTTPSetReadTimeout, err)
 	}
 	
 	// 读取响应
 	resp, err := http.ReadResponse(bufio.NewReader(conn), nil)
 	if err != nil {
-		return NewProxyError(ErrTypeProtocol, "读取HTTP响应失败", 4005, err)
+		return NewProxyError(ErrTypeProtocol, ErrMsgHTTPReadRespFailed, ErrCodeHTTPReadRespFailed, err)
 	}
 	defer resp.Body.Close()
 	
 	// 检查响应状态
-	if resp.StatusCode != 200 {
+	if resp.StatusCode != HTTPStatusOK {
 		return NewProxyError(ErrTypeAuth, 
-			fmt.Sprintf("HTTP代理连接失败，状态码: %d", resp.StatusCode), 4006, nil)
+			fmt.Sprintf(ErrMsgHTTPProxyAuthFailed, resp.StatusCode), ErrCodeHTTPProxyAuthFailed, nil)
 	}
 	
 	// 清除deadline

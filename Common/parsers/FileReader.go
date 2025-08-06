@@ -180,7 +180,7 @@ func (fr *FileReader) readFileSync(filename string, options *FileReaderOptions) 
 
 	// 检查扫描错误
 	if err := scanner.Err(); err != nil {
-		return nil, NewParseError("READ_ERROR", "文件扫描失败", filename, lineNum, err)
+		return nil, NewParseError(ErrorTypeReadError, ErrFileScanFailedMsg, filename, lineNum, err)
 	}
 
 	// 更新统计信息
@@ -205,7 +205,7 @@ func (fr *FileReader) processLine(line string, options *FileReaderOptions) (stri
 	}
 
 	// 跳过注释行
-	if options.SkipComments && strings.HasPrefix(line, "#") {
+	if options.SkipComments && strings.HasPrefix(line, CommentPrefix) {
 		return "", false
 	}
 
@@ -222,13 +222,13 @@ func (fr *FileReader) processLine(line string, options *FileReaderOptions) (stri
 // validateLine 验证行内容
 func (fr *FileReader) validateLine(line string) bool {
 	// 基本验证：检查是否包含特殊字符或过长
-	if len(line) > 1000 { // 单行最大1000字符
+	if len(line) > MaxLineLength { // 单行最大字符数
 		return false
 	}
 	
 	// 检查是否包含控制字符
 	for _, r := range line {
-		if r < 32 && r != 9 && r != 10 && r != 13 { // 排除tab、换行、回车
+		if r < MaxValidRune && r != TabRune && r != NewlineRune && r != CarriageReturnRune { // 排除tab、换行、回车
 			return false
 		}
 	}

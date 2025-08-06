@@ -175,7 +175,7 @@ func (l *Logger) handleLogEntry(entry *LogEntry) {
 func (l *Logger) clearProgress() {
 	if l.progressBar != nil {
 		l.progressBar.Clear() // 忽略错误
-		time.Sleep(10 * time.Millisecond)
+		time.Sleep(ProgressClearDelay)
 	}
 }
 
@@ -207,10 +207,9 @@ func (l *Logger) Error(content string, metadata ...map[string]interface{}) {
 	l.Log(LevelError, content, metadata...)
 }
 
-// GetScanStatus 获取扫描状态管理器
-func (l *Logger) GetScanStatus() *ScanStatus {
-	return l.scanStatus
-}
+// =============================================================================================
+// 已删除的死代码（未使用）：GetScanStatus 获取扫描状态管理器
+// =============================================================================================
 
 // Initialize 初始化日志系统（兼容原接口）
 func (l *Logger) Initialize() {
@@ -255,8 +254,12 @@ func (h *ConsoleHandler) Handle(entry *LogEntry) {
 	if h.coordinatedOutput != nil {
 		if h.config.EnableColor {
 			if colorAttr, ok := h.config.LevelColors[entry.Level]; ok {
-				coloredMsg := color.New(colorAttr).Sprint(logMsg)
-				h.coordinatedOutput(coloredMsg)
+				if attr, ok := colorAttr.(color.Attribute); ok {
+					coloredMsg := color.New(attr).Sprint(logMsg)
+					h.coordinatedOutput(coloredMsg)
+				} else {
+					h.coordinatedOutput(logMsg)
+				}
 			} else {
 				h.coordinatedOutput(logMsg)
 			}
@@ -267,7 +270,11 @@ func (h *ConsoleHandler) Handle(entry *LogEntry) {
 		// 回到原来的直接输出方式
 		if h.config.EnableColor {
 			if colorAttr, ok := h.config.LevelColors[entry.Level]; ok {
-				color.New(colorAttr).Println(logMsg)
+				if attr, ok := colorAttr.(color.Attribute); ok {
+					color.New(attr).Println(logMsg)
+				} else {
+					fmt.Println(logMsg)
+				}
 			} else {
 				fmt.Println(logMsg)
 			}
@@ -278,7 +285,7 @@ func (h *ConsoleHandler) Handle(entry *LogEntry) {
 
 	// 根据慢速输出设置决定是否添加延迟
 	if h.config.SlowOutput {
-		time.Sleep(50 * time.Millisecond)
+		time.Sleep(SlowOutputDelay)
 	}
 }
 

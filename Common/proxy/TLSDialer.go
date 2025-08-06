@@ -33,7 +33,7 @@ func (t *tlsDialerWrapper) DialTLSContext(ctx context.Context, network, address 
 	// 首先建立TCP连接
 	tcpConn, err := t.dialer.DialContext(ctx, network, address)
 	if err != nil {
-		return nil, NewProxyError(ErrTypeConnection, "建立TCP连接失败", 5001, err)
+		return nil, NewProxyError(ErrTypeConnection, ErrMsgTLSTCPConnFailed, ErrCodeTLSTCPConnFailed, err)
 	}
 	
 	// 创建TLS连接
@@ -51,7 +51,7 @@ func (t *tlsDialerWrapper) DialTLSContext(ctx context.Context, network, address 
 		tcpConn.Close()
 		atomic.AddInt64(&t.stats.FailedConnections, 1)
 		t.stats.LastError = err.Error()
-		return nil, NewProxyError(ErrTypeConnection, "TLS握手失败", 5002, err)
+		return nil, NewProxyError(ErrTypeConnection, ErrMsgTLSHandshakeFailed, ErrCodeTLSHandshakeFailed, err)
 	}
 	
 	// 清除deadline，让上层代码管理超时

@@ -37,7 +37,7 @@ func NewProxyManager(config *ProxyConfig) ProxyManager {
 			ProxyAddress: config.Address,
 		},
 		dialerCache: make(map[string]Dialer),
-		cacheExpiry: time.Now().Add(5 * time.Minute),
+		cacheExpiry: time.Now().Add(DefaultCacheExpiry),
 	}
 }
 
@@ -55,7 +55,7 @@ func (m *manager) GetDialer() (Dialer, error) {
 	case ProxyTypeHTTP, ProxyTypeHTTPS:
 		return m.createHTTPDialer()
 	default:
-		return nil, NewProxyError(ErrTypeConfig, "不支持的代理类型", 1001, nil)
+		return nil, NewProxyError(ErrTypeConfig, ErrMsgUnsupportedProxyType, ErrCodeUnsupportedProxyType, nil)
 	}
 }
 
@@ -76,7 +76,7 @@ func (m *manager) GetTLSDialer() (TLSDialer, error) {
 // UpdateConfig 更新配置
 func (m *manager) UpdateConfig(config *ProxyConfig) error {
 	if config == nil {
-		return NewProxyError(ErrTypeConfig, "配置不能为空", 1002, nil)
+		return NewProxyError(ErrTypeConfig, ErrMsgEmptyConfig, ErrCodeEmptyConfig, nil)
 	}
 	
 	m.mu.Lock()
@@ -89,7 +89,7 @@ func (m *manager) UpdateConfig(config *ProxyConfig) error {
 	// 清理缓存
 	m.cacheMu.Lock()
 	m.dialerCache = make(map[string]Dialer)
-	m.cacheExpiry = time.Now().Add(5 * time.Minute)
+	m.cacheExpiry = time.Now().Add(DefaultCacheExpiry)
 	m.cacheMu.Unlock()
 	
 	return nil
@@ -125,7 +125,7 @@ func (m *manager) createDirectDialer() Dialer {
 // createSOCKS5Dialer 创建SOCKS5拨号器
 func (m *manager) createSOCKS5Dialer() (Dialer, error) {
 	// 检查缓存
-	cacheKey := fmt.Sprintf("socks5_%s", m.config.Address)
+	cacheKey := fmt.Sprintf(CacheKeySOCKS5, m.config.Address)
 	m.cacheMu.RLock()
 	if time.Now().Before(m.cacheExpiry) {
 		if cached, exists := m.dialerCache[cacheKey]; exists {
@@ -136,15 +136,15 @@ func (m *manager) createSOCKS5Dialer() (Dialer, error) {
 	m.cacheMu.RUnlock()
 	
 	// 解析代理地址
-	proxyURL := fmt.Sprintf("socks5://%s", m.config.Address)
+	proxyURL := fmt.Sprintf(SOCKS5URLFormat, m.config.Address)
 	if m.config.Username != "" {
-		proxyURL = fmt.Sprintf("socks5://%s:%s@%s", 
+		proxyURL = fmt.Sprintf(SOCKS5URLAuthFormat, 
 			m.config.Username, m.config.Password, m.config.Address)
 	}
 	
 	u, err := url.Parse(proxyURL)
 	if err != nil {
-		return nil, NewProxyError(ErrTypeConfig, "SOCKS5代理地址解析失败", 2001, err)
+		return nil, NewProxyError(ErrTypeConfig, ErrMsgSOCKS5ParseFailed, ErrCodeSOCKS5ParseFailed, err)
 	}
 	
 	// 创建基础拨号器
@@ -164,9 +164,9 @@ func (m *manager) createSOCKS5Dialer() (Dialer, error) {
 		}
 	}
 	
-	socksDialer, err := proxy.SOCKS5("tcp", u.Host, auth, baseDial)
+	socksDialer, err := proxy.SOCKS5(NetworkTCP, u.Host, auth, baseDial)
 	if err != nil {
-		return nil, NewProxyError(ErrTypeConnection, "SOCKS5拨号器创建失败", 2002, err)
+		return nil, NewProxyError(ErrTypeConnection, ErrMsgSOCKS5CreateFailed, ErrCodeSOCKS5CreateFailed, err)
 	}
 	
 	dialer := &socks5Dialer{
@@ -178,7 +178,7 @@ func (m *manager) createSOCKS5Dialer() (Dialer, error) {
 	// 更新缓存
 	m.cacheMu.Lock()
 	m.dialerCache[cacheKey] = dialer
-	m.cacheExpiry = time.Now().Add(5 * time.Minute)
+	m.cacheExpiry = time.Now().Add(DefaultCacheExpiry)
 	m.cacheMu.Unlock()
 	
 	return dialer, nil
@@ -187,7 +187,7 @@ func (m *manager) createSOCKS5Dialer() (Dialer, error) {
 // createHTTPDialer 创建HTTP代理拨号器
 func (m *manager) createHTTPDialer() (Dialer, error) {
 	// 检查缓存
-	cacheKey := fmt.Sprintf("http_%s", m.config.Address)
+	cacheKey := fmt.Sprintf(CacheKeyHTTP, m.config.Address)
 	m.cacheMu.RLock()
 	if time.Now().Before(m.cacheExpiry) {
 		if cached, exists := m.dialerCache[cacheKey]; exists {
@@ -209,7 +209,7 @@ func (m *manager) createHTTPDialer() (Dialer, error) {
 	// 更新缓存
 	m.cacheMu.Lock()
 	m.dialerCache[cacheKey] = dialer
-	m.cacheExpiry = time.Now().Add(5 * time.Minute)
+	m.cacheExpiry = time.Now().Add(DefaultCacheExpiry)
 	m.cacheMu.Unlock()
 	
 	return dialer, nil
@@ -241,7 +241,7 @@ func (d *directDialer) DialContext(ctx context.Context, network, address string)
 	if err != nil {
 		atomic.AddInt64(&d.stats.FailedConnections, 1)
 		d.stats.LastError = err.Error()
-		return nil, NewProxyError(ErrTypeConnection, "直连失败", 3001, err)
+		return nil, NewProxyError(ErrTypeConnection, ErrMsgDirectConnFailed, ErrCodeDirectConnFailed, err)
 	}
 	
 	atomic.AddInt64(&d.stats.ActiveConnections, 1)
@@ -296,7 +296,7 @@ func (s *socks5Dialer) DialContext(ctx context.Context, network, address string)
 	case <-dialCtx.Done():
 		atomic.AddInt64(&s.stats.FailedConnections, 1)
 		s.stats.LastError = dialCtx.Err().Error()
-		return nil, NewProxyError(ErrTypeTimeout, "SOCKS5连接超时", 3002, dialCtx.Err())
+		return nil, NewProxyError(ErrTypeTimeout, ErrMsgSOCKS5ConnTimeout, ErrCodeSOCKS5ConnTimeout, dialCtx.Err())
 	case result := <-connChan:
 		duration := time.Since(start)
 		s.stats.LastConnectTime = start
@@ -304,7 +304,7 @@ func (s *socks5Dialer) DialContext(ctx context.Context, network, address string)
 		if result.err != nil {
 			atomic.AddInt64(&s.stats.FailedConnections, 1)
 			s.stats.LastError = result.err.Error()
-			return nil, NewProxyError(ErrTypeConnection, "SOCKS5连接失败", 3003, result.err)
+			return nil, NewProxyError(ErrTypeConnection, ErrMsgSOCKS5ConnFailed, ErrCodeSOCKS5ConnFailed, result.err)
 		}
 		
 		atomic.AddInt64(&s.stats.ActiveConnections, 1)

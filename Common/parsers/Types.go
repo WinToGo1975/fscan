@@ -87,7 +87,7 @@ type ParseResult struct {
 
 // 预定义错误类型
 var (
-	ErrEmptyInput = errors.New("输入参数为空")
+	ErrEmptyInput = errors.New(ErrEmptyInputMsg)
 )
 
 // ParserOptions 解析器选项
@@ -105,14 +105,14 @@ type ParserOptions struct {
 // DefaultParserOptions 返回默认解析器选项
 func DefaultParserOptions() *ParserOptions {
 	return &ParserOptions{
-		EnableConcurrency: true,
-		MaxWorkers:        4,
-		Timeout:           30 * time.Second,
-		EnableValidation:  true,
-		EnableStatistics:  true,
-		IgnoreErrors:      false,
-		FileMaxSize:       100 * 1024 * 1024, // 100MB
-		MaxTargets:        10000,             // 10K targets
+		EnableConcurrency: DefaultEnableConcurrency,
+		MaxWorkers:        DefaultMaxWorkers,
+		Timeout:           DefaultTimeout,
+		EnableValidation:  DefaultEnableValidation,
+		EnableStatistics:  DefaultEnableStatistics,
+		IgnoreErrors:      DefaultIgnoreErrors,
+		FileMaxSize:       DefaultFileMaxSize,
+		MaxTargets:        DefaultMaxTargets,
 	}
 }
 

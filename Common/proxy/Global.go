@@ -1,17 +1,12 @@
 package proxy
 
-import (
-	"sync"
-)
-
-var (
-	globalManager ProxyManager
-	globalMutex   sync.RWMutex
-	once          sync.Once
-)
+// 已清理未使用的导入和全局变量
 
 // =============================================================================================
 // 已删除的死代码（未使用）：
+// - globalManager: 全局代理管理器变量
+// - globalMutex: 全局互斥锁
+// - once: 全局初始化once变量
 // - InitGlobalProxy: 初始化全局代理管理器
 // - GetGlobalProxy: 获取全局代理管理器
 // - UpdateGlobalProxyConfig: 更新全局代理配置

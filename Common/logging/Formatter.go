@@ -34,13 +34,13 @@ func (f *StandardFormatter) Format(entry *LogEntry) string {
 // formatElapsedTime 格式化经过的时间
 func (f *StandardFormatter) formatElapsedTime(elapsed time.Duration) string {
 	switch {
-	case elapsed < time.Second:
+	case elapsed < MaxMillisecondDisplay:
 		// 毫秒显示，不需要小数
 		return fmt.Sprintf("%dms", elapsed.Milliseconds())
-	case elapsed < time.Minute:
+	case elapsed < MaxSecondDisplay:
 		// 秒显示，保留一位小数
 		return fmt.Sprintf("%.1fs", elapsed.Seconds())
-	case elapsed < time.Hour:
+	case elapsed < MaxMinuteDisplay:
 		// 分钟和秒显示
 		minutes := int(elapsed.Minutes())
 		seconds := int(elapsed.Seconds()) % 60
@@ -58,13 +58,13 @@ func (f *StandardFormatter) formatElapsedTime(elapsed time.Duration) string {
 func (f *StandardFormatter) getLevelPrefix(level LogLevel) string {
 	switch level {
 	case LevelSuccess:
-		return "[+]"
+		return PrefixSuccess
 	case LevelInfo:
-		return "[*]"
+		return PrefixInfo
 	case LevelError:
-		return "[-]"
+		return PrefixError
 	default:
-		return "   "
+		return PrefixDefault
 	}
 }
 

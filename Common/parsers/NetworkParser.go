@@ -3,7 +3,6 @@ package parsers
 import (
 	"fmt"
 	"net/url"
-	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -14,7 +13,7 @@ import (
 
 // NetworkParser 网络配置解析器
 type NetworkParser struct {
-	mu      sync.RWMutex
+	mu      sync.RWMutex //nolint:unused // reserved for future thread safety
 	options *NetworkParserOptions
 }
 
@@ -192,7 +191,7 @@ func (np *NetworkParser) parseTimeouts(timeout, webTimeout int64) (time.Duration
 	// 处理普通超时
 	finalTimeout := np.options.DefaultTimeout
 	if timeout > 0 {
-		if timeout > 300 { // 最大5分钟
+		if timeout > MaxTimeoutSeconds {
 			warnings = append(warnings, "超时时间过长，建议不超过300秒")
 		}
 		finalTimeout = time.Duration(timeout) * time.Second
@@ -201,7 +200,7 @@ func (np *NetworkParser) parseTimeouts(timeout, webTimeout int64) (time.Duration
 	// 处理Web超时
 	finalWebTimeout := np.options.DefaultWebTimeout
 	if webTimeout > 0 {
-		if webTimeout > 120 { // 最大2分钟
+		if webTimeout > MaxWebTimeoutSeconds {
 			warnings = append(warnings, "Web超时时间过长，建议不超过120秒")
 		}
 		finalWebTimeout = time.Duration(webTimeout) * time.Second
@@ -270,10 +269,10 @@ func (np *NetworkParser) parseCookie(cookie string) (string, []error, []string) 
 // normalizeHttpProxy 规范化HTTP代理URL
 func (np *NetworkParser) normalizeHttpProxy(proxy string) string {
 	switch strings.ToLower(proxy) {
-	case "1":
-		return "http://127.0.0.1:8080"
-	case "2":
-		return "socks5://127.0.0.1:1080"
+	case ProxyShortcut1:
+		return ProxyShortcutHTTP
+	case ProxyShortcut2:
+		return ProxyShortcutSOCKS5
 	default:
 		// 如果没有协议前缀，默认使用HTTP
 		if !strings.Contains(proxy, "://") {
@@ -347,10 +346,7 @@ func (np *NetworkParser) validateProxyURL(proxyURL string) error {
 // isValidUserAgent 检查用户代理是否有效
 func (np *NetworkParser) isValidUserAgent(userAgent string) bool {
 	// 检查是否包含常见的浏览器标识
-	commonBrowsers := []string{
-		"Mozilla", "Chrome", "Safari", "Firefox", "Edge", "Opera",
-		"AppleWebKit", "Gecko", "Trident", "Presto",
-	}
+	commonBrowsers := GetCommonBrowsers()
 
 	userAgentLower := strings.ToLower(userAgent)
 	for _, browser := range commonBrowsers {
@@ -365,8 +361,7 @@ func (np *NetworkParser) isValidUserAgent(userAgent string) bool {
 // isValidCookie 检查Cookie格式是否有效
 func (np *NetworkParser) isValidCookie(cookie string) bool {
 	// 基本Cookie格式检查 (name=value; name2=value2)
-	cookieRegex := regexp.MustCompile(`^[^=;\s]+(=[^;\s]*)?(\s*;\s*[^=;\s]+(=[^;\s]*)?)*$`)
-	return cookieRegex.MatchString(strings.TrimSpace(cookie))
+	return CompiledCookieRegex.MatchString(strings.TrimSpace(cookie))
 }
 
 // =============================================================================================

@@ -14,7 +14,7 @@ import (
 // TargetParser 目标解析器
 type TargetParser struct {
 	fileReader *FileReader
-	mu         sync.RWMutex
+	mu         sync.RWMutex //nolint:unused // reserved for future thread safety
 	ipRegex    *regexp.Regexp
 	portRegex  *regexp.Regexp
 	urlRegex   *regexp.Regexp
@@ -36,14 +36,14 @@ type TargetParserOptions struct {
 // DefaultTargetParserOptions 默认目标解析器选项
 func DefaultTargetParserOptions() *TargetParserOptions {
 	return &TargetParserOptions{
-		MaxTargets:       10000,
-		MaxPortRange:     1000,
-		AllowPrivateIPs:  true,
-		AllowLoopback:    true,
-		ValidateURLs:     true,
-		ResolveDomains:   false,
-		EnableStatistics: true,
-		DefaultPorts:     "21,22,23,80,81,110,135,139,143,389,443,445,502,873,993,995,1433,1521,3306,5432,5672,6379,7001,7687,8000,8005,8009,8080,8089,8443,9000,9042,9092,9200,10051,11211,15672,27017,61616",
+		MaxTargets:       DefaultTargetMaxTargets,
+		MaxPortRange:     DefaultMaxPortRange,
+		AllowPrivateIPs:  DefaultAllowPrivateIPs,
+		AllowLoopback:    DefaultAllowLoopback,
+		ValidateURLs:     DefaultValidateURLs,
+		ResolveDomains:   DefaultResolveDomains,
+		EnableStatistics: DefaultTargetEnableStatistics,
+		DefaultPorts:     DefaultPorts,
 	}
 }
 
@@ -53,10 +53,10 @@ func NewTargetParser(fileReader *FileReader, options *TargetParserOptions) *Targ
 		options = DefaultTargetParserOptions()
 	}
 
-	// 编译正则表达式
-	ipRegex := regexp.MustCompile(`^(\d{1,3}\.){3}\d{1,3}$`)
-	portRegex := regexp.MustCompile(`^(\d+)(-(\d+))?$`)
-	urlRegex := regexp.MustCompile(`^https?://[^\s/$.?#].[^\s]*$`)
+	// 使用预编译的正则表达式
+	ipRegex := CompiledIPv4Regex
+	portRegex := CompiledPortRegex
+	urlRegex := CompiledURLRegex
 
 	return &TargetParser{
 		fileReader: fileReader,
@@ -94,7 +94,7 @@ type TargetInput struct {
 // Parse 解析目标配置
 func (tp *TargetParser) Parse(input *TargetInput, options *ParserOptions) (*ParseResult, error) {
 	if input == nil {
-		return nil, NewParseError("INPUT_ERROR", "目标输入为空", "", 0, ErrEmptyInput)
+		return nil, NewParseError(ErrorTypeInputError, "目标输入为空", "", 0, ErrEmptyInput)
 	}
 
 	startTime := time.Now()
@@ -166,7 +166,7 @@ func (tp *TargetParser) parseHosts(input *TargetInput) ([]string, []error, []str
 	if input.Host != "" {
 		hostList, err := tp.parseHostList(input.Host)
 		if err != nil {
-			errors = append(errors, NewParseError("HOST_ERROR", err.Error(), "command line", 0, err))
+			errors = append(errors, NewParseError(ErrorTypeHostError, err.Error(), "command line", 0, err))
 		} else {
 			hosts = append(hosts, hostList...)
 		}
@@ -176,7 +176,7 @@ func (tp *TargetParser) parseHosts(input *TargetInput) ([]string, []error, []str
 	if input.HostsFile != "" {
 		fileResult, err := tp.fileReader.ReadFile(input.HostsFile)
 		if err != nil {
-			errors = append(errors, NewParseError("FILE_ERROR", "读取主机文件失败", input.HostsFile, 0, err))
+			errors = append(errors, NewParseError(ErrorTypeFileError, "读取主机文件失败", input.HostsFile, 0, err))
 		} else {
 			for i, line := range fileResult.Lines {
 				hostList, err := tp.parseHostList(line)
@@ -245,7 +245,7 @@ func (tp *TargetParser) parseURLs(input *TargetInput) ([]string, []error, []stri
 	if input.URLsFile != "" {
 		fileResult, err := tp.fileReader.ReadFile(input.URLsFile)
 		if err != nil {
-			errors = append(errors, NewParseError("FILE_ERROR", "读取URL文件失败", input.URLsFile, 0, err))
+			errors = append(errors, NewParseError(ErrorTypeFileError, "读取URL文件失败", input.URLsFile, 0, err))
 		} else {
 			for i, line := range fileResult.Lines {
 				if valid, err := tp.validateURL(line); valid {
@@ -273,7 +273,7 @@ func (tp *TargetParser) parsePorts(input *TargetInput) ([]int, []error, []string
 	if input.Ports != "" {
 		portList, err := tp.parsePortList(input.Ports)
 		if err != nil {
-			errors = append(errors, NewParseError("PORT_ERROR", err.Error(), "command line", 0, err))
+			errors = append(errors, NewParseError(ErrorTypePortError, err.Error(), "command line", 0, err))
 		} else {
 			ports = append(ports, portList...)
 		}
@@ -283,7 +283,7 @@ func (tp *TargetParser) parsePorts(input *TargetInput) ([]int, []error, []string
 	if input.PortsFile != "" {
 		fileResult, err := tp.fileReader.ReadFile(input.PortsFile)
 		if err != nil {
-			errors = append(errors, NewParseError("FILE_ERROR", "读取端口文件失败", input.PortsFile, 0, err))
+			errors = append(errors, NewParseError(ErrorTypeFileError, "读取端口文件失败", input.PortsFile, 0, err))
 		} else {
 			for i, line := range fileResult.Lines {
 				portList, err := tp.parsePortList(line)
@@ -321,7 +321,7 @@ func (tp *TargetParser) parseExcludePorts(input *TargetInput) ([]int, []error, [
 	if input.ExcludePorts != "" {
 		portList, err := tp.parsePortList(input.ExcludePorts)
 		if err != nil {
-			errors = append(errors, NewParseError("EXCLUDE_PORT_ERROR", err.Error(), "command line", 0, err))
+			errors = append(errors, NewParseError(ErrorTypeExcludePortError, err.Error(), "command line", 0, err))
 		} else {
 			excludePorts = portList
 		}
@@ -366,23 +366,23 @@ func (tp *TargetParser) parseHostList(hostStr string) ([]string, error) {
 
 		// 检查各种IP格式
 		switch {
-		case item == "192":
+		case item == PrivateNetwork192:
 			// 常用内网段简写
-			cidrHosts, err := tp.parseCIDR("192.168.0.0/16")
+			cidrHosts, err := tp.parseCIDR(PrivateNetwork192CIDR)
 			if err != nil {
 				return nil, fmt.Errorf("192网段解析失败: %v", err)
 			}
 			hosts = append(hosts, cidrHosts...)
-		case item == "172":
+		case item == PrivateNetwork172:
 			// 常用内网段简写
-			cidrHosts, err := tp.parseCIDR("172.16.0.0/12")
+			cidrHosts, err := tp.parseCIDR(PrivateNetwork172CIDR)
 			if err != nil {
 				return nil, fmt.Errorf("172网段解析失败: %v", err)
 			}
 			hosts = append(hosts, cidrHosts...)
-		case item == "10":
+		case item == PrivateNetwork10:
 			// 常用内网段简写
-			cidrHosts, err := tp.parseCIDR("10.0.0.0/8")
+			cidrHosts, err := tp.parseCIDR(PrivateNetwork10CIDR)
 			if err != nil {
 				return nil, fmt.Errorf("10网段解析失败: %v", err)
 			}
@@ -452,7 +452,7 @@ func (tp *TargetParser) parsePortList(portStr string) ([]int, error) {
 				return nil, fmt.Errorf("无效端口号: %s", item)
 			}
 			
-			if port < 1 || port > 65535 {
+			if port < MinPort || port > MaxPort {
 				return nil, fmt.Errorf("端口号超出范围: %d", port)
 			}
 			
@@ -465,13 +465,8 @@ func (tp *TargetParser) parsePortList(portStr string) ([]int, error) {
 
 // expandPortGroups 展开预定义端口组
 func (tp *TargetParser) expandPortGroups(portStr string) string {
-	portGroups := map[string]string{
-		"service": "21,22,23,25,110,135,139,143,162,389,445,465,502,587,636,873,993,995,1433,1521,2222,3306,3389,5020,5432,5672,5671,6379,8161,8443,9000,9092,9093,9200,10051,11211,15672,15671,27017,61616,61613",
-		"db":      "1433,1521,3306,5432,5672,6379,7687,9042,9093,9200,11211,27017,61616",
-		"web":     "80,81,82,83,84,85,86,87,88,89,90,91,92,98,99,443,800,801,808,880,888,889,1000,1010,1080,1081,1082,1099,1118,1888,2008,2020,2100,2375,2379,3000,3008,3128,3505,5555,6080,6648,6868,7000,7001,7002,7003,7004,7005,7007,7008,7070,7071,7074,7078,7080,7088,7200,7680,7687,7688,7777,7890,8000,8001,8002,8003,8004,8005,8006,8008,8009,8010,8011,8012,8016,8018,8020,8028,8030,8038,8042,8044,8046,8048,8053,8060,8069,8070,8080,8081,8082,8083,8084,8085,8086,8087,8088,8089,8090,8091,8092,8093,8094,8095,8096,8097,8098,8099,8100,8101,8108,8118,8161,8172,8180,8181,8200,8222,8244,8258,8280,8288,8300,8360,8443,8448,8484,8800,8834,8838,8848,8858,8868,8879,8880,8881,8888,8899,8983,8989,9000,9001,9002,9008,9010,9043,9060,9080,9081,9082,9083,9084,9085,9086,9087,9088,9089,9090,9091,9092,9093,9094,9095,9096,9097,9098,9099,9100,9200,9443,9448,9800,9981,9986,9988,9998,9999,10000,10001,10002,10004,10008,10010,10051,10250,12018,12443,14000,15672,15671,16080,18000,18001,18002,18004,18008,18080,18082,18088,18090,18098,19001,20000,20720,20880,21000,21501,21502,28018",
-		"all":     "1-65535",
-		"main":    "21,22,23,80,81,110,135,139,143,389,443,445,502,873,993,995,1433,1521,3306,5432,5672,6379,7001,7687,8000,8005,8009,8080,8089,8443,9000,9042,9092,9200,10051,11211,15672,27017,61616",
-	}
+	// 使用预定义的端口组
+	portGroups := GetTargetPortGroups()
 
 	if expandedPorts, exists := portGroups[portStr]; exists {
 		return expandedPorts
@@ -540,7 +535,7 @@ func (tp *TargetParser) parseIPRange(rangeStr string) ([]string, error) {
 func (tp *TargetParser) parseShortIPRange(startIPStr, endSuffix string) ([]string, error) {
 	// 将结束段转换为数字
 	endNum, err := strconv.Atoi(endSuffix)
-	if err != nil || endNum > 255 {
+	if err != nil || endNum > MaxIPv4OctetValue {
 		return nil, fmt.Errorf("无效的IP范围结束值: %s", endSuffix)
 	}
 
@@ -576,8 +571,8 @@ func (tp *TargetParser) parseFullIPRange(startIP, endIP net.IP) ([]string, error
 	}
 
 	// 计算IP地址的整数表示
-	startInt := (int(start4[0]) << 24) | (int(start4[1]) << 16) | (int(start4[2]) << 8) | int(start4[3])
-	endInt := (int(end4[0]) << 24) | (int(end4[1]) << 16) | (int(end4[2]) << 8) | int(end4[3])
+	startInt := (int(start4[0]) << IPFirstOctetShift) | (int(start4[1]) << IPSecondOctetShift) | (int(start4[2]) << IPThirdOctetShift) | int(start4[3])
+	endInt := (int(end4[0]) << IPFirstOctetShift) | (int(end4[1]) << IPSecondOctetShift) | (int(end4[2]) << IPThirdOctetShift) | int(end4[3])
 
 	// 检查范围的有效性
 	if startInt > endInt {
@@ -593,10 +588,10 @@ func (tp *TargetParser) parseFullIPRange(startIP, endIP net.IP) ([]string, error
 	var allIP []string
 	for ipInt := startInt; ipInt <= endInt; ipInt++ {
 		ip := fmt.Sprintf("%d.%d.%d.%d",
-			(ipInt>>24)&0xFF,
-			(ipInt>>16)&0xFF,
-			(ipInt>>8)&0xFF,
-			ipInt&0xFF)
+			(ipInt>>IPFirstOctetShift)&IPOctetMask,
+			(ipInt>>IPSecondOctetShift)&IPOctetMask,
+			(ipInt>>IPThirdOctetShift)&IPOctetMask,
+			ipInt&IPOctetMask)
 		allIP = append(allIP, ip)
 	}
 
@@ -616,28 +611,27 @@ func (tp *TargetParser) parseSubnet8(subnet string) []string {
 	var sampleIPs []string
 
 	// 对常用网段进行更全面的扫描
-	commonSecondOctets := []int{0, 1, 2, 10, 100, 200, 254}
+	commonSecondOctets := GetCommonSecondOctets()
 
 	// 对于每个选定的第二段，采样部分第三段
 	for _, secondOctet := range commonSecondOctets {
-		for thirdOctet := 0; thirdOctet < 256; thirdOctet += 10 {
+		for thirdOctet := 0; thirdOctet < 256; thirdOctet += Subnet8ThirdOctetStep {
 			// 添加常见的网关和服务器IP
-			sampleIPs = append(sampleIPs, fmt.Sprintf("%s.%d.%d.1", firstOctet, secondOctet, thirdOctet))   // 默认网关
-			sampleIPs = append(sampleIPs, fmt.Sprintf("%s.%d.%d.254", firstOctet, secondOctet, thirdOctet)) // 通常用于路由器/交换机
+			sampleIPs = append(sampleIPs, fmt.Sprintf("%s.%d.%d.%d", firstOctet, secondOctet, thirdOctet, DefaultGatewayLastOctet))   // 默认网关
+			sampleIPs = append(sampleIPs, fmt.Sprintf("%s.%d.%d.%d", firstOctet, secondOctet, thirdOctet, RouterSwitchLastOctet)) // 通常用于路由器/交换机
 
 			// 随机采样不同范围的主机IP
-			fourthOctet := tp.randomInt(2, 253)
+			fourthOctet := tp.randomInt(SamplingMinHost, SamplingMaxHost)
 			sampleIPs = append(sampleIPs, fmt.Sprintf("%s.%d.%d.%d", firstOctet, secondOctet, thirdOctet, fourthOctet))
 		}
 	}
 
 	// 对其他二级网段进行稀疏采样
-	samplingStep := 32 // 每32个二级网段采样1个
-	for secondOctet := 0; secondOctet < 256; secondOctet += samplingStep {
-		for thirdOctet := 0; thirdOctet < 256; thirdOctet += samplingStep {
+	for secondOctet := 0; secondOctet < 256; secondOctet += Subnet8SamplingStep {
+		for thirdOctet := 0; thirdOctet < 256; thirdOctet += Subnet8SamplingStep {
 			// 对于采样的网段，取几个代表性IP
-			sampleIPs = append(sampleIPs, fmt.Sprintf("%s.%d.%d.1", firstOctet, secondOctet, thirdOctet))
-			sampleIPs = append(sampleIPs, fmt.Sprintf("%s.%d.%d.%d", firstOctet, secondOctet, thirdOctet, tp.randomInt(2, 253)))
+			sampleIPs = append(sampleIPs, fmt.Sprintf("%s.%d.%d.%d", firstOctet, secondOctet, thirdOctet, DefaultGatewayLastOctet))
+			sampleIPs = append(sampleIPs, fmt.Sprintf("%s.%d.%d.%d", firstOctet, secondOctet, thirdOctet, tp.randomInt(SamplingMinHost, SamplingMaxHost)))
 		}
 	}
 
@@ -675,7 +669,7 @@ func (tp *TargetParser) parsePortRange(rangeStr string) ([]int, error) {
 		startPort, endPort = endPort, startPort
 	}
 
-	if startPort < 1 || endPort > 65535 {
+	if startPort < MinPort || endPort > MaxPort {
 		return nil, fmt.Errorf("端口号超出范围")
 	}
 
@@ -779,7 +773,7 @@ func (tp *TargetParser) validateHostPort(hostPort string) (bool, error) {
 		return false, fmt.Errorf("端口号无效: %s", portStr)
 	}
 
-	if port < 1 || port > 65535 {
+	if port < MinPort || port > MaxPort {
 		return false, fmt.Errorf("端口号超出范围: %d", port)
 	}
 
@@ -794,11 +788,11 @@ func (tp *TargetParser) isPrivateIP(ip net.IP) bool {
 			return true
 		}
 		// 172.16.0.0/12
-		if ip4[0] == 172 && ip4[1] >= 16 && ip4[1] <= 31 {
+		if ip4[0] == 172 && ip4[1] >= Private172StartSecondOctet && ip4[1] <= Private172EndSecondOctet {
 			return true
 		}
 		// 192.168.0.0/16
-		if ip4[0] == 192 && ip4[1] == 168 {
+		if ip4[0] == 192 && ip4[1] == Private192SecondOctet {
 			return true
 		}
 	}
@@ -807,8 +801,7 @@ func (tp *TargetParser) isPrivateIP(ip net.IP) bool {
 
 // isValidDomain 检查是否为有效域名
 func (tp *TargetParser) isValidDomain(domain string) bool {
-	domainRegex := regexp.MustCompile(`^[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?)*$`)
-	return domainRegex.MatchString(domain) && len(domain) <= 253
+	return CompiledDomainRegex.MatchString(domain) && len(domain) <= MaxDomainLength
 }
 
 // excludeHosts 排除指定主机

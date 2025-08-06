@@ -12,7 +12,7 @@ import (
 // CredentialParser 凭据解析器
 type CredentialParser struct {
 	fileReader   *FileReader
-	mu           sync.RWMutex
+	mu           sync.RWMutex //nolint:unused // reserved for future thread safety
 	hashRegex    *regexp.Regexp
 	options      *CredentialParserOptions
 }
@@ -31,13 +31,13 @@ type CredentialParserOptions struct {
 // DefaultCredentialParserOptions 默认凭据解析器选项
 func DefaultCredentialParserOptions() *CredentialParserOptions {
 	return &CredentialParserOptions{
-		MaxUsernameLength:    64,
-		MaxPasswordLength:    128,
-		AllowEmptyPasswords:  true,
-		ValidateHashes:       true,
-		DeduplicateUsers:     true,
-		DeduplicatePasswords: true,
-		EnableStatistics:     true,
+		MaxUsernameLength:    DefaultMaxUsernameLength,
+		MaxPasswordLength:    DefaultMaxPasswordLength,
+		AllowEmptyPasswords:  DefaultAllowEmptyPasswords,
+		ValidateHashes:       DefaultValidateHashes,
+		DeduplicateUsers:     DefaultDeduplicateUsers,
+		DeduplicatePasswords: DefaultDeduplicatePasswords,
+		EnableStatistics:     DefaultCredentialsEnableStatistics,
 	}
 }
 
@@ -48,7 +48,7 @@ func NewCredentialParser(fileReader *FileReader, options *CredentialParserOption
 	}
 	
 	// 编译哈希验证正则表达式 (MD5: 32位十六进制)
-	hashRegex := regexp.MustCompile(`^[a-fA-F0-9]{32}$`)
+	hashRegex := CompiledHashRegex
 	
 	return &CredentialParser{
 		fileReader: fileReader,
@@ -77,7 +77,7 @@ type CredentialInput struct {
 // Parse 解析凭据配置
 func (cp *CredentialParser) Parse(input *CredentialInput, options *ParserOptions) (*ParseResult, error) {
 	if input == nil {
-		return nil, NewParseError("INPUT_ERROR", "凭据输入为空", "", 0, ErrEmptyInput)
+		return nil, NewParseError(ErrorTypeInputError, "凭据输入为空", "", 0, ErrEmptyInput)
 	}
 
 	startTime := time.Now()
@@ -142,7 +142,7 @@ func (cp *CredentialParser) parseUsernames(input *CredentialInput) ([]string, []
 			if processedUser, valid, err := cp.validateUsername(strings.TrimSpace(user)); valid {
 				usernames = append(usernames, processedUser)
 			} else if err != nil {
-				errors = append(errors, NewParseError("USERNAME_ERROR", err.Error(), "command line", 0, err))
+				errors = append(errors, NewParseError(ErrorTypeUsernameError, err.Error(), "command line", 0, err))
 			}
 		}
 	}
@@ -151,7 +151,7 @@ func (cp *CredentialParser) parseUsernames(input *CredentialInput) ([]string, []
 	if input.UsersFile != "" {
 		fileResult, err := cp.fileReader.ReadFile(input.UsersFile)
 		if err != nil {
-			errors = append(errors, NewParseError("FILE_ERROR", "读取用户名文件失败", input.UsersFile, 0, err))
+			errors = append(errors, NewParseError(ErrorTypeFileError, "读取用户名文件失败", input.UsersFile, 0, err))
 		} else {
 			for i, line := range fileResult.Lines {
 				if processedUser, valid, err := cp.validateUsername(line); valid {
@@ -196,7 +196,7 @@ func (cp *CredentialParser) parsePasswords(input *CredentialInput) ([]string, []
 			if processedPass, valid, err := cp.validatePassword(pass); valid {
 				passwords = append(passwords, processedPass)
 			} else if err != nil {
-				errors = append(errors, NewParseError("PASSWORD_ERROR", err.Error(), "command line", 0, err))
+				errors = append(errors, NewParseError(ErrorTypePasswordError, err.Error(), "command line", 0, err))
 			}
 		}
 	}
@@ -205,7 +205,7 @@ func (cp *CredentialParser) parsePasswords(input *CredentialInput) ([]string, []
 	if input.PasswordsFile != "" {
 		fileResult, err := cp.fileReader.ReadFile(input.PasswordsFile)
 		if err != nil {
-			errors = append(errors, NewParseError("FILE_ERROR", "读取密码文件失败", input.PasswordsFile, 0, err))
+			errors = append(errors, NewParseError(ErrorTypeFileError, "读取密码文件失败", input.PasswordsFile, 0, err))
 		} else {
 			for i, line := range fileResult.Lines {
 				if processedPass, valid, err := cp.validatePassword(line); valid {
@@ -249,7 +249,7 @@ func (cp *CredentialParser) parseHashes(input *CredentialInput) ([]string, [][]b
 		if valid, err := cp.validateHash(input.HashValue); valid {
 			hashValues = append(hashValues, input.HashValue)
 		} else {
-			errors = append(errors, NewParseError("HASH_ERROR", err.Error(), "command line", 0, err))
+			errors = append(errors, NewParseError(ErrorTypeHashError, err.Error(), "command line", 0, err))
 		}
 	}
 
@@ -257,7 +257,7 @@ func (cp *CredentialParser) parseHashes(input *CredentialInput) ([]string, [][]b
 	if input.HashFile != "" {
 		fileResult, err := cp.fileReader.ReadFile(input.HashFile)
 		if err != nil {
-			errors = append(errors, NewParseError("FILE_ERROR", "读取哈希文件失败", input.HashFile, 0, err))
+			errors = append(errors, NewParseError(ErrorTypeFileError, "读取哈希文件失败", input.HashFile, 0, err))
 		} else {
 			for i, line := range fileResult.Lines {
 				if valid, err := cp.validateHash(line); valid {
@@ -288,12 +288,12 @@ func (cp *CredentialParser) validateUsername(username string) (string, bool, err
 	}
 
 	if len(username) > cp.options.MaxUsernameLength {
-		return "", false, fmt.Errorf("用户名过长: %d字符，最大允许: %d", len(username), cp.options.MaxUsernameLength)
+		return "", false, fmt.Errorf(ErrUsernameTooLongMsg, len(username), cp.options.MaxUsernameLength)
 	}
 
 	// 检查特殊字符
-	if strings.ContainsAny(username, "\r\n\t") {
-		return "", false, fmt.Errorf("用户名包含非法字符")
+	if strings.ContainsAny(username, InvalidUsernameChars) {
+		return "", false, fmt.Errorf("%s", ErrUsernameInvalidCharsMsg)
 	}
 
 	return username, true, nil
@@ -302,11 +302,11 @@ func (cp *CredentialParser) validateUsername(username string) (string, bool, err
 // validatePassword 验证密码
 func (cp *CredentialParser) validatePassword(password string) (string, bool, error) {
 	if len(password) == 0 && !cp.options.AllowEmptyPasswords {
-		return "", false, fmt.Errorf("不允许空密码")
+		return "", false, fmt.Errorf("%s", ErrPasswordEmptyMsg)
 	}
 
 	if len(password) > cp.options.MaxPasswordLength {
-		return "", false, fmt.Errorf("密码过长: %d字符，最大允许: %d", len(password), cp.options.MaxPasswordLength)
+		return "", false, fmt.Errorf(ErrPasswordTooLongMsg, len(password), cp.options.MaxPasswordLength)
 	}
 
 	return password, true, nil
@@ -320,11 +320,11 @@ func (cp *CredentialParser) validateHash(hash string) (bool, error) {
 
 	hash = strings.TrimSpace(hash)
 	if len(hash) == 0 {
-		return false, fmt.Errorf("哈希值为空")
+		return false, fmt.Errorf("%s", ErrHashEmptyMsg)
 	}
 
 	if !cp.hashRegex.MatchString(hash) {
-		return false, fmt.Errorf("哈希值格式无效，需要32位十六进制字符")
+		return false, fmt.Errorf("%s", ErrHashInvalidFormatMsg)
 	}
 
 	return true, nil

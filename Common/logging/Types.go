@@ -3,24 +3,8 @@ package logging
 import (
 	"sync"
 	"time"
-
-	"github.com/fatih/color"
 )
 
-// LogLevel 日志级别类型
-type LogLevel string
-
-// 定义系统支持的日志级别常量
-const (
-	LevelAll           LogLevel = "ALL"            // 显示所有级别日志
-	LevelError         LogLevel = "ERROR"          // 仅显示错误日志
-	LevelBase          LogLevel = "BASE"           // 仅显示基础信息日志
-	LevelInfo          LogLevel = "INFO"           // 仅显示信息日志
-	LevelSuccess       LogLevel = "SUCCESS"        // 仅显示成功日志
-	LevelDebug         LogLevel = "DEBUG"          // 仅显示调试日志
-	LevelInfoSuccess   LogLevel = "INFO_SUCCESS"   // 仅显示信息和成功日志
-	LevelBaseInfoSuccess LogLevel = "BASE_INFO_SUCCESS" // 显示基础、信息和成功日志
-)
 
 // LogEntry 定义单条日志的结构
 type LogEntry struct {
@@ -51,25 +35,28 @@ type LoggerConfig struct {
 	SlowOutput    bool                  `json:"slow_output"`    // 是否启用慢速输出
 	ShowProgress  bool                  `json:"show_progress"`  // 是否显示进度条
 	StartTime     time.Time             `json:"start_time"`     // 开始时间
-	LevelColors   map[LogLevel]color.Attribute `json:"-"` // 级别颜色映射
+	LevelColors   map[LogLevel]interface{} `json:"-"` // 级别颜色映射
 }
 
 // DefaultLoggerConfig 默认日志器配置
 func DefaultLoggerConfig() *LoggerConfig {
 	return &LoggerConfig{
-		Level:       LevelAll,
-		EnableColor: true,
-		SlowOutput:  false,
-		ShowProgress: true,
+		Level:       DefaultLevel,
+		EnableColor: DefaultEnableColor,
+		SlowOutput:  DefaultSlowOutput,
+		ShowProgress: DefaultShowProgress,
 		StartTime:   time.Now(),
-		LevelColors: map[LogLevel]color.Attribute{
-			LevelError:   color.FgBlue,   // 错误日志显示蓝色
-			LevelBase:    color.FgYellow, // 基础日志显示黄色
-			LevelInfo:    color.FgGreen,  // 信息日志显示绿色
-			LevelSuccess: color.FgRed,    // 成功日志显示红色
-			LevelDebug:   color.FgWhite,  // 调试日志显示白色
-		},
+		LevelColors: convertColorMap(GetDefaultLevelColors()),
 	}
+}
+
+// convertColorMap 将color.Attribute映射转换为interface{}映射
+func convertColorMap(colorMap map[LogLevel]interface{}) map[LogLevel]interface{} {
+	result := make(map[LogLevel]interface{})
+	for k, v := range colorMap {
+		result[k] = v
+	}
+	return result
 }
 
 // ScanStatus 扫描状态管理器

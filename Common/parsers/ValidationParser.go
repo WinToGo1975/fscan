@@ -8,7 +8,7 @@ import (
 
 // ValidationParser 参数验证解析器
 type ValidationParser struct {
-	mu      sync.RWMutex
+	mu      sync.RWMutex //nolint:unused // reserved for future thread safety
 	options *ValidationParserOptions
 }
 
@@ -25,12 +25,12 @@ type ValidationParserOptions struct {
 // DefaultValidationParserOptions 默认验证解析器选项
 func DefaultValidationParserOptions() *ValidationParserOptions {
 	return &ValidationParserOptions{
-		StrictMode:      false,
-		AllowEmpty:      true,
-		CheckConflicts:  true,
-		ValidateTargets: true,
-		ValidateNetwork: true,
-		MaxErrorCount:   100,
+		StrictMode:      DefaultStrictMode,
+		AllowEmpty:      DefaultAllowEmpty,
+		CheckConflicts:  DefaultCheckConflicts,
+		ValidateTargets: DefaultValidateTargets,
+		ValidateNetwork: DefaultValidateNetwork,
+		MaxErrorCount:   DefaultMaxErrorCount,
 	}
 }
 
@@ -88,7 +88,7 @@ type ValidationRule struct {
 // Parse 执行参数验证
 func (vp *ValidationParser) Parse(input *ValidationInput, config *ParsedConfig, options *ParserOptions) (*ParseResult, error) {
 	if input == nil {
-		return nil, NewParseError("INPUT_ERROR", "验证输入为空", "", 0, ErrEmptyInput)
+		return nil, NewParseError(ErrorTypeInputError, "验证输入为空", "", 0, ErrEmptyInput)
 	}
 
 	startTime := time.Now()
@@ -248,22 +248,22 @@ func (vp *ValidationParser) checkPerformance(input *ValidationInput, config *Par
 	// 检查目标数量
 	if config.Targets != nil {
 		totalTargets := len(config.Targets.Hosts) * len(config.Targets.Ports)
-		if totalTargets > 100000 {
+		if totalTargets > MaxTargetsThreshold {
 			warnings = append(warnings, fmt.Sprintf("大量目标(%d)，可能耗时较长", totalTargets))
 		}
 
 		// 检查端口范围
-		if len(config.Targets.Ports) > 1000 {
+		if len(config.Targets.Ports) > DefaultMaxPortRange {
 			warnings = append(warnings, "端口数量过多")
 		}
 	}
 
 	// 检查超时配置
 	if config.Network != nil {
-		if config.Network.Timeout < 1*time.Second {
+		if config.Network.Timeout < MinTimeoutThreshold {
 			warnings = append(warnings, "超时过短")
 		}
-		if config.Network.Timeout > 60*time.Second {
+		if config.Network.Timeout > MaxTimeoutThreshold {
 			warnings = append(warnings, "超时过长")
 		}
 	}

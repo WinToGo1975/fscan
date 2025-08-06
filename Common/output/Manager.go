@@ -26,7 +26,7 @@ type Manager struct {
 // NewManager 创建新的输出管理器
 func NewManager(config *ManagerConfig) (*Manager, error) {
 	if config == nil {
-		return nil, fmt.Errorf("配置不能为空")
+		return nil, fmt.Errorf(ErrConfigNil)
 	}
 
 	// 验证输出格式
@@ -73,14 +73,14 @@ func validateFormat(format OutputFormat) error {
 	case FormatTXT, FormatJSON, FormatCSV:
 		return nil
 	default:
-		return fmt.Errorf("不支持的输出格式: %s", format)
+		return fmt.Errorf(ErrUnsupportedFormat, format)
 	}
 }
 
 // createOutputDir 创建输出目录
 func createOutputDir(outputPath string) error {
 	dir := filepath.Dir(outputPath)
-	return os.MkdirAll(dir, 0755)
+	return os.MkdirAll(dir, DefaultDirPermissions)
 }
 
 // initializeWriter 初始化写入器
@@ -96,11 +96,11 @@ func (m *Manager) initializeWriter() error {
 	case FormatCSV:
 		writer, err = NewCSVWriter(m.config.OutputPath)
 	default:
-		return fmt.Errorf("不支持的输出格式: %s", m.config.Format)
+		return fmt.Errorf(ErrUnsupportedFormat, m.config.Format)
 	}
 
 	if err != nil {
-		return fmt.Errorf("初始化写入器失败: %v", err)
+		return fmt.Errorf(ErrWriterInitFailed, err)
 	}
 
 	m.writer = writer
@@ -138,11 +138,11 @@ func (m *Manager) SaveResult(result *ScanResult) error {
 	defer m.mu.RUnlock()
 
 	if !m.initialized {
-		return fmt.Errorf("输出管理器未初始化")
+		return fmt.Errorf(ErrManagerNotInit)
 	}
 
 	if m.closed {
-		return fmt.Errorf("输出管理器已关闭")
+		return fmt.Errorf(ErrManagerClosed)
 	}
 
 	// 更新统计信息
@@ -188,13 +188,13 @@ func (m *Manager) flushBufferUnsafe() error {
 	// 批量写入
 	for _, result := range m.buffer {
 		if err := m.writer.Write(result); err != nil {
-			return fmt.Errorf("写入结果失败: %v", err)
+			return fmt.Errorf(ErrWriteFailed, err)
 		}
 	}
 
 	// 刷新写入器
 	if err := m.writer.Flush(); err != nil {
-		return fmt.Errorf("刷新写入器失败: %v", err)
+		return fmt.Errorf(ErrFlushFailed, err)
 	}
 
 	// 清空缓冲区

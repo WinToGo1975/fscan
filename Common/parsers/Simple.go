@@ -94,7 +94,7 @@ func SimpleParsePort(ports string) []int {
 		} else {
 			// 单个端口
 			if port, err := strconv.Atoi(portStr); err == nil {
-				if port >= 1 && port <= 65535 {
+				if port >= MinPort && port <= MaxPort {
 					result = append(result, port)
 				}
 			}
@@ -130,7 +130,7 @@ func readHostsFromFile(filename string) ([]string, error) {
 	scanner := bufio.NewScanner(file)
 	for scanner.Scan() {
 		line := strings.TrimSpace(scanner.Text())
-		if line != "" && !strings.HasPrefix(line, "#") {
+		if line != "" && !strings.HasPrefix(line, CommentPrefix) {
 			hosts = append(hosts, line)
 		}
 	}
@@ -184,7 +184,7 @@ func parseCIDR(cidr string) ([]string, error) {
 		hosts = append(hosts, ip.String())
 		
 		// 限制最大主机数量，防止内存溢出
-		if len(hosts) > 10000 {
+		if len(hosts) > SimpleMaxHosts {
 			break
 		}
 	}
@@ -237,7 +237,7 @@ func parseShortIPRange(startIPStr, endSuffix string) ([]string, error) {
 	baseIP := strings.Join(startIPParts[:3], ".")
 	startNum, _ := strconv.Atoi(startIPParts[3])
 
-	for i := startNum; i <= endNum && i <= 254; i++ {
+	for i := startNum; i <= endNum && i <= RouterSwitchLastOctet; i++ {
 		hosts = append(hosts, fmt.Sprintf("%s.%d", baseIP, i))
 	}
 
@@ -263,7 +263,7 @@ func parseFullIPRange(startIPStr, endIPStr string) ([]string, error) {
 		}
 		
 		// 限制最大主机数量
-		if len(hosts) > 10000 {
+		if len(hosts) > SimpleMaxHosts {
 			break
 		}
 		
@@ -283,7 +283,7 @@ func parsePortRange(rangeStr string) []int {
 	start, err1 := strconv.Atoi(strings.TrimSpace(parts[0]))
 	end, err2 := strconv.Atoi(strings.TrimSpace(parts[1]))
 	
-	if err1 != nil || err2 != nil || start < 1 || end > 65535 || start > end {
+	if err1 != nil || err2 != nil || start < MinPort || end > MaxPort || start > end {
 		return nil
 	}
 
@@ -292,7 +292,7 @@ func parsePortRange(rangeStr string) []int {
 		ports = append(ports, i)
 		
 		// 限制端口范围大小
-		if len(ports) > 5000 {
+		if len(ports) > SimpleMaxPortRange {
 			break
 		}
 	}
@@ -302,13 +302,8 @@ func parsePortRange(rangeStr string) []int {
 
 // expandPortGroups 展开端口组
 func expandPortGroups(ports string) string {
-	// 定义端口组
-	portGroups := map[string]string{
-		"web":       "80,81,82,83,84,85,86,87,88,89,90,443,8000,8001,8002,8003,8004,8005,8006,8007,8008,8009,8010,8080,8081,8082,8083,8084,8085,8086,8087,8088,8089,8090,8443,9000,9001,9002,9080,9090",
-		"main":      "21,22,23,80,81,110,135,139,143,389,443,445,502,873,993,995,1433,1521,3306,5432,5672,6379,7001,7687,8000,8005,8009,8080,8089,8443,9000,9042,9092,9200,10051,11211,15672,27017,61616",
-		"database":  "1433,1521,3306,5432,6379,11211,27017",
-		"common":    "21,22,23,25,53,80,110,135,139,143,443,445,993,995,1723,3389,5060,5985,5986",
-	}
+	// 使用预定义的端口组
+	portGroups := GetPortGroups()
 
 	result := ports
 	for group, portList := range portGroups {
