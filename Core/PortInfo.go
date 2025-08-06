@@ -3,6 +3,7 @@ package core
 import (
 	"fmt"
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/core/portfinger"
 	"io"
 	"net"
 	"strings"
@@ -50,11 +51,7 @@ type PortInfoScanner struct {
 	info    *Info        // 探测上下文
 }
 
-// 预定义的基础探测器
-var (
-	null      = new(Probe) // 空探测器,用于基本协议识别
-	commonProbe = new(Probe) // 通用探测器,用于常见服务识别
-)
+// 预定义的基础探测器已在PortFinger.go中定义，这里不再重复定义
 
 // NewPortInfoScanner 创建新的端口服务识别器实例
 func NewPortInfoScanner(addr string, port int, conn net.Conn, timeout time.Duration) *PortInfoScanner {
@@ -347,7 +344,7 @@ func (i *Info) handleHardMatch(response []byte, match *Match) {
 
 	result.Service.Name = match.Service
 	result.Extras = extrasMap
-	result.Banner = trimBanner(response)
+	result.Banner = portfinger.TrimBanner(string(response))
 	result.Service.Extras = extrasMap
 
 	// 特殊处理 microsoft-ds 服务
@@ -363,7 +360,7 @@ func (i *Info) handleHardMatch(response []byte, match *Match) {
 // handleNoMatch 处理未找到匹配的情况
 func (i *Info) handleNoMatch(response []byte, result *Result, softFound bool, softMatch Match) {
 	common.LogDebug("处理未匹配情况")
-	result.Banner = trimBanner(response)
+	result.Banner = portfinger.TrimBanner(string(response))
 
 	if !softFound {
 		// 尝试识别 HTTP 服务
