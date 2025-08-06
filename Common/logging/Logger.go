@@ -6,7 +6,6 @@ import (
 	"log"
 	"path/filepath"
 	"runtime"
-	"strings"
 	"sync"
 	"time"
 
@@ -50,13 +49,9 @@ func NewLogger(config *LoggerConfig) *Logger {
 	return logger
 }
 
-// SetFormatter 设置格式化器
-func (l *Logger) SetFormatter(formatter LogFormatter) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	l.formatter = formatter
-	l.formatter.SetStartTime(l.config.StartTime)
-}
+// =============================================================================================
+// 已删除的死代码（未使用）：SetFormatter 方法
+// =============================================================================================
 
 // AddHandler 添加日志处理器
 func (l *Logger) AddHandler(handler LogHandler) {
@@ -308,32 +303,6 @@ func (h *ConsoleHandler) IsEnabled() bool {
 	return h.enabled
 }
 
-// 错误检查函数（保持原有逻辑）
-func CheckErrs(err error) error {
-	if err == nil {
-		return nil
-	}
-
-	// 已知需要重试的错误列表
-	errs := []string{
-		"closed by the remote host", "too many connections",
-		"EOF", "A connection attempt failed",
-		"established connection failed", "connection attempt failed",
-		"Unable to read", "is not allowed to connect to this",
-		"no pg_hba.conf entry",
-		"No connection could be made",
-		"invalid packet size",
-		"bad connection",
-	}
-
-	// 检查错误是否匹配
-	errLower := strings.ToLower(err.Error())
-	for _, key := range errs {
-		if strings.Contains(errLower, strings.ToLower(key)) {
-			time.Sleep(1 * time.Second)
-			return err
-		}
-	}
-
-	return nil
-}
+// =============================================================================================
+// 已删除的死代码（未使用）：CheckErrs 错误检查函数
+// =============================================================================================

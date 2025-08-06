@@ -83,7 +83,6 @@ func (t *tlsDialerWrapper) updateAverageConnectTime(duration time.Duration) {
 type trackedConn struct {
 	net.Conn
 	stats     *ProxyStats
-	startTime time.Time
 	bytesSent int64
 	bytesRecv int64
 }

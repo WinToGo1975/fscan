@@ -507,6 +507,6 @@ func applyLogLevel() {
 
 		// 更新全局日志管理器
 		globalLogger = newLogger
-		status = newLogger.GetScanStatus()
+		// status变量已移除，如需获取状态请直接调用newLogger.GetScanStatus()
 	}
 }

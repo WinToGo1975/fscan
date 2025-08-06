@@ -358,19 +358,6 @@ func (cp *CredentialParser) generateStatistics(usernames, passwords, hashValues 
 	}
 }
 
-// Validate 验证解析结果
-func (cp *CredentialParser) Validate() error {
-	// 基本验证逻辑
-	return nil
-}
-
-// GetStatistics 获取解析统计
-func (cp *CredentialParser) GetStatistics() interface{} {
-	cp.mu.RLock()
-	defer cp.mu.RUnlock()
-	
-	return map[string]interface{}{
-		"parser_type": "credential",
-		"options":     cp.options,
-	}
-}
+// =============================================================================================
+// 已删除的死代码（未使用）：Validate 和 GetStatistics 方法
+// =============================================================================================

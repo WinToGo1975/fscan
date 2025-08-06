@@ -113,39 +113,7 @@ func (s *Statistics) AddResult(resultType ResultType) {
 	s.LastUpdate = time.Now()
 }
 
-// GetTotalResults 获取总结果数
-func (s *Statistics) GetTotalResults() int64 {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	return s.TotalResults
-}
-
-// GetTypeCounts 获取类型计数
-func (s *Statistics) GetTypeCounts() map[ResultType]int64 {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-
-	// 返回副本以避免并发问题
-	counts := make(map[ResultType]int64)
-	for k, v := range s.TypeCounts {
-		counts[k] = v
-	}
-	return counts
-}
-
-// GetDuration 获取运行时长
-func (s *Statistics) GetDuration() time.Duration {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	return s.LastUpdate.Sub(s.StartTime)
-}
-
-// Reset 重置统计信息
-func (s *Statistics) Reset() {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.TotalResults = 0
-	s.TypeCounts = make(map[ResultType]int64)
-	s.StartTime = time.Now()
-	s.LastUpdate = time.Now()
-}
+// =============================================================================================
+// 已删除的死代码（未使用）：
+// GetTotalResults, GetTypeCounts, GetDuration, Reset 方法
+// =============================================================================================

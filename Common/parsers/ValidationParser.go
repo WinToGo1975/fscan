@@ -286,18 +286,6 @@ func (vp *ValidationParser) validateScanMode(scanMode string) error {
 }
 
 
-// Validate 验证解析结果
-func (vp *ValidationParser) Validate() error {
-	return nil
-}
-
-// GetStatistics 获取解析统计
-func (vp *ValidationParser) GetStatistics() interface{} {
-	vp.mu.RLock()
-	defer vp.mu.RUnlock()
-	
-	return map[string]interface{}{
-		"parser_type": "validation",
-		"options":     vp.options,
-	}
-}
+// =============================================================================================
+// 已删除的死代码（未使用）：Validate 和 GetStatistics 方法
+// =============================================================================================

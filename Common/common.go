@@ -151,7 +151,6 @@ func InitOutput() error {
 		return err
 	}
 	ResultOutput = manager
-	output.SetGlobalManager(manager)
 	return nil
 }
 

@@ -85,7 +85,6 @@ var (
 	OutputMutex  sync.Mutex
 
 	// 日志状态
-	status      = logging.NewScanStatus()
 	Num, End    int64
 	StartTime   = time.Now()
 	

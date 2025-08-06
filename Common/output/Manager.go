@@ -202,47 +202,10 @@ func (m *Manager) flushBufferUnsafe() error {
 	return nil
 }
 
-// GetResults 获取扫描结果
-func (m *Manager) GetResults() ([]*ScanResult, error) {
-	return m.GetResultsWithFilter(nil)
-}
-
-// GetResultsWithFilter 获取过滤后的扫描结果
-func (m *Manager) GetResultsWithFilter(filter *ResultFilter) ([]*ScanResult, error) {
-	m.mu.RLock()
-	defer m.mu.RUnlock()
-
-	if m.reader == nil {
-		return nil, fmt.Errorf("当前输出格式不支持读取")
-	}
-
-	return m.reader.ReadWithFilter(filter)
-}
-
-// GetStatistics 获取统计信息
-func (m *Manager) GetStatistics() *Statistics {
-	return m.statistics
-}
-
-// Flush 刷新所有缓冲区
-func (m *Manager) Flush() error {
-	m.mu.RLock()
-	defer m.mu.RUnlock()
-
-	if !m.initialized || m.closed {
-		return nil
-	}
-
-	// 刷新缓冲区
-	if m.config.EnableBuffer {
-		if err := m.flushBuffer(); err != nil {
-			return err
-		}
-	}
-
-	// 刷新写入器
-	return m.writer.Flush()
-}
+// =============================================================================================
+// 已删除的死代码（未使用）：
+// GetResults, GetResultsWithFilter, GetStatistics, Flush 方法
+// =============================================================================================
 
 // Close 关闭输出管理器
 func (m *Manager) Close() error {
@@ -281,82 +244,11 @@ func (m *Manager) Close() error {
 	return err
 }
 
-// IsInitialized 检查是否已初始化
-func (m *Manager) IsInitialized() bool {
-	m.mu.RLock()
-	defer m.mu.RUnlock()
-	return m.initialized
-}
+// =============================================================================================
+// 已删除的死代码（未使用）：
+// IsInitialized, IsClosed, GetConfig, UpdateConfig 方法
+// =============================================================================================
 
-// IsClosed 检查是否已关闭
-func (m *Manager) IsClosed() bool {
-	m.mu.RLock()
-	defer m.mu.RUnlock()
-	return m.closed
-}
-
-// GetConfig 获取配置
-func (m *Manager) GetConfig() *ManagerConfig {
-	m.mu.RLock()
-	defer m.mu.RUnlock()
-
-	// 返回配置副本
-	config := *m.config
-	return &config
-}
-
-// UpdateConfig 更新配置（部分配置可以动态更新）
-func (m *Manager) UpdateConfig(updates map[string]interface{}) error {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-
-	if m.closed {
-		return fmt.Errorf("输出管理器已关闭")
-	}
-
-	// 只允许更新部分配置
-	for key, value := range updates {
-		switch key {
-		case "enable_buffer":
-			if enableBuffer, ok := value.(bool); ok {
-				m.config.EnableBuffer = enableBuffer
-			}
-		case "buffer_size":
-			if bufferSize, ok := value.(int); ok && bufferSize > 0 {
-				m.config.BufferSize = bufferSize
-			}
-		case "auto_flush":
-			if autoFlush, ok := value.(bool); ok {
-				m.config.AutoFlush = autoFlush
-				if autoFlush && m.flushTicker == nil {
-					m.startAutoFlush()
-				} else if !autoFlush && m.flushTicker != nil {
-					m.flushTicker.Stop()
-					m.flushTicker = nil
-				}
-			}
-		case "flush_interval":
-			if flushInterval, ok := value.(time.Duration); ok && flushInterval > 0 {
-				m.config.FlushInterval = flushInterval
-				if m.flushTicker != nil {
-					m.flushTicker.Stop()
-					m.startAutoFlush()
-				}
-			}
-		default:
-			return fmt.Errorf("不支持更新的配置项: %s", key)
-		}
-	}
-
-	return nil
-}
-
-// 全局输出管理器实例
-var (
-	globalManager *Manager
-)
-
-// SetGlobalManager 设置全局输出管理器
-func SetGlobalManager(manager *Manager) {
-	globalManager = manager
-}
+// =============================================================================================
+// 已删除的死代码（未使用）：globalManager 全局变量及 SetGlobalManager 函数
+// =============================================================================================

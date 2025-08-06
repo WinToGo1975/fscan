@@ -31,8 +31,6 @@ type ProgressManager struct {
 	
 	// 输出缓冲相关
 	outputMutex      sync.Mutex
-	pendingOutputs   []string
-	needProgressRedraw bool
 }
 
 var (
@@ -96,22 +94,9 @@ func (pm *ProgressManager) UpdateProgress(increment int64) {
 	pm.renderProgress()
 }
 
-// SetProgress 设置当前进度
-func (pm *ProgressManager) SetProgress(current int64) {
-	if !pm.enabled || !pm.isActive {
-		return
-	}
-	
-	pm.mu.Lock()
-	defer pm.mu.Unlock()
-	
-	pm.current = current
-	if pm.current > pm.total {
-		pm.current = pm.total
-	}
-	
-	pm.renderProgress()
-}
+// =============================================================================================
+// 已删除的死代码（未使用）：SetProgress 设置当前进度
+// =============================================================================================
 
 // FinishProgress 完成进度条
 func (pm *ProgressManager) FinishProgress() {
@@ -140,17 +125,9 @@ func (pm *ProgressManager) setupProgressSpace() {
 	pm.lastContentLine = 0
 }
 
-// moveToContentArea 移动到内容输出区域
-func (pm *ProgressManager) moveToContentArea() {
-	// 对于简化的实现，直接在当前位置输出内容
-	// 不需要复杂的光标移动
-}
-
-// moveToProgressLine 移动到进度条位置
-func (pm *ProgressManager) moveToProgressLine() {
-	// 移动到行首准备重绘进度条
-	fmt.Print("\r")
-}
+// =============================================================================================
+// 已删除的死代码（未使用）：moveToContentArea 和 moveToProgressLine 方法
+// =============================================================================================
 
 // renderProgress 渲染进度条（使用锁避免输出冲突）
 func (pm *ProgressManager) renderProgress() {
@@ -279,9 +256,9 @@ func UpdateProgressBar(increment int64) {
 	GetProgressManager().UpdateProgress(increment)
 }
 
-func SetProgressBar(current int64) {
-	GetProgressManager().SetProgress(current)
-}
+// =============================================================================================
+// 已删除的死代码（未使用）：SetProgressBar 全局函数
+// =============================================================================================
 
 func FinishProgressBar() {
 	GetProgressManager().FinishProgress()

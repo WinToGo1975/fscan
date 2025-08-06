@@ -369,18 +369,6 @@ func (np *NetworkParser) isValidCookie(cookie string) bool {
 	return cookieRegex.MatchString(strings.TrimSpace(cookie))
 }
 
-// Validate 验证解析结果
-func (np *NetworkParser) Validate() error {
-	return nil
-}
-
-// GetStatistics 获取解析统计
-func (np *NetworkParser) GetStatistics() interface{} {
-	np.mu.RLock()
-	defer np.mu.RUnlock()
-	
-	return map[string]interface{}{
-		"parser_type": "network",
-		"options":     np.options,
-	}
-}
+// =============================================================================================
+// 已删除的死代码（未使用）：Validate 和 GetStatistics 方法
+// =============================================================================================

@@ -122,63 +122,9 @@ func (fr *FileReader) ReadFile(filename string, options ...*FileReaderOptions) (
 	}
 }
 
-// ReadFiles 并发读取多个文件
-func (fr *FileReader) ReadFiles(filenames []string, options ...*FileReaderOptions) (map[string]*FileResult, error) {
-	if len(filenames) == 0 {
-		return nil, NewParseError("FILE_ERROR", "文件列表为空", "", 0, ErrEmptyInput)
-	}
-
-	opts := fr.mergeOptions(options...)
-	results := make(map[string]*FileResult)
-	resultsChan := make(chan struct {
-		filename string
-		result   *FileResult
-		err      error
-	}, len(filenames))
-
-	// 并发读取文件
-	var wg sync.WaitGroup
-	semaphore := make(chan struct{}, 4) // 限制并发数
-
-	for _, filename := range filenames {
-		wg.Add(1)
-		go func(fname string) {
-			defer wg.Done()
-			semaphore <- struct{}{} // 获取信号量
-			defer func() { <-semaphore }() // 释放信号量
-
-			result, err := fr.ReadFile(fname, opts)
-			resultsChan <- struct {
-				filename string
-				result   *FileResult
-				err      error
-			}{fname, result, err}
-		}(filename)
-	}
-
-	// 等待所有协程完成
-	go func() {
-		wg.Wait()
-		close(resultsChan)
-	}()
-
-	// 收集结果
-	var errors []error
-	for res := range resultsChan {
-		if res.err != nil {
-			errors = append(errors, res.err)
-		} else {
-			results[res.filename] = res.result
-		}
-	}
-
-	// 如果有错误且所有文件都失败，返回第一个错误
-	if len(errors) > 0 && len(results) == 0 {
-		return nil, errors[0]
-	}
-
-	return results, nil
-}
+// =============================================================================================
+// 已删除的死代码（未使用）：ReadFiles 并发读取多个文件的方法
+// =============================================================================================
 
 // readFileSync 同步读取文件
 func (fr *FileReader) readFileSync(filename string, options *FileReaderOptions) (*FileResult, error) {
@@ -340,21 +286,6 @@ func (fr *FileReader) addToCache(filename string, result *FileResult) {
 	fr.cache[filename] = result
 }
 
-// ClearCache 清空缓存
-func (fr *FileReader) ClearCache() {
-	fr.mu.Lock()
-	defer fr.mu.Unlock()
-	fr.cache = make(map[string]*FileResult)
-}
-
-// GetCacheStats 获取缓存统计
-func (fr *FileReader) GetCacheStats() map[string]interface{} {
-	fr.mu.RLock()
-	defer fr.mu.RUnlock()
-	
-	return map[string]interface{}{
-		"cache_size":     len(fr.cache),
-		"max_cache_size": fr.maxCacheSize,
-		"cache_enabled":  fr.enableCache,
-	}
-}
+// =============================================================================================
+// 已删除的死代码（未使用）：ClearCache 和 GetCacheStats 方法
+// =============================================================================================

@@ -104,40 +104,10 @@ func (s *ScanStatus) UpdateError() {
 	s.lastError = time.Now()
 }
 
-// GetLastSuccess 获取最后成功时间
-func (s *ScanStatus) GetLastSuccess() time.Time {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	return s.lastSuccess
-}
-
-// GetLastError 获取最后错误时间
-func (s *ScanStatus) GetLastError() time.Time {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	return s.lastError
-}
-
-// SetTotal 设置总任务数
-func (s *ScanStatus) SetTotal(total int64) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.total = total
-}
-
-// SetCompleted 设置已完成任务数
-func (s *ScanStatus) SetCompleted(completed int64) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.completed = completed
-}
-
-// GetProgress 获取进度信息
-func (s *ScanStatus) GetProgress() (int64, int64) {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	return s.completed, s.total
-}
+// =============================================================================================
+// 已删除的死代码（未使用）：
+// GetLastSuccess, GetLastError, SetTotal, SetCompleted, GetProgress 方法
+// =============================================================================================
 
 // ProgressDisplay 进度条显示接口
 type ProgressDisplay interface {

@@ -868,18 +868,6 @@ func (tp *TargetParser) generateStatistics(hosts, urls []string, ports, excludeP
 	}
 }
 
-// Validate 验证解析结果
-func (tp *TargetParser) Validate() error {
-	return nil
-}
-
-// GetStatistics 获取解析统计
-func (tp *TargetParser) GetStatistics() interface{} {
-	tp.mu.RLock()
-	defer tp.mu.RUnlock()
-	
-	return map[string]interface{}{
-		"parser_type": "target",
-		"options":     tp.options,
-	}
-}
+// =============================================================================================
+// 已删除的死代码（未使用）：Validate 和 GetStatistics 方法
+// =============================================================================================

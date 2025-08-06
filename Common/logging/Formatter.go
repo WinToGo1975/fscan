@@ -68,58 +68,8 @@ func (f *StandardFormatter) getLevelPrefix(level LogLevel) string {
 	}
 }
 
-// DetailedFormatter 详细日志格式化器
-type DetailedFormatter struct {
-	StandardFormatter
-	includeSource   bool
-	includeMetadata bool
-}
-
-// Format 格式化日志条目（包含详细信息）
-func (f *DetailedFormatter) Format(entry *LogEntry) string {
-	baseFormat := f.StandardFormatter.Format(entry)
-
-	if f.includeSource && entry.Source != "" {
-		baseFormat += fmt.Sprintf(" [%s]", entry.Source)
-	}
-
-	if f.includeMetadata && len(entry.Metadata) > 0 {
-		baseFormat += fmt.Sprintf(" %v", entry.Metadata)
-	}
-
-	return baseFormat
-}
-
-// JSONFormatter JSON格式化器
-type JSONFormatter struct {
-	startTime time.Time
-}
-
-// SetStartTime 设置开始时间
-func (f *JSONFormatter) SetStartTime(startTime time.Time) {
-	f.startTime = startTime
-}
-
-// Format 格式化为JSON格式
-func (f *JSONFormatter) Format(entry *LogEntry) string {
-	elapsed := time.Since(f.startTime)
-
-	jsonStr := fmt.Sprintf(`{"level":"%s","time":"%s","elapsed_ms":%d,"content":"%s"`,
-		entry.Level,
-		entry.Time.Format("2006-01-02T15:04:05.000Z07:00"),
-		elapsed.Milliseconds(),
-		entry.Content)
-
-	if entry.Source != "" {
-		jsonStr += fmt.Sprintf(`,"source":"%s"`, entry.Source)
-	}
-
-	if len(entry.Metadata) > 0 {
-		jsonStr += `,"metadata":`
-		// 这里为简化处理，使用简单的格式
-		jsonStr += fmt.Sprintf(`%v`, entry.Metadata)
-	}
-
-	jsonStr += "}"
-	return jsonStr
-}
+// =============================================================================================
+// 已删除的死代码（未使用）：
+// DetailedFormatter 及其 Format() 方法
+// JSONFormatter 及其 SetStartTime() 和 Format() 方法
+// =============================================================================================
