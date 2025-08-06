@@ -15,7 +15,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/shadow1ng/fscan/common/core"
+	"github.com/shadow1ng/fscan/common/base"
 	"github.com/shadow1ng/fscan/common/logging"
 	"github.com/shadow1ng/fscan/common/output"
 )
@@ -24,21 +24,21 @@ import (
 // 核心类型导出 - 直接从core模块导出
 // =============================================================================
 
-type HostInfo = core.HostInfo
-type ScanPlugin = core.ScanPlugin
+type HostInfo = base.HostInfo
+type ScanPlugin = base.ScanPlugin
 
 // 插件类型常量
 const (
-	PluginTypeService = core.PluginTypeService
-	PluginTypeWeb     = core.PluginTypeWeb
-	PluginTypeLocal   = core.PluginTypeLocal
-	PluginTypeBrute   = core.PluginTypeBrute
-	PluginTypePoc     = core.PluginTypePoc
-	PluginTypeScan    = core.PluginTypeScan
+	PluginTypeService = base.PluginTypeService
+	PluginTypeWeb     = base.PluginTypeWeb
+	PluginTypeLocal   = base.PluginTypeLocal
+	PluginTypeBrute   = base.PluginTypeBrute
+	PluginTypePoc     = base.PluginTypePoc
+	PluginTypeScan    = base.PluginTypeScan
 )
 
 // 全局插件管理器
-var PluginManager = core.LegacyPluginManager
+var PluginManager = base.LegacyPluginManager
 
 // =============================================================================
 // 核心功能导出 - 直接调用对应模块
@@ -46,7 +46,7 @@ var PluginManager = core.LegacyPluginManager
 
 // 插件系统
 func RegisterPlugin(name string, plugin ScanPlugin) {
-	if err := core.RegisterPlugin(name, plugin); err != nil {
+	if err := base.RegisterPlugin(name, plugin); err != nil {
 		LogError("Failed to register plugin " + name + ": " + err.Error())
 	}
 }

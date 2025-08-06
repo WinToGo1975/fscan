@@ -21,9 +21,9 @@ Simple.go - 简化版本的解析器函数
 // 简化的IP/主机解析函数
 // =============================================================================
 
-// SimpleParseIP 简化版本的IP解析函数
-// 保持与 ParseIP 的接口兼容性，但使用更简单的实现
-func SimpleParseIP(host string, filename string, nohosts ...string) ([]string, error) {
+// ParseIP 解析各种格式的IP地址
+// 支持单个IP、IP范围、CIDR和文件输入
+func ParseIP(host string, filename string, nohosts ...string) ([]string, error) {
 	var hosts []string
 
 	// 如果提供了文件名，从文件读取主机列表
@@ -68,9 +68,9 @@ func SimpleParseIP(host string, filename string, nohosts ...string) ([]string, e
 // 简化的端口解析函数
 // =============================================================================
 
-// SimpleParsePort 简化版本的端口解析函数
+// ParsePort 解析端口配置字符串为端口号列表
 // 保持与 ParsePort 的接口兼容性
-func SimpleParsePort(ports string) []int {
+func ParsePort(ports string) []int {
 	if ports == "" {
 		return nil
 	}
@@ -108,10 +108,10 @@ func SimpleParsePort(ports string) []int {
 	return result
 }
 
-// SimpleParsePortsFromString 简化版本的端口字符串解析
+// ParsePortsFromString 从字符串解析端口列表
 // 保持与 ParsePortsFromString 的接口兼容性
-func SimpleParsePortsFromString(portsStr string) []int {
-	return SimpleParsePort(portsStr)
+func ParsePortsFromString(portsStr string) []int {
+	return ParsePort(portsStr)
 }
 
 // =============================================================================

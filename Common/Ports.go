@@ -1,6 +1,6 @@
 package common
 
-import "github.com/shadow1ng/fscan/common/core"
+import "github.com/shadow1ng/fscan/common/base"
 
 /*
 Ports.go - 端口常量（向后兼容层）
@@ -10,6 +10,6 @@ Ports.go - 端口常量（向后兼容层）
 
 // 向后兼容的端口常量 - 引用Core包中的定义
 var (
-	WebPorts  = core.WebPorts  // Web服务端口组
-	MainPorts = core.MainPorts // 主要服务端口组
+	WebPorts  = base.WebPorts  // Web服务端口组
+	MainPorts = base.MainPorts // 主要服务端口组
 )

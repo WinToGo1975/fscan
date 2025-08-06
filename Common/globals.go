@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/schollz/progressbar/v3"
-	"github.com/shadow1ng/fscan/common/core"
+	"github.com/shadow1ng/fscan/common/base"
 	"github.com/shadow1ng/fscan/common/logging"
 )
 
@@ -35,11 +35,11 @@ var startTimeInit = time.Now()
 // =============================================================================
 
 var (
-	ScanMode    string // 直接映射到core.ScanMode
-	ThreadNum   int    // 直接映射到core.ThreadNum  
-	Timeout     int64  // 直接映射到core.Timeout
-	DisablePing bool   // 直接映射到core.DisablePing
-	LocalMode   bool   // 直接映射到core.LocalMode
+	ScanMode    string // 直接映射到base.ScanMode
+	ThreadNum   int    // 直接映射到base.ThreadNum  
+	Timeout     int64  // 直接映射到base.Timeout
+	DisablePing bool   // 直接映射到base.DisablePing
+	LocalMode   bool   // 直接映射到base.LocalMode
 )
 
 // =============================================================================
@@ -47,10 +47,10 @@ var (
 // =============================================================================
 
 var (
-	Username  string               // 直接映射到core.Username
-	Password  string               // 直接映射到core.Password
-	Userdict  map[string][]string  // 直接映射到core.Userdict
-	Passwords []string             // 直接映射到core.Passwords
+	Username  string               // 直接映射到base.Username
+	Password  string               // 直接映射到base.Password
+	Userdict  map[string][]string  // 直接映射到base.Userdict
+	Passwords []string             // 直接映射到base.Passwords
 )
 
 // =============================================================================
@@ -58,8 +58,8 @@ var (
 // =============================================================================
 
 var (
-	HttpProxy   string // 直接映射到core.HttpProxy
-	Socks5Proxy string // 直接映射到core.Socks5Proxy
+	HttpProxy   string // 直接映射到base.HttpProxy
+	Socks5Proxy string // 直接映射到base.Socks5Proxy
 )
 
 // =============================================================================
@@ -67,9 +67,9 @@ var (
 // =============================================================================
 
 var (
-	NoColor  bool   // 直接映射到core.NoColor
-	Language string // 直接映射到core.Language
-	LogLevel string // 直接映射到core.LogLevel
+	NoColor  bool   // 直接映射到base.NoColor
+	Language string // 直接映射到base.Language
+	LogLevel string // 直接映射到base.LogLevel
 )
 
 // =============================================================================
@@ -77,8 +77,8 @@ var (
 // =============================================================================
 
 var (
-	PortMap    map[int][]string // 直接映射到core.PortMap
-	DefaultMap []string         // 直接映射到core.DefaultMap
+	PortMap    map[int][]string // 直接映射到base.PortMap
+	DefaultMap []string         // 直接映射到base.DefaultMap
 )
 
 // =============================================================================
@@ -96,50 +96,50 @@ var (
 
 // SyncFromCore 从core包同步配置到common包（读操作）
 func SyncFromCore() {
-	ScanMode = core.ScanMode
-	ThreadNum = core.ThreadNum
-	Timeout = core.Timeout
-	DisablePing = core.DisablePing
-	LocalMode = core.LocalMode
+	ScanMode = base.ScanMode
+	ThreadNum = base.ThreadNum
+	Timeout = base.Timeout
+	DisablePing = base.DisablePing
+	LocalMode = base.LocalMode
 	
-	Username = core.Username
-	Password = core.Password
-	Userdict = core.Userdict
-	Passwords = core.Passwords
+	Username = base.Username
+	Password = base.Password
+	Userdict = base.Userdict
+	Passwords = base.Passwords
 	
-	HttpProxy = core.HttpProxy
-	Socks5Proxy = core.Socks5Proxy
+	HttpProxy = base.HttpProxy
+	Socks5Proxy = base.Socks5Proxy
 	
-	NoColor = core.NoColor
-	Language = core.Language
-	LogLevel = core.LogLevel
+	NoColor = base.NoColor
+	Language = base.Language
+	LogLevel = base.LogLevel
 	
-	PortMap = core.PortMap
-	DefaultMap = core.DefaultMap
+	PortMap = base.PortMap
+	DefaultMap = base.DefaultMap
 }
 
 // SyncToCore 同步common包配置到core包（写操作）
 func SyncToCore() {
-	core.ScanMode = ScanMode
-	core.ThreadNum = ThreadNum
-	core.Timeout = Timeout
-	core.DisablePing = DisablePing
-	core.LocalMode = LocalMode
+	base.ScanMode = ScanMode
+	base.ThreadNum = ThreadNum
+	base.Timeout = Timeout
+	base.DisablePing = DisablePing
+	base.LocalMode = LocalMode
 	
-	core.Username = Username
-	core.Password = Password
-	core.Userdict = Userdict
-	core.Passwords = Passwords
+	base.Username = Username
+	base.Password = Password
+	base.Userdict = Userdict
+	base.Passwords = Passwords
 	
-	core.HttpProxy = HttpProxy
-	core.Socks5Proxy = Socks5Proxy
+	base.HttpProxy = HttpProxy
+	base.Socks5Proxy = Socks5Proxy
 	
-	core.NoColor = NoColor
-	core.Language = Language
-	core.LogLevel = LogLevel
+	base.NoColor = NoColor
+	base.Language = Language
+	base.LogLevel = LogLevel
 	
-	core.PortMap = PortMap
-	core.DefaultMap = DefaultMap
+	base.PortMap = PortMap
+	base.DefaultMap = DefaultMap
 }
 
 // =============================================================================
@@ -179,7 +179,7 @@ const (
 
 func init() {
 	// 初始化core包配置
-	core.InitGlobalConfig()
+	base.InitGlobalConfig()
 	
 	// 从core包同步初始配置
 	SyncFromCore()

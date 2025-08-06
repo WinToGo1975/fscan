@@ -1,4 +1,4 @@
-package core
+package base
 
 /*
 Constants.go - 核心常量定义
