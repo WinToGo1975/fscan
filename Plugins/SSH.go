@@ -145,7 +145,10 @@ func attemptKeyAuth(info *common.HostInfo, username, keyPath string, timeoutSeco
 
 // generateCredentials 生成所有用户名密码组合
 func generateCredentials(users, passwords []string) []SshCredential {
-	var credentials []SshCredential
+	// 预分配切片容量，避免频繁重新分配
+	totalCredentials := len(users) * len(passwords)
+	credentials := make([]SshCredential, 0, totalCredentials)
+	
 	for _, user := range users {
 		for _, pass := range passwords {
 			actualPass := strings.Replace(pass, "{user}", user, -1)

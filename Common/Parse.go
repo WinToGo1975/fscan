@@ -8,6 +8,7 @@ import (
 	"github.com/shadow1ng/fscan/common/i18n"
 	"github.com/shadow1ng/fscan/common/logging"
 	"github.com/shadow1ng/fscan/common/parsers"
+	"github.com/shadow1ng/fscan/common/utils"
 )
 
 // ParsedConfiguration 解析后的完整配置（兼容旧代码）
@@ -319,10 +320,14 @@ func updateGlobalVariables(config *parsers.ParsedConfig, info *HostInfo) error {
 	return nil
 }
 
-// RemoveDuplicate 去重函数 - 保持原有实现
+// RemoveDuplicate 去重函数 - 恢复原始高效实现
 func RemoveDuplicate(old []string) []string {
-	temp := make(map[string]struct{})
-	var result []string
+	if len(old) <= 1 {
+		return old
+	}
+	
+	temp := make(map[string]struct{}, len(old))
+	result := make([]string, 0, len(old))
 
 	for _, item := range old {
 		if _, exists := temp[item]; !exists {
@@ -336,28 +341,14 @@ func RemoveDuplicate(old []string) []string {
 
 // 辅助函数
 
-// joinStrings 连接字符串切片
+// joinStrings 连接字符串切片 - 优化版本使用字符串构建器池
 func joinStrings(slice []string, sep string) string {
-	if len(slice) == 0 {
-		return ""
-	}
-	result := slice[0]
-	for i := 1; i < len(slice); i++ {
-		result += sep + slice[i]
-	}
-	return result
+	return utils.JoinStrings(slice, sep)
 }
 
-// joinInts 连接整数切片
+// joinInts 连接整数切片 - 优化版本使用字符串构建器池
 func joinInts(slice []int, sep string) string {
-	if len(slice) == 0 {
-		return ""
-	}
-	result := fmt.Sprintf("%d", slice[0])
-	for i := 1; i < len(slice); i++ {
-		result += sep + fmt.Sprintf("%d", slice[i])
-	}
-	return result
+	return utils.JoinInts(slice, sep)
 }
 
 // showParseSummary 显示解析结果摘要

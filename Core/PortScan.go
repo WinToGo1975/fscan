@@ -24,8 +24,10 @@ func EnhancedPortScan(hosts []string, ports string, timeout int64) []string {
 		return nil
 	}
 
-	exclude := make(map[int]struct{})
-	for _, p := range parsers.ParsePort(common.ExcludePorts) {
+	// 预估排除端口数量，通常不会超过100个
+	excludePorts := parsers.ParsePort(common.ExcludePorts)
+	exclude := make(map[int]struct{}, len(excludePorts))
+	for _, p := range excludePorts {
 		exclude[p] = struct{}{}
 	}
 

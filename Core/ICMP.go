@@ -381,8 +381,8 @@ func ArrayCountValueTop(arrInit []string, length int, flag bool) (arrTop []strin
 		return
 	}
 
-	// 统计各网段出现次数
-	segmentCounts := make(map[string]int)
+	// 统计各网段出现次数，预分配容量
+	segmentCounts := make(map[string]int, len(arrInit)/4)
 	for _, ip := range arrInit {
 		segments := strings.Split(ip, ".")
 		if len(segments) != 4 {
