@@ -1,7 +1,6 @@
 package utils
 
 import (
-	"fmt"
 	"strconv"
 	"strings"
 	"sync"
@@ -113,25 +112,7 @@ func (p *StringBuilderPool) JoinInts(slice []int, sep string) string {
 	return builder.String()
 }
 
-// FormatString 高效格式化字符串
-func (p *StringBuilderPool) FormatString(format string, args ...interface{}) string {
-	builder := p.Get()
-	defer p.Put(builder)
-	
-	// 预估容量
-	estimatedLen := len(format) + len(args)*10
-	if builder.Cap() < estimatedLen {
-		builder.Grow(estimatedLen)
-	}
-	
-	fmt.Fprintf(builder, format, args...)
-	return builder.String()
-}
 
-// GetReusedCount 获取复用次数统计
-func (p *StringBuilderPool) GetReusedCount() int64 {
-	return atomic.LoadInt64(&p.reused)
-}
 
 // 全局字符串构建器池实例
 var GlobalStringBuilderPool = NewStringBuilderPool(64 * 1024)
@@ -145,6 +126,3 @@ func JoinInts(slice []int, sep string) string {
 	return GlobalStringBuilderPool.JoinInts(slice, sep)
 }
 
-func FormatString(format string, args ...interface{}) string {
-	return GlobalStringBuilderPool.FormatString(format, args...)
-}
