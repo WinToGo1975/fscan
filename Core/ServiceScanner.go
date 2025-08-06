@@ -5,6 +5,7 @@ import (
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/common/i18n"
 	"github.com/shadow1ng/fscan/common/parsers"
+	"strconv"
 	"strings"
 	"sync"
 )
@@ -78,7 +79,9 @@ func (s *ServiceScanStrategy) performHostScan(hosts []string, info common.HostIn
 
 	// 执行漏洞扫描
 	if len(targetInfos) > 0 {
-		common.LogBase("开始漏洞扫描")
+		common.LogBase(i18n.GetText("scan_vulnerability_start"))
+		// 显示即将使用的漏洞扫描插件
+		s.LogVulnerabilityPluginInfo(targetInfos)
 		ExecuteScanTasks(targetInfos, s, ch, wg)
 	}
 }
@@ -195,6 +198,44 @@ func (s *ServiceScanStrategy) LogPluginInfo() {
 		common.LogBase(fmt.Sprintf("使用服务插件: %s", strings.Join(applicablePlugins, ", ")))
 	} else {
 		common.LogBase(i18n.GetText("scan_no_service_plugins"))
+	}
+}
+
+// LogVulnerabilityPluginInfo 输出漏洞扫描插件信息
+func (s *ServiceScanStrategy) LogVulnerabilityPluginInfo(targets []common.HostInfo) {
+	allPlugins, isCustomMode := s.GetPlugins()
+	
+	// 获取实际会被使用的插件列表
+	var vulnerabilityPlugins []string
+	pluginUsed := make(map[string]bool)
+	
+	for _, target := range targets {
+		targetPort := 0
+		if target.Ports != "" {
+			targetPort, _ = strconv.Atoi(target.Ports)
+		}
+
+		for _, pluginName := range allPlugins {
+			plugin, exists := common.PluginManager[pluginName]
+			if !exists {
+				continue
+			}
+
+			// 检查插件是否适用于当前目标（使用与ExecuteScanTasks相同的逻辑）
+			if s.IsPluginApplicable(plugin, targetPort, isCustomMode) {
+				if !pluginUsed[pluginName] {
+					vulnerabilityPlugins = append(vulnerabilityPlugins, pluginName)
+					pluginUsed[pluginName] = true
+				}
+			}
+		}
+	}
+
+	// 输出插件信息
+	if len(vulnerabilityPlugins) > 0 {
+		common.LogBase(fmt.Sprintf(i18n.GetText("scan_vulnerability_plugins"), strings.Join(vulnerabilityPlugins, ", ")))
+	} else {
+		common.LogBase(i18n.GetText("scan_no_vulnerability_plugins"))
 	}
 }
 

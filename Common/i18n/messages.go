@@ -616,9 +616,21 @@ var coreMessages = map[string]map[string]string{
 		LangZH: "开始主机扫描",
 		LangEN: "Starting host scan",
 	},
+	"scan_vulnerability_start": {
+		LangZH: "开始漏洞扫描",
+		LangEN: "Starting vulnerability scan",
+	},
 	"scan_no_service_plugins": {
 		LangZH: "未找到可用的服务插件",
 		LangEN: "No available service plugins found",
+	},
+	"scan_vulnerability_plugins": {
+		LangZH: "使用漏洞扫描插件: %s",
+		LangEN: "Using vulnerability scan plugins: %s",
+	},
+	"scan_no_vulnerability_plugins": {
+		LangZH: "未找到可用的漏洞扫描插件",
+		LangEN: "No available vulnerability scan plugins found",
 	},
 	"scan_complete_ports_found": {
 		LangZH: "扫描完成, 发现 %d 个开放端口",
