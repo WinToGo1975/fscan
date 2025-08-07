@@ -3,7 +3,6 @@ package portfinger
 import (
 	"fmt"
 	"regexp"
-	"strconv"
 	"strings"
 	
 	"github.com/shadow1ng/fscan/common"
@@ -95,49 +94,6 @@ func (p *Probe) getSoftMatch(data string) (softMatch Match, err error) {
 	return softMatch, nil
 }
 
-// containsPort 检查指定端口是否在探测器的端口范围内（私有方法）
-func (p *Probe) containsPort(testPort int) bool {
-	common.LogDebug(fmt.Sprintf("检查端口 %d 是否在探测器端口范围内: %s", testPort, p.Ports))
-
-	// 检查单个端口
-	ports := strings.Split(p.Ports, ",")
-	for _, port := range ports {
-		port = strings.TrimSpace(port)
-		cmpPort, err := strconv.Atoi(port)
-		if err == nil && testPort == cmpPort {
-			common.LogDebug(fmt.Sprintf("端口 %d 匹配单个端口", testPort))
-			return true
-		}
-	}
-
-	// 检查端口范围
-	for _, port := range ports {
-		port = strings.TrimSpace(port)
-		if strings.Contains(port, "-") {
-			portRange := strings.Split(port, "-")
-			if len(portRange) != 2 {
-				common.LogDebug("无效的端口范围格式: " + port)
-				continue
-			}
-
-			start, err1 := strconv.Atoi(strings.TrimSpace(portRange[0]))
-			end, err2 := strconv.Atoi(strings.TrimSpace(portRange[1]))
-
-			if err1 != nil || err2 != nil {
-				common.LogDebug(fmt.Sprintf("解析端口范围失败: %s", port))
-				continue
-			}
-
-			if testPort >= start && testPort <= end {
-				common.LogDebug(fmt.Sprintf("端口 %d 在范围 %d-%d 内", testPort, start, end))
-				return true
-			}
-		}
-	}
-
-	common.LogDebug(fmt.Sprintf("端口 %d 不在探测器端口范围内", testPort))
-	return false
-}
 
 // MatchPattern 检查响应是否与匹配规则匹配
 func (m *Match) MatchPattern(response []byte) bool {
@@ -161,13 +117,4 @@ func (m *Match) MatchPattern(response []byte) bool {
 	return matched
 }
 
-// IsPortMatch 检查探测器是否适用于指定端口
-func (p *Probe) IsPortMatch(port int) bool {
-	// 如果没有指定端口范围，认为适用于所有端口
-	if p.Ports == "" {
-		return true
-	}
-
-	return p.containsPort(port)
-}
 

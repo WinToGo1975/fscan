@@ -6,7 +6,6 @@ import (
 	"github.com/shadow1ng/fscan/common/i18n"
 	"github.com/shadow1ng/fscan/webscan/lib"
 	"strconv"
-	"strings"
 	"sync"
 	"sync/atomic"
 )
@@ -140,24 +139,6 @@ func prepareScanTasks(targets []common.HostInfo, pluginsToRun []string, isCustom
 	return tasks
 }
 
-// logScanPlan 输出扫描计划信息
-func logScanPlan(tasks []ScanTask) {
-	// 统计每个插件的目标数量
-	pluginCounts := make(map[string]int)
-	for _, task := range tasks {
-		pluginCounts[task.pluginName]++
-	}
-
-	// 构建扫描计划信息
-	var planInfo strings.Builder
-	planInfo.WriteString("扫描计划:\n")
-
-	for plugin, count := range pluginCounts {
-		planInfo.WriteString(fmt.Sprintf("  - %s: %d 个目标\n", plugin, count))
-	}
-
-	common.LogBase(planInfo.String())
-}
 
 // 调度单个扫描任务
 func scheduleScanTask(pluginName string, target common.HostInfo, ch *chan struct{}, wg *sync.WaitGroup) {
