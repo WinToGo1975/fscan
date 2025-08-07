@@ -877,6 +877,30 @@ var coreMessages = map[string]map[string]string{
 		LangEN: "Show version information",
 	},
 
+	// ========================= 扫描模式选择消息 =========================
+	"scan_mode_local_selected": {
+		LangZH: "已选择本地扫描模式",
+		LangEN: "Local scan mode selected",
+	},
+	"scan_mode_web_selected": {
+		LangZH: "已选择Web扫描模式",
+		LangEN: "Web scan mode selected",
+	},
+
+	// ========================= 扫描错误消息 =========================
+	"scan_plugin_panic": {
+		LangZH: "[PANIC] 插件 %s 扫描 %s:%s 时崩溃: %v",
+		LangEN: "[PANIC] Plugin %s crashed while scanning %s:%s: %v",
+	},
+	"scan_plugin_not_found": {
+		LangZH: "扫描类型 %v 无对应插件，已跳过",
+		LangEN: "No plugin found for scan type %v, skipped",
+	},
+	"scan_plugin_error": {
+		LangZH: "扫描错误 %v:%v - %v",
+		LangEN: "Scan error %v:%v - %v",
+	},
+
 	// ========================= 进度条消息 =========================
 	"progress_scanning_description": {
 		LangZH: "扫描进度",
