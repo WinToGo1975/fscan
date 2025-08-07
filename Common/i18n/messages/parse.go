@@ -280,4 +280,8 @@ var ParseMessages = map[string]map[string]string{
 		LangZH: "无效的目标地址格式: %s",
 		LangEN: "Invalid target address format: %s",
 	},
+	"parse_error_no_hosts": {
+		LangZH: "解析后没有找到有效的目标主机",
+		LangEN: "No valid target hosts found after parsing",
+	},
 }

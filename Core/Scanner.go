@@ -24,6 +24,9 @@ type ScanStrategy interface {
 // selectStrategy 根据扫描配置选择适当的扫描策略
 func selectStrategy(info common.HostInfo) ScanStrategy {
 	switch {
+	case common.AliveOnly:
+		common.LogBase(i18n.GetText("scan_mode_alive_selected"))
+		return NewAliveScanStrategy()
 	case common.LocalMode:
 		common.LogBase(i18n.GetText("scan_mode_local_selected"))
 		return NewLocalScanStrategy()

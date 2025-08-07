@@ -70,6 +70,10 @@ var FlagMessages = map[string]map[string]string{
 		LangZH: "本地扫描模式",
 		LangEN: "Local scan mode",
 	},
+	"flag_alive_only": {
+		LangZH: "仅进行存活探测",
+		LangEN: "Alive detection only",
+	},
 	"flag_username": {
 		LangZH: "用户名",
 		LangEN: "Username",

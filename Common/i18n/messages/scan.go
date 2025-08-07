@@ -14,6 +14,10 @@ var ScanMessages = map[string]map[string]string{
 		LangZH: "已选择服务扫描模式",
 		LangEN: "Service scan mode selected",
 	},
+	"scan_mode_alive_selected": {
+		LangZH: "已选择存活探测模式",
+		LangEN: "Alive detection mode selected",
+	},
 	"scan_mode_local_selected": {
 		LangZH: "已选择本地扫描模式",
 		LangEN: "Local scan mode selected",
@@ -153,6 +157,58 @@ var ScanMessages = map[string]map[string]string{
 	"scan_alive_hosts_count": {
 		LangZH: "存活主机数量: %d",
 		LangEN: "Alive hosts count: %d",
+	},
+	"scan_strategy_alive_name": {
+		LangZH: "存活探测",
+		LangEN: "Alive Detection",
+	},
+	"scan_strategy_alive_desc": {
+		LangZH: "快速探测主机存活状态",
+		LangEN: "Fast detection of host alive status",
+	},
+	"scan_alive_start": {
+		LangZH: "开始存活探测",
+		LangEN: "Starting alive detection",
+	},
+	"scan_alive_single_target": {
+		LangZH: "目标主机: %s",
+		LangEN: "Target host: %s",
+	},
+	"scan_alive_multiple_targets": {
+		LangZH: "目标主机数量: %d (示例: %s)",
+		LangEN: "Target hosts count: %d (example: %s)",
+	},
+	"scan_alive_summary_title": {
+		LangZH: "存活探测结果摘要",
+		LangEN: "Alive Detection Summary",
+	},
+	"scan_alive_total_hosts": {
+		LangZH: "总主机数: %d",
+		LangEN: "Total hosts: %d",
+	},
+	"scan_alive_hosts_found": {
+		LangZH: "存活主机: %d",
+		LangEN: "Alive hosts: %d",
+	},
+	"scan_alive_dead_hosts": {
+		LangZH: "死亡主机: %d",
+		LangEN: "Dead hosts: %d",
+	},
+	"scan_alive_success_rate": {
+		LangZH: "存活率: %.2f%%",
+		LangEN: "Success rate: %.2f%%",
+	},
+	"scan_alive_duration": {
+		LangZH: "扫描耗时: %v",
+		LangEN: "Scan duration: %v",
+	},
+	"scan_alive_hosts_list": {
+		LangZH: "存活主机列表:",
+		LangEN: "Alive hosts list:",
+	},
+	"target_alive": {
+		LangZH: "存活主机: %s (%s)",
+		LangEN: "Alive host: %s (%s)",
 	},
 
 	// ========================= 进度条消息 =========================
