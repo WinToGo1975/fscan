@@ -16,25 +16,27 @@ import (
 )
 
 var (
-	AliveHosts []string                    // 存活主机列表
-	ExistHosts = make(map[string]struct{}) // 已发现主机记录
-	livewg     sync.WaitGroup              // 存活检测等待组
+	livewg sync.WaitGroup // 存活检测等待组
 )
 
 // CheckLive 检测主机存活状态
 func CheckLive(hostslist []string, Ping bool) []string {
+	// 创建局部存活主机列表，预分配容量避免频繁扩容
+	aliveHosts := make([]string, 0, len(hostslist))
+	existHosts := make(map[string]struct{}, len(hostslist))
+	
 	// 创建主机通道
 	chanHosts := make(chan string, len(hostslist))
 
 	// 处理存活主机
-	go handleAliveHosts(chanHosts, hostslist, Ping)
+	go handleAliveHosts(chanHosts, hostslist, Ping, &aliveHosts, existHosts)
 
 	// 根据Ping参数选择检测方式
 	if Ping {
 		// 使用ping方式探测
 		RunPing(hostslist, chanHosts)
 	} else {
-		probeWithICMP(hostslist, chanHosts)
+		probeWithICMP(hostslist, chanHosts, &aliveHosts)
 	}
 
 	// 等待所有检测完成
@@ -42,9 +44,9 @@ func CheckLive(hostslist []string, Ping bool) []string {
 	close(chanHosts)
 
 	// 输出存活统计信息
-	printAliveStats(hostslist)
+	printAliveStats(aliveHosts, hostslist)
 
-	return AliveHosts
+	return aliveHosts
 }
 
 // IsContain 检查切片中是否包含指定元素
@@ -57,11 +59,11 @@ func IsContain(items []string, item string) bool {
 	return false
 }
 
-func handleAliveHosts(chanHosts chan string, hostslist []string, isPing bool) {
+func handleAliveHosts(chanHosts chan string, hostslist []string, isPing bool, aliveHosts *[]string, existHosts map[string]struct{}) {
 	for ip := range chanHosts {
-		if _, ok := ExistHosts[ip]; !ok && IsContain(hostslist, ip) {
-			ExistHosts[ip] = struct{}{}
-			AliveHosts = append(AliveHosts, ip)
+		if _, ok := existHosts[ip]; !ok && IsContain(hostslist, ip) {
+			existHosts[ip] = struct{}{}
+			*aliveHosts = append(*aliveHosts, ip)
 
 			// 使用Output系统保存存活主机信息
 			protocol := "ICMP"
@@ -90,11 +92,11 @@ func handleAliveHosts(chanHosts chan string, hostslist []string, isPing bool) {
 }
 
 // probeWithICMP 使用ICMP方式探测
-func probeWithICMP(hostslist []string, chanHosts chan string) {
+func probeWithICMP(hostslist []string, chanHosts chan string, aliveHosts *[]string) {
 	// 尝试监听本地ICMP
 	conn, err := icmp.ListenPacket("ip4:icmp", "0.0.0.0")
 	if err == nil {
-		RunIcmp1(hostslist, conn, chanHosts)
+		RunIcmp1(hostslist, conn, chanHosts, aliveHosts)
 		return
 	}
 
@@ -134,13 +136,13 @@ func getOptimalTopCount(totalHosts int) int {
 }
 
 // printAliveStats 打印存活统计信息
-func printAliveStats(hostslist []string) {
+func printAliveStats(aliveHosts []string, hostslist []string) {
 	// 智能计算显示数量
 	topCount := getOptimalTopCount(len(hostslist))
 	
 	// 大规模扫描时输出 /16 网段统计
 	if len(hostslist) > 1000 {
-		arrTop, arrLen := ArrayCountValueTop(AliveHosts, topCount, true)
+		arrTop, arrLen := ArrayCountValueTop(aliveHosts, topCount, true)
 		for i := 0; i < len(arrTop); i++ {
 			common.LogInfo(i18n.GetText("subnet_16_alive", arrTop[i], arrLen[i]))
 		}
@@ -148,7 +150,7 @@ func printAliveStats(hostslist []string) {
 
 	// 输出 /24 网段统计
 	if len(hostslist) > 256 {
-		arrTop, arrLen := ArrayCountValueTop(AliveHosts, topCount, false)
+		arrTop, arrLen := ArrayCountValueTop(aliveHosts, topCount, false)
 		for i := 0; i < len(arrTop); i++ {
 			common.LogInfo(i18n.GetText("subnet_24_alive", arrTop[i], arrLen[i]))
 		}
@@ -156,7 +158,7 @@ func printAliveStats(hostslist []string) {
 }
 
 // RunIcmp1 使用ICMP批量探测主机存活(监听模式)
-func RunIcmp1(hostslist []string, conn *icmp.PacketConn, chanHosts chan string) {
+func RunIcmp1(hostslist []string, conn *icmp.PacketConn, chanHosts chan string, aliveHosts *[]string) {
 	endflag := false
 
 	// 启动监听协程
@@ -186,7 +188,7 @@ func RunIcmp1(hostslist []string, conn *icmp.PacketConn, chanHosts chan string) 
 	start := time.Now()
 	for {
 		// 所有主机都已响应则退出
-		if len(AliveHosts) == len(hostslist) {
+		if len(*aliveHosts) == len(hostslist) {
 			break
 		}
 

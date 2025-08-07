@@ -26,11 +26,12 @@ type AliveScanStrategy struct {
 
 // AliveStats 存活探测统计信息
 type AliveStats struct {
-	TotalHosts   int           // 总主机数
-	AliveHosts   int           // 存活主机数
-	DeadHosts    int           // 死亡主机数
-	ScanDuration time.Duration // 扫描耗时
-	SuccessRate  float64       // 成功率
+	TotalHosts    int           // 总主机数
+	AliveHosts    int           // 存活主机数
+	DeadHosts     int           // 死亡主机数
+	ScanDuration  time.Duration // 扫描耗时
+	SuccessRate   float64       // 成功率
+	AliveHostList []string      // 存活主机列表
 }
 
 // NewAliveScanStrategy 创建新的存活探测扫描策略
@@ -95,12 +96,6 @@ func (s *AliveScanStrategy) performAliveScan(info common.HostInfo) {
 		common.LogBase(i18n.GetText("scan_alive_multiple_targets", len(hosts), hosts[0]))
 	}
 
-	// 清空之前的存活主机记录
-	AliveHosts = nil
-	for k := range ExistHosts {
-		delete(ExistHosts, k)
-	}
-
 	// 执行存活检测
 	aliveList := CheckLive(hosts, false) // 使用ICMP探测
 
@@ -108,6 +103,7 @@ func (s *AliveScanStrategy) performAliveScan(info common.HostInfo) {
 	s.stats.AliveHosts = len(aliveList)
 	s.stats.DeadHosts = s.stats.TotalHosts - s.stats.AliveHosts
 	s.stats.ScanDuration = time.Since(s.startTime)
+	s.stats.AliveHostList = aliveList // 存储存活主机列表
 	
 	if s.stats.TotalHosts > 0 {
 		s.stats.SuccessRate = float64(s.stats.AliveHosts) / float64(s.stats.TotalHosts) * 100
@@ -134,7 +130,7 @@ func (s *AliveScanStrategy) outputStats() {
 		common.LogBase("")
 		common.LogBase(i18n.GetText("scan_alive_hosts_list"))
 		
-		for i, host := range AliveHosts {
+		for i, host := range s.stats.AliveHostList {
 			common.LogSuccess(fmt.Sprintf("  [%d] %s", i+1, host))
 		}
 	}
