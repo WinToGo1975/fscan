@@ -35,8 +35,8 @@ var FlagMessages = map[string]map[string]string{
 		LangEN: "Ports file",
 	},
 	"flag_scan_mode": {
-		LangZH: "扫描模式: all, portscan, tcpscan, udpscan, icmp等",
-		LangEN: "Scan mode: all, portscan, tcpscan, udpscan, icmp, etc.",
+		LangZH: "扫描模式: all(全部), icmp(存活探测), 或指定插件名称",
+		LangEN: "Scan mode: all(all plugins), icmp(alive detection), or specific plugin names",
 	},
 	"flag_thread_num": {
 		LangZH: "端口扫描线程数",

@@ -273,16 +273,18 @@ func (vp *ValidationParser) checkPerformance(input *ValidationInput, config *Par
 
 // validateScanMode 验证扫描模式
 func (vp *ValidationParser) validateScanMode(scanMode string) error {
-	validModes := []string{"all", "main", "web", "db", "service", "top1000", "custom", "icmp"}
+	validModes := []string{"all", "icmp"}
 	
+	// 检查是否为预定义模式
 	for _, mode := range validModes {
 		if scanMode == mode {
 			return nil
 		}
 	}
-
-	return NewParseError("VALIDATION_ERROR", 
-		fmt.Sprintf("无效的扫描模式: %s", scanMode), "scan_mode", 0, nil)
+	
+	// 允许插件名称作为扫描模式，实际插件验证在运行时进行
+	// 这里不做严格验证，避免维护两套插件列表
+	return nil
 }
 
 
