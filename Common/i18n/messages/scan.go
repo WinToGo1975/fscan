@@ -73,6 +73,88 @@ var ScanMessages = map[string]map[string]string{
 		LangEN: "Scan error %v:%v - %v",
 	},
 
+	// ========================= 扫描器插件消息 =========================
+	"scan_local_start": {
+		LangZH: "开始本地信息收集",
+		LangEN: "Starting local information collection",
+	},
+	"scan_service_start": {
+		LangZH: "开始服务扫描",
+		LangEN: "Starting service scan",
+	},
+	"scan_web_start": {
+		LangZH: "开始Web扫描",
+		LangEN: "Starting web scan",
+	},
+	"scan_general_start": {
+		LangZH: "开始扫描",
+		LangEN: "Starting scan",
+	},
+	"scan_mode_local_prefix": {
+		LangZH: "本地模式",
+		LangEN: "Local mode",
+	},
+	"scan_mode_service_prefix": {
+		LangZH: "服务模式",
+		LangEN: "Service mode",
+	},
+	"scan_mode_web_prefix": {
+		LangZH: "Web模式",
+		LangEN: "Web mode",
+	},
+	"scan_plugins_local": {
+		LangZH: "使用本地插件: %s",
+		LangEN: "Using local plugins: %s",
+	},
+	"scan_plugins_service": {
+		LangZH: "使用服务插件: %s",
+		LangEN: "Using service plugins: %s",
+	},
+	"scan_plugins_web": {
+		LangZH: "使用Web插件: %s",
+		LangEN: "Using web plugins: %s",
+	},
+	"scan_plugins_custom_specified": {
+		LangZH: "使用指定插件: %s",
+		LangEN: "Using specified plugins: %s",
+	},
+	"scan_no_local_plugins": {
+		LangZH: "未找到可用的本地插件",
+		LangEN: "No available local plugins found",
+	},
+	"scan_no_web_plugins": {
+		LangZH: "未找到可用的Web插件",
+		LangEN: "No available web plugins found",
+	},
+	"scan_strategy_local_name": {
+		LangZH: "本地扫描",
+		LangEN: "Local Scan",
+	},
+	"scan_strategy_local_desc": {
+		LangZH: "收集本地系统信息",
+		LangEN: "Collect local system information",
+	},
+	"scan_strategy_service_name": {
+		LangZH: "服务扫描",
+		LangEN: "Service Scan",
+	},
+	"scan_strategy_service_desc": {
+		LangZH: "扫描主机服务和漏洞",
+		LangEN: "Scan host services and vulnerabilities",
+	},
+	"scan_strategy_web_name": {
+		LangZH: "Web扫描",
+		LangEN: "Web Scan",
+	},
+	"scan_strategy_web_desc": {
+		LangZH: "扫描Web应用漏洞和信息",
+		LangEN: "Scan web application vulnerabilities and information",
+	},
+	"scan_alive_hosts_count": {
+		LangZH: "存活主机数量: %d",
+		LangEN: "Alive hosts count: %d",
+	},
+
 	// ========================= 进度条消息 =========================
 	"progress_scanning_description": {
 		LangZH: "扫描进度",

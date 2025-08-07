@@ -276,4 +276,8 @@ var ParseMessages = map[string]map[string]string{
 		LangZH: "无效的扫描模式: %s",
 		LangEN: "Invalid scan mode: %s",
 	},
+	"parse_error_invalid_target_format": {
+		LangZH: "无效的目标地址格式: %s",
+		LangEN: "Invalid target address format: %s",
+	},
 }
