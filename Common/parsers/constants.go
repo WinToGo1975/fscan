@@ -184,7 +184,6 @@ func GetCommonSecondOctets() []int {
 const (
 	// 端口和主机限制
 	SimpleMaxHosts               = 10000
-	SimpleMaxPortRange           = 5000
 	
 	// 网段简写展开
 	DefaultGatewayLastOctet      = 1

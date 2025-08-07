@@ -224,6 +224,10 @@ var ScanMessages = map[string]map[string]string{
 		LangZH: "端口扫描",
 		LangEN: "Port Scanning",
 	},
+	"progress_port_scanning_with_threads": {
+		LangZH: "端口扫描 (线程:%d)",
+		LangEN: "Port Scanning (Threads:%d)",
+	},
 	"progress_scan_completed": {
 		LangZH: "扫描完成:",
 		LangEN: "Scan Completed:",
@@ -235,5 +239,45 @@ var ScanMessages = map[string]map[string]string{
 	"progress_open_ports": {
 		LangZH: "开放端口",
 		LangEN: "Open Ports",
+	},
+
+	// ========================= 并发状态消息 =========================
+	"concurrency_plugin": {
+		LangZH: "插件",
+		LangEN: "Plugins",
+	},
+	"concurrency_connection": {
+		LangZH: "连接",
+		LangEN: "Conns",
+	},
+	"concurrency_plugin_tasks": {
+		LangZH: "活跃插件任务",
+		LangEN: "Active Plugin Tasks",
+	},
+	"concurrency_connection_details": {
+		LangZH: "连接详情",
+		LangEN: "Connection Details",
+	},
+	"concurrency_no_active_tasks": {
+		LangZH: "无活跃任务",
+		LangEN: "No Active Tasks",
+	},
+
+	// ========================= 扫描配置消息 =========================
+	"scan_config_thread_num": {
+		LangZH: "端口扫描线程数: %d",
+		LangEN: "Port scan threads: %d",
+	},
+	"scan_config_timeout": {
+		LangZH: "连接超时: %ds",
+		LangEN: "Connection timeout: %ds",
+	},
+	"scan_config_module_thread_num": {
+		LangZH: "插件内线程数: %d",
+		LangEN: "Plugin threads: %d",
+	},
+	"scan_config_global_timeout": {
+		LangZH: "单个插件全局超时: %ds",
+		LangEN: "Plugin global timeout: %ds",
 	},
 }

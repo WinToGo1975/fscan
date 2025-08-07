@@ -146,6 +146,9 @@ func (pm *ProgressManager) generateProgressBar() string {
 	percentage := float64(pm.current) / float64(pm.total) * 100
 	elapsed := time.Since(pm.startTime)
 	
+	// 获取并发状态
+	concurrencyStatus := GetConcurrencyMonitor().GetConcurrencyStatus()
+	
 	// 计算预估剩余时间
 	var eta string
 	if pm.current > 0 {
@@ -194,8 +197,16 @@ func (pm *ProgressManager) generateProgressBar() string {
 		bar += "|"
 	}
 	
-	return fmt.Sprintf("%s %6.1f%% %s (%d/%d)%s%s", 
+	// 构建基础进度条
+	baseProgress := fmt.Sprintf("%s %6.1f%% %s (%d/%d)%s%s", 
 		pm.description, percentage, bar, pm.current, pm.total, speedStr, eta)
+	
+	// 添加并发状态
+	if concurrencyStatus != "" {
+		return fmt.Sprintf("%s [%s]", baseProgress, concurrencyStatus)
+	}
+	
+	return baseProgress
 }
 
 // showCompletionInfo 显示完成信息

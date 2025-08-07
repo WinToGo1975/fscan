@@ -116,7 +116,16 @@ func ConcurrentCredentialScan(
 				case <-scanCtx.Done():
 					return
 				default:
+					// 开始监控连接
+					target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+					monitor := common.GetConcurrencyMonitor()
+					monitor.StartConnection("credential", target)
+					
 					result := scanCredentialWithRetry(scanCtx, scanner, info, credential, config)
+					
+					// 完成连接监控
+					monitor.FinishConnection("credential", target)
+					
 					if result != nil && result.Success {
 						select {
 						case resultChan <- result:

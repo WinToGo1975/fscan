@@ -392,6 +392,12 @@ func showParseSummary(config *parsers.ParsedConfig) {
 		}
 	}
 
+	// 显示扫描配置
+	LogBase(i18n.GetText("scan_config_thread_num", ThreadNum))
+	LogBase(i18n.GetText("scan_config_timeout", Timeout))
+	LogBase(i18n.GetText("scan_config_module_thread_num", ModuleThreadNum))
+	LogBase(i18n.GetText("scan_config_global_timeout", GlobalTimeout))
+	
 	// 显示网络配置
 	if config.Network != nil {
 		if config.Network.HttpProxy != "" {
@@ -399,9 +405,6 @@ func showParseSummary(config *parsers.ParsedConfig) {
 		}
 		if config.Network.Socks5Proxy != "" {
 			LogBase(i18n.GetText("network_socks5_proxy", config.Network.Socks5Proxy))
-		}
-		if config.Network.Timeout > 0 {
-			LogBase(i18n.GetText("network_timeout", config.Network.Timeout))
 		}
 		if config.Network.WebTimeout > 0 {
 			LogBase(i18n.GetText("network_web_timeout", config.Network.WebTimeout))

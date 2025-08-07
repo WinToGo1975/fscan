@@ -290,11 +290,6 @@ func parsePortRange(rangeStr string) []int {
 	var ports []int
 	for i := start; i <= end; i++ {
 		ports = append(ports, i)
-		
-		// 限制端口范围大小
-		if len(ports) > SimpleMaxPortRange {
-			break
-		}
 	}
 
 	return ports

@@ -43,7 +43,7 @@ func EnhancedPortScan(hosts []string, ports string, timeout int64) []string {
 
 	// 初始化端口扫描进度条
 	if totalTasks > 0 && common.ShowProgress {
-		description := i18n.GetText("progress_port_scanning")
+		description := i18n.GetText("progress_port_scanning_with_threads", common.ThreadNum)
 		common.InitProgressBar(int64(totalTasks), description)
 	}
 

@@ -133,6 +133,10 @@ func executeScanTask(pluginName string, target common.HostInfo, ch *chan struct{
 	*ch <- struct{}{} // 获取并发槽位
 
 	go func() {
+		// 开始监控插件任务
+		monitor := common.GetConcurrencyMonitor()
+		monitor.StartPluginTask()
+		
 		defer func() {
 			// 捕获并记录任何可能的panic
 			if r := recover(); r != nil {
@@ -141,6 +145,7 @@ func executeScanTask(pluginName string, target common.HostInfo, ch *chan struct{
 			}
 
 			// 完成任务，释放资源
+			monitor.FinishPluginTask()
 			wg.Done()
 			<-*ch // 释放并发槽位
 		}()
