@@ -188,6 +188,19 @@ func GetText(key string, args ...interface{}) string {
 	return globalManager.GetText(key, args...)
 }
 
+// GetExploitMethodName 获取利用方法的本地化名称
+func GetExploitMethodName(methodName string) string {
+	// 尝试获取本地化的方法名称
+	key := fmt.Sprintf("exploit_method_name_%s", methodName)
+	localizedName := globalManager.GetText(key)
+	
+	// 如果没有找到对应的本地化名称，返回原始名称
+	if localizedName == key {
+		return methodName
+	}
+	return localizedName
+}
+
 // =============================================================================================
 // 已删除的死代码函数（未使用）：
 // GetGlobalManager, GetLanguage, AddMessage, GetTextWithLanguage,

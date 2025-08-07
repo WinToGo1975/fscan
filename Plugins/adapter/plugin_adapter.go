@@ -57,21 +57,9 @@ func (a *PluginAdapter) AdaptPluginScan(pluginName string, info *common.HostInfo
 	if result != nil && result.Success {
 		target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
 		
-		if len(result.Credentials) > 0 {
-			// 有凭据的情况
-			cred := result.Credentials[0]
-			if cred.Username != "" {
-				common.LogSuccess(fmt.Sprintf("%s successful login: %s [%s:%s]", 
-					pluginName, target, cred.Username, cred.Password))
-			} else {
-				// 仅密码的情况（如Redis）
-				common.LogSuccess(fmt.Sprintf("%s successful login: %s [%s]", 
-					pluginName, target, cred.Password))
-			}
-		} else {
-			// 未授权访问的情况
-			common.LogSuccess(fmt.Sprintf("%s unauthorized access: %s", pluginName, target))
-		}
+		// 适配器层不输出扫描结果，由插件层负责输出
+		// 这避免了重复输出的问题
+		common.LogDebug(fmt.Sprintf("插件 %s 适配成功: %s", pluginName, target))
 		
 		// 保存结果到文件
 		a.saveResult(info, result, pluginName)

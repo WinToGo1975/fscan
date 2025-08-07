@@ -39,6 +39,164 @@ var PluginMessages = map[string]map[string]string{
 		LangEN: "%s exploitation failed: %v",
 	},
 	
+	// ========================= 通用成功消息模板 =========================
+	"plugin_login_success": {
+		LangZH: "%s弱密码: %s [%s:%s]",
+		LangEN: "%s weak password: %s [%s:%s]",
+	},
+	"plugin_login_success_passwd_only": {
+		LangZH: "%s弱密码: %s [%s]",
+		LangEN: "%s weak password: %s [%s]",
+	},
+	"plugin_unauthorized_access": {
+		LangZH: "%s未授权访问: %s",
+		LangEN: "%s unauthorized access: %s",
+	},
+	
+	// ========================= 利用(Exploit)消息模板 =========================
+	"exploit_weak_password_success": {
+		LangZH: "%s %s 弱密码利用成功",
+		LangEN: "%s %s weak password exploit successful",
+	},
+	"exploit_unauthorized_success": {
+		LangZH: "%s %s 未授权访问利用成功",
+		LangEN: "%s %s unauthorized access exploit successful",
+	},
+	"exploit_command_exec_success": {
+		LangZH: "%s %s 命令执行利用成功",
+		LangEN: "%s %s command execution exploit successful",
+	},
+	"exploit_file_write_success": {
+		LangZH: "%s %s 文件写入利用成功",
+		LangEN: "%s %s file write exploit successful",
+	},
+	"exploit_sql_injection_success": {
+		LangZH: "%s %s SQL注入利用成功",
+		LangEN: "%s %s SQL injection exploit successful",
+	},
+	"exploit_data_extraction_success": {
+		LangZH: "%s %s %s 利用成功",
+		LangEN: "%s %s %s exploit successful",
+	},
+	"exploit_generic_success": {
+		LangZH: "%s %s %s 利用成功",
+		LangEN: "%s %s %s exploit successful",
+	},
+	"exploit_with_output": {
+		LangZH: " 输出: %s",
+		LangEN: " output: %s",
+	},
+	"exploit_files_created": {
+		LangZH: "创建/修改的文件: %v",
+		LangEN: "Files created/modified: %v",
+	},
+	"exploit_shell_obtained": {
+		LangZH: "获得Shell: %s %s:%d 用户:%s",
+		LangEN: "Shell obtained: %s %s:%d user:%s",
+	},
+	
+	// ========================= 利用方法执行消息 =========================
+	"exploit_method_trying": {
+		LangZH: "尝试利用方法: %s",
+		LangEN: "Trying exploit method: %s",
+	},
+	"exploit_method_success": {
+		LangZH: "利用方法 %s 执行成功",
+		LangEN: "Exploit method %s executed successfully",
+	},
+	"exploit_method_failed": {
+		LangZH: "利用方法 %s 执行失败: %v",
+		LangEN: "Exploit method %s failed: %v",
+	},
+	"exploit_method_condition_not_met": {
+		LangZH: "利用方法 %s 前置条件不满足，跳过",
+		LangEN: "Exploit method %s prerequisites not met, skipping",
+	},
+	"exploit_all_methods_failed": {
+		LangZH: "所有利用方法都失败",
+		LangEN: "All exploit methods failed",
+	},
+	
+	// ========================= MySQL利用方法消息 =========================
+	"mysql_version_info": {
+		LangZH: "MySQL版本: %s",
+		LangEN: "MySQL version: %s",
+	},
+	"mysql_current_user": {
+		LangZH: "当前用户: %s",
+		LangEN: "Current user: %s",
+	},
+	"mysql_current_database": {
+		LangZH: "当前数据库: %s",
+		LangEN: "Current database: %s",
+	},
+	"mysql_databases_found": {
+		LangZH: "发现数据库: %s",
+		LangEN: "Databases found: %s",
+	},
+	"mysql_tables_found": {
+		LangZH: "发现表: %v",
+		LangEN: "Tables found: %v",
+	},
+	"mysql_user_privileges": {
+		LangZH: "用户权限: %s",
+		LangEN: "User privileges: %s",
+	},
+	"mysql_file_privilege_detected": {
+		LangZH: "检测到FILE权限，可能支持文件操作",
+		LangEN: "FILE privilege detected, file operations may be supported",
+	},
+	"mysql_file_read_success": {
+		LangZH: "读取文件 %s:\n%s",
+		LangEN: "File %s read:\n%s",
+	},
+	"mysql_file_write_success": {
+		LangZH: "成功写入文件: %s",
+		LangEN: "File written successfully: %s",
+	},
+	"mysql_no_file_privilege": {
+		LangZH: "无法读取任何文件，可能没有FILE权限",
+		LangEN: "Cannot read any files, may lack FILE privilege",
+	},
+	
+	// ========================= Redis利用方法消息 =========================
+	"redis_server_info": {
+		LangZH: "Redis服务器信息: %s",
+		LangEN: "Redis server info: %s",
+	},
+	"redis_config_info": {
+		LangZH: "Redis配置信息: %s",
+		LangEN: "Redis config info: %s",
+	},
+	"redis_keys_found": {
+		LangZH: "发现Redis键: %v",
+		LangEN: "Redis keys found: %v",
+	},
+	"redis_backup_created": {
+		LangZH: "Redis备份创建成功: %s",
+		LangEN: "Redis backup created: %s",
+	},
+	"redis_cron_job_written": {
+		LangZH: "Cron任务写入成功: %s",
+		LangEN: "Cron job written successfully: %s",
+	},
+	"redis_ssh_key_written": {
+		LangZH: "SSH密钥写入成功: %s",
+		LangEN: "SSH key written successfully: %s",
+	},
+	"redis_webshell_written": {
+		LangZH: "Webshell写入成功: %s",
+		LangEN: "Webshell written successfully: %s",
+	},
+	"redis_no_keys_found": {
+		LangZH: "未发现任何Redis键",
+		LangEN: "No Redis keys found",
+	},
+	"redis_write_failed": {
+		LangZH: "Redis写入操作失败",
+		LangEN: "Redis write operation failed",
+	},
+	
 	// ========================= 插件架构消息 =========================
 	"plugin_new_arch_trying": {
 		LangZH: "尝试使用新插件架构: %s",
@@ -181,21 +339,47 @@ var PluginMessages = map[string]map[string]string{
 		LangEN: "%s vulnerability found: %s - %s",
 	},
 
+	// ========================= 利用方法名称i18n =========================
+	"exploit_method_name_information_gathering": {
+		LangZH: "信息收集",
+		LangEN: "information_gathering",
+	},
+	"exploit_method_name_database_enumeration": {
+		LangZH: "数据库枚举",
+		LangEN: "database_enumeration", 
+	},
+	"exploit_method_name_privilege_check": {
+		LangZH: "权限检查",
+		LangEN: "privilege_check",
+	},
+	"exploit_method_name_file_read": {
+		LangZH: "文件读取",
+		LangEN: "file_read",
+	},
+	"exploit_method_name_file_write": {
+		LangZH: "文件写入",
+		LangEN: "file_write",
+	},
+	"exploit_method_name_arbitrary_file_write": {
+		LangZH: "任意文件写入",
+		LangEN: "arbitrary_file_write",
+	},
+	"exploit_method_name_ssh_key_write": {
+		LangZH: "SSH密钥写入",
+		LangEN: "ssh_key_write",
+	},
+	"exploit_method_name_crontab_injection": {
+		LangZH: "定时任务注入",
+		LangEN: "crontab_injection",
+	},
+	"exploit_method_name_data_extraction": {
+		LangZH: "数据提取",
+		LangEN: "data_extraction",
+	},
+	
 	// ========================= 利用结果消息 =========================
 	"exploit_result_saved": {
 		LangZH: "利用结果已保存: %s",
 		LangEN: "Exploitation result saved: %s",
-	},
-	"exploit_method_trying": {
-		LangZH: "尝试利用方法: %s",
-		LangEN: "Trying exploitation method: %s",
-	},
-	"exploit_method_success": {
-		LangZH: "利用方法成功: %s",
-		LangEN: "Exploitation method successful: %s",
-	},
-	"exploit_method_failed": {
-		LangZH: "利用方法失败: %s - %v",
-		LangEN: "Exploitation method failed: %s - %v",
 	},
 }

@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/common/i18n"
 	"github.com/shadow1ng/fscan/plugins/base"
 )
 
@@ -67,10 +68,10 @@ func (p *MySQLPlugin) Scan(ctx context.Context, info *common.HostInfo) (*base.Sc
 		return result, err // 扫描失败，直接返回
 	}
 	
-	// 记录成功的弱密码发现（支持i18n）
+	// 记录成功的弱密码发现（使用i18n）
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
 	cred := result.Credentials[0]
-	common.LogSuccess(fmt.Sprintf("MySQL scan success: %s with %s:%s", target, cred.Username, cred.Password))
+	common.LogSuccess(i18n.GetText("mysql_scan_success", target, cred.Username, cred.Password))
 	
 	// 自动利用功能（可通过-nobr参数禁用）
 	if result.Success && len(result.Credentials) > 0 && !common.DisableBrute {
@@ -84,17 +85,17 @@ func (p *MySQLPlugin) Scan(ctx context.Context, info *common.HostInfo) (*base.Sc
 // autoExploit 自动利用
 func (p *MySQLPlugin) autoExploit(ctx context.Context, info *common.HostInfo, creds *base.Credential) {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
-	common.LogDebug(fmt.Sprintf("MySQL exploit starting for %s", target))
+	common.LogDebug(i18n.GetText("plugin_exploit_start", "MySQL", target))
 	
 	// 执行利用
 	result, err := p.exploiter.Exploit(ctx, info, creds)
 	if err != nil {
-		common.LogError(fmt.Sprintf("MySQL exploit failed: %v", err))
+		common.LogError(i18n.GetText("plugin_exploit_failed", "MySQL", err))
 		return
 	}
 	
 	if result != nil && result.Success {
-		common.LogSuccess(fmt.Sprintf("MySQL exploit success using %s", result.Method))
+		common.LogSuccess(i18n.GetText("plugin_exploit_success", "MySQL", i18n.GetExploitMethodName(result.Method)))
 		base.SaveExploitResult(info, result, "MySQL")
 	}
 }
