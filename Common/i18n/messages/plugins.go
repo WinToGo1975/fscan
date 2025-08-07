@@ -412,4 +412,94 @@ var PluginMessages = map[string]map[string]string{
 		LangZH: "利用结果已保存: %s",
 		LangEN: "Exploitation result saved: %s",
 	},
+
+	// ========================= ActiveMQ插件消息 =========================
+	"activemq_scan_start": {
+		LangZH: "开始ActiveMQ扫描: %s",
+		LangEN: "Starting ActiveMQ scan: %s",
+	},
+	"activemq_stomp_scan_success": {
+		LangZH: "ActiveMQ弱密码扫描成功(STOMP): %s [%s:%s]",
+		LangEN: "ActiveMQ weak password scan successful(STOMP): %s [%s:%s]",
+	},
+	"activemq_stomp_auth_success": {
+		LangZH: "ActiveMQ STOMP认证成功: %s@%s:%d",
+		LangEN: "ActiveMQ STOMP authentication successful: %s@%s:%d",
+	},
+	"activemq_connection_failed": {
+		LangZH: "ActiveMQ连接失败: %v",
+		LangEN: "ActiveMQ connection failed: %v",
+	},
+	"activemq_auth_failed": {
+		LangZH: "ActiveMQ认证失败: %v",
+		LangEN: "ActiveMQ authentication failed: %v",
+	},
+	"activemq_stomp_auth_failed": {
+		LangZH: "ActiveMQ STOMP认证失败: %v",
+		LangEN: "ActiveMQ STOMP authentication failed: %v",
+	},
+
+	// ActiveMQ利用方法消息
+	"activemq_exploit_info_gather": {
+		LangZH: "ActiveMQ信息收集成功",
+		LangEN: "ActiveMQ information gathering successful",
+	},
+	"activemq_exploit_message_enum": {
+		LangZH: "ActiveMQ消息枚举成功",
+		LangEN: "ActiveMQ message enumeration successful",
+	},
+	"activemq_exploit_queue_mgmt": {
+		LangZH: "ActiveMQ队列管理成功",
+		LangEN: "ActiveMQ queue management successful",
+	},
+	"activemq_exploit_config_dump": {
+		LangZH: "ActiveMQ配置转储成功",
+		LangEN: "ActiveMQ configuration dump successful",
+	},
+	"activemq_queues_found": {
+		LangZH: "发现ActiveMQ队列: %s",
+		LangEN: "ActiveMQ queues found: %s",
+	},
+	"activemq_topics_found": {
+		LangZH: "发现ActiveMQ主题: %s",
+		LangEN: "ActiveMQ topics found: %s",
+	},
+	"activemq_queue_created": {
+		LangZH: "成功创建测试队列: %s",
+		LangEN: "Test queue created successfully: %s",
+	},
+	"activemq_message_sent": {
+		LangZH: "消息发送成功到队列: %s",
+		LangEN: "Message sent successfully to queue: %s",
+	},
+	"activemq_version_info": {
+		LangZH: "ActiveMQ版本: %s",
+		LangEN: "ActiveMQ version: %s",
+	},
+	"activemq_broker_info": {
+		LangZH: "ActiveMQ Broker信息: %s",
+		LangEN: "ActiveMQ Broker info: %s",
+	},
+	"activemq_protocol_detected": {
+		LangZH: "检测到ActiveMQ协议: %s",
+		LangEN: "ActiveMQ protocol detected: %s",
+	},
+
+	// ActiveMQ利用方法名称
+	"exploit_method_name_activemq_info_gather": {
+		LangZH: "信息收集",
+		LangEN: "Information Gathering",
+	},
+	"exploit_method_name_activemq_message_enum": {
+		LangZH: "消息枚举", 
+		LangEN: "Message Enumeration",
+	},
+	"exploit_method_name_activemq_queue_mgmt": {
+		LangZH: "队列管理",
+		LangEN: "Queue Management",
+	},
+	"exploit_method_name_activemq_config_dump": {
+		LangZH: "配置转储",
+		LangEN: "Configuration Dump",
+	},
 }
