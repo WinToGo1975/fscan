@@ -3,6 +3,7 @@ package core
 import (
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/common/i18n"
+	"github.com/shadow1ng/fscan/plugins/base"
 	"strconv"
 	"strings"
 	"sync"
@@ -87,7 +88,7 @@ func (s *ServiceScanStrategy) PrepareTargets(info common.HostInfo) []common.Host
 	return targetInfos
 }
 
-// LogVulnerabilityPluginInfo 输出漏洞扫描插件信息
+// LogVulnerabilityPluginInfo 输出服务扫描插件信息
 func (s *ServiceScanStrategy) LogVulnerabilityPluginInfo(targets []common.HostInfo) {
 	allPlugins, isCustomMode := s.GetPlugins()
 	
@@ -101,25 +102,34 @@ func (s *ServiceScanStrategy) LogVulnerabilityPluginInfo(targets []common.HostIn
 		}
 	}
 
-	// 获取实际会被使用的插件列表（优化版本）
-	var vulnerabilityPlugins []string
+	// 获取实际会被使用的插件列表（包括新插件架构和传统插件）
+	var servicePlugins []string
+	
+	// 检查新插件架构
 	for _, pluginName := range allPlugins {
+		// 首先检查新插件架构
+		if factory := base.GlobalPluginRegistry.GetFactory(pluginName); factory != nil {
+			servicePlugins = append(servicePlugins, pluginName)
+			continue
+		}
+		
+		// 然后检查传统插件系统
 		plugin, exists := common.PluginManager[pluginName]
 		if !exists {
 			continue
 		}
 
-		// 检查插件是否对任何目标端口适用
+		// 检查传统插件是否对任何目标端口适用
 		if s.isPluginApplicableToAnyPort(plugin, portSet, isCustomMode) {
-			vulnerabilityPlugins = append(vulnerabilityPlugins, pluginName)
+			servicePlugins = append(servicePlugins, pluginName)
 		}
 	}
 
 	// 输出插件信息
-	if len(vulnerabilityPlugins) > 0 {
-		common.LogBase(i18n.GetText("scan_vulnerability_plugins", strings.Join(vulnerabilityPlugins, ", ")))
+	if len(servicePlugins) > 0 {
+		common.LogBase(i18n.GetText("scan_service_plugins", strings.Join(servicePlugins, ", ")))
 	} else {
-		common.LogBase(i18n.GetText("scan_no_vulnerability_plugins"))
+		common.LogBase(i18n.GetText("scan_no_service_plugins"))
 	}
 }
 

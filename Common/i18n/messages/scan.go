@@ -38,6 +38,10 @@ var ScanMessages = map[string]map[string]string{
 		LangZH: "开始漏洞扫描",
 		LangEN: "Starting vulnerability scan",
 	},
+	"scan_service_plugins": {
+		LangZH: "使用服务扫描插件: %s",
+		LangEN: "Using service scan plugins: %s",
+	},
 	"scan_no_service_plugins": {
 		LangZH: "未找到可用的服务插件",
 		LangEN: "No available service plugins found",

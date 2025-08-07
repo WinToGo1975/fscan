@@ -8,26 +8,31 @@ import (
 	"github.com/shadow1ng/fscan/plugins/base"
 	"golang.org/x/crypto/ssh"
 	"io/ioutil"
-	"time"
 )
 
 // SSHConnector SSH连接器实现
 type SSHConnector struct {
-	timeout time.Duration
+	host    string
+	port    string
 }
 
 // NewSSHConnector 创建SSH连接器
 func NewSSHConnector() *SSHConnector {
 	return &SSHConnector{
-		timeout: time.Duration(common.Timeout) * time.Second,
+		// 移除timeout字段，统一使用Context超时
 	}
 }
 
 // Connect 连接到SSH服务
 func (c *SSHConnector) Connect(ctx context.Context, info *common.HostInfo) (interface{}, error) {
+	// 保存主机和端口信息
+	c.host = info.Host
+	c.port = info.Ports
+	
 	// SSH连接在认证时才真正建立，这里返回配置信息
+	// 移除Timeout设置，统一使用Context超时控制
 	config := &ssh.ClientConfig{
-		Timeout:         c.timeout,
+		Timeout:         0, // 禁用SSH库内部超时，使用Context控制
 		HostKeyCallback: ssh.InsecureIgnoreHostKey(), // 忽略主机密钥验证
 	}
 	
@@ -41,6 +46,7 @@ func (c *SSHConnector) Authenticate(ctx context.Context, conn interface{}, cred 
 		return fmt.Errorf("无效的连接类型")
 	}
 	
+	// 直接使用传入的Context，它已经包含了正确的超时设置
 	// 创建配置副本并设置认证方法
 	authConfig := *config
 	
@@ -58,16 +64,35 @@ func (c *SSHConnector) Authenticate(ctx context.Context, conn interface{}, cred 
 		authConfig.Auth = []ssh.AuthMethod{ssh.Password(cred.Password)}
 	}
 	
-	// 尝试连接 - 从上下文中获取主机信息或使用传入的info参数
-	// 这里简化处理，实际需要从连接器状态中获取主机信息
-	target := "127.0.0.1:22" // 临时硬编码，实际需要传递主机信息
-	client, err := ssh.Dial("tcp", target, &authConfig)
-	if err != nil {
-		return fmt.Errorf("SSH认证失败: %v", err)
-	}
-	defer client.Close()
+	// 构建目标地址
+	target := fmt.Sprintf("%s:%s", c.host, c.port)
 	
-	return nil
+	// 使用Context控制超时的SSH连接
+	type sshResult struct {
+		client *ssh.Client
+		err    error
+	}
+	
+	resultChan := make(chan sshResult, 1)
+	
+	go func() {
+		client, err := ssh.Dial("tcp", target, &authConfig)
+		resultChan <- sshResult{client: client, err: err}
+	}()
+	
+	// 等待结果或超时
+	select {
+	case result := <-resultChan:
+		if result.client != nil {
+			defer result.client.Close()
+		}
+		if result.err != nil {
+			return fmt.Errorf("SSH认证失败: %v", result.err)
+		}
+		return nil
+	case <-ctx.Done():
+		return fmt.Errorf("SSH连接超时: %v", ctx.Err())
+	}
 }
 
 // Close 关闭连接
@@ -79,6 +104,7 @@ func (c *SSHConnector) Close(conn interface{}) error {
 // SSHPlugin SSH插件实现
 type SSHPlugin struct {
 	*base.ServicePlugin
+	exploiter *SSHExploiter
 }
 
 // NewSSHPlugin 创建SSH插件
@@ -90,7 +116,7 @@ func NewSSHPlugin() *SSHPlugin {
 		Author:      "fscan-team",
 		Description: "SSH服务扫描和利用插件",
 		Category:    "service",
-		Ports:       []int{22},
+		Ports:       []int{22, 2222, 2200, 22222}, // 添加常见的SSH替代端口
 		Protocols:   []string{"tcp"},
 		Tags:        []string{"ssh", "bruteforce", "remote_access"},
 	}
@@ -102,6 +128,7 @@ func NewSSHPlugin() *SSHPlugin {
 	// 创建SSH插件
 	plugin := &SSHPlugin{
 		ServicePlugin: servicePlugin,
+		exploiter:     NewSSHExploiter(),
 	}
 	
 	// 设置能力
@@ -114,12 +141,20 @@ func NewSSHPlugin() *SSHPlugin {
 	return plugin
 }
 
-// Scan 重写扫描方法以支持密钥认证
+// Scan 重写扫描方法以支持密钥认证和自动利用
 func (p *SSHPlugin) Scan(ctx context.Context, info *common.HostInfo) (*base.ScanResult, error) {
 	// 如果指定了SSH密钥，优先使用密钥认证
 	if common.SshKeyPath != "" {
 		result := p.scanWithKey(ctx, info)
 		if result != nil && result.Success {
+			target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+			common.LogSuccess(i18n.GetText("ssh_key_auth_success", target, result.Credentials[0].Username))
+			
+			// 自动利用功能 - 同步执行以确保及时显示结果
+			if !common.DisableBrute {
+				p.autoExploit(context.Background(), info, result.Credentials[0])
+			}
+			
 			return result, nil
 		}
 	}
@@ -132,7 +167,22 @@ func (p *SSHPlugin) Scan(ctx context.Context, info *common.HostInfo) (*base.Scan
 		}, nil
 	}
 	
-	return p.ServicePlugin.Scan(ctx, info)
+	result, err := p.ServicePlugin.Scan(ctx, info)
+	if err != nil || !result.Success {
+		return result, err
+	}
+	
+	// 记录成功的弱密码发现
+	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	cred := result.Credentials[0]
+	common.LogSuccess(i18n.GetText("ssh_pwd_auth_success", target, cred.Username, cred.Password))
+	
+	// 自动利用功能（可通过-nobr参数禁用）- 同步执行以确保及时显示结果
+	if result.Success && len(result.Credentials) > 0 && !common.DisableBrute {
+		p.autoExploit(context.Background(), info, result.Credentials[0])
+	}
+	
+	return result, nil
 }
 
 // scanWithKey 使用密钥扫描
@@ -158,8 +208,6 @@ func (p *SSHPlugin) scanWithKey(ctx context.Context, info *common.HostInfo) *bas
 		
 		result, err := p.ScanCredential(ctx, info, cred)
 		if err == nil && result.Success {
-			target := fmt.Sprintf("%s:%d", info.Host, info.Ports)
-			common.LogSuccess(i18n.GetText("ssh_key_auth_success", target, username))
 			return result
 		}
 	}
@@ -179,22 +227,38 @@ func (p *SSHPlugin) generateCredentials() []*base.Credential {
 	return base.GenerateCredentials(usernames, common.Passwords)
 }
 
-// Exploit SSH插件暂时不实现复杂利用
+// autoExploit 自动利用功能
+func (p *SSHPlugin) autoExploit(ctx context.Context, info *common.HostInfo, creds *base.Credential) {
+	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	common.LogDebug(i18n.GetText("plugin_exploit_start", "SSH", target))
+	
+	// 执行利用操作
+	result, err := p.exploiter.Exploit(ctx, info, creds)
+	if err != nil {
+		common.LogError(i18n.GetText("plugin_exploit_failed", "SSH", err))
+		return
+	}
+	
+	// 处理利用结果
+	if result != nil && result.Success {
+		// SaveExploitResult会自动使用LogSuccess显示红色利用成功消息
+		base.SaveExploitResult(info, result, "SSH")
+	}
+}
+
+// Exploit 使用exploiter执行利用
 func (p *SSHPlugin) Exploit(ctx context.Context, info *common.HostInfo, creds *base.Credential) (*base.ExploitResult, error) {
-	return &base.ExploitResult{
-		Success: false,
-		Error:   fmt.Errorf("SSH插件暂不支持自动利用"),
-	}, nil
+	return p.exploiter.Exploit(ctx, info, creds)
 }
 
 // GetExploitMethods 获取利用方法
 func (p *SSHPlugin) GetExploitMethods() []base.ExploitMethod {
-	return []base.ExploitMethod{} // SSH插件暂不支持利用方法
+	return p.exploiter.GetExploitMethods()
 }
 
 // IsExploitSupported 检查利用支持
 func (p *SSHPlugin) IsExploitSupported(method base.ExploitType) bool {
-	return false // SSH插件暂不支持利用
+	return p.exploiter.IsExploitSupported(method)
 }
 
 // =============================================================================
@@ -210,7 +274,7 @@ func RegisterSSHPlugin() {
 			Author:      "fscan-team",
 			Description: "SSH服务扫描和利用插件",
 			Category:    "service",
-			Ports:       []int{22},
+			Ports:       []int{22, 2222, 2200, 22222}, // 添加常见的SSH替代端口
 			Protocols:   []string{"tcp"},
 			Tags:        []string{"ssh", "bruteforce", "remote_access"},
 		},

@@ -26,22 +26,20 @@ type RedisConfig struct {
 
 // RedisConnector Redis连接器实现
 type RedisConnector struct {
-	timeout time.Duration
 }
 
 // NewRedisConnector 创建Redis连接器
 func NewRedisConnector() *RedisConnector {
-	return &RedisConnector{
-		timeout: time.Duration(common.Timeout) * time.Second,
-	}
+	return &RedisConnector{}
 }
 
 // Connect 连接到Redis服务
 func (c *RedisConnector) Connect(ctx context.Context, info *common.HostInfo) (interface{}, error) {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
 	
-	// 建立TCP连接
-	conn, err := common.WrapperTcpWithTimeout("tcp", target, c.timeout)
+	// 使用Context控制超时的TCP连接
+	timeout := time.Duration(common.Timeout) * time.Second
+	conn, err := common.WrapperTcpWithTimeout("tcp", target, timeout)
 	if err != nil {
 		return nil, fmt.Errorf("连接失败: %v", err)
 	}
@@ -139,8 +137,9 @@ func (c *RedisConnector) authenticateWithPassword(conn *RedisConnection, passwor
 
 // sendCommand 发送Redis命令
 func (c *RedisConnector) sendCommand(conn *RedisConnection, command string) error {
-	// 设置写超时
-	conn.conn.SetWriteDeadline(time.Now().Add(c.timeout))
+	// 使用统一的超时设置
+	timeout := time.Duration(common.Timeout) * time.Second
+	conn.conn.SetWriteDeadline(time.Now().Add(timeout))
 	
 	// 发送命令（添加CRLF）
 	_, err := conn.conn.Write([]byte(command + "\r\n"))
@@ -149,8 +148,9 @@ func (c *RedisConnector) sendCommand(conn *RedisConnection, command string) erro
 
 // readResponse 读取Redis响应
 func (c *RedisConnector) readResponse(conn *RedisConnection) (string, error) {
-	// 设置读超时
-	conn.conn.SetReadDeadline(time.Now().Add(c.timeout))
+	// 使用统一的超时设置
+	timeout := time.Duration(common.Timeout) * time.Second
+	conn.conn.SetReadDeadline(time.Now().Add(timeout))
 	
 	// 读取所有数据
 	data, err := io.ReadAll(conn.conn)

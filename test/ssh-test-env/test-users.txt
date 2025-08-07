@@ -1,0 +1,15 @@
+root
+admin
+administrator
+test
+user
+guest
+oracle
+mysql
+postgres
+redis
+mongodb
+ftp
+web
+service
+anonymous

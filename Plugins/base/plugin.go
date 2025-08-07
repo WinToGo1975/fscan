@@ -3,6 +3,7 @@ package base
 import (
 	"context"
 	"fmt"
+	"time"
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/common/i18n"
 )
@@ -105,6 +106,7 @@ func (p *ServicePlugin) Scan(ctx context.Context, info *common.HostInfo) (*ScanR
 	// 执行并发扫描
 	config := &ConcurrentScanConfig{
 		MaxConcurrent: common.ModuleThreadNum,
+		Timeout:       time.Duration(common.Timeout) * time.Second,
 		MaxRetries:    common.MaxRetries,
 	}
 

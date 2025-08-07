@@ -376,6 +376,36 @@ var PluginMessages = map[string]map[string]string{
 		LangZH: "数据提取",
 		LangEN: "data_extraction",
 	},
+	"exploit_method_name_system_info": {
+		LangZH: "系统信息收集",
+		LangEN: "system_info",
+	},
+	"exploit_method_name_command_test": {
+		LangZH: "命令执行测试",
+		LangEN: "command_test",
+	},
+	
+	// ========================= SSH利用方法消息 =========================
+	"ssh_command_result": {
+		LangZH: "%s: %s",
+		LangEN: "%s: %s",
+	},
+	"ssh_test_command": {
+		LangZH: "执行命令 '%s': %s",
+		LangEN: "Executed command '%s': %s",
+	},
+	"ssh_sudo_check": {
+		LangZH: "Sudo权限: %s",
+		LangEN: "Sudo privileges: %s",
+	},
+	"ssh_root_access": {
+		LangZH: "检测到root权限访问",
+		LangEN: "Root access detected",
+	},
+	"ssh_user_groups": {
+		LangZH: "用户组: %s",
+		LangEN: "User groups: %s",
+	},
 	
 	// ========================= 利用结果消息 =========================
 	"exploit_result_saved": {

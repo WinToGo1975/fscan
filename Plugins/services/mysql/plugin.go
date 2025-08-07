@@ -30,7 +30,7 @@ func NewMySQLPlugin() *MySQLPlugin {
 		Author:      "fscan-team",                        // 开发团队
 		Description: "MySQL数据库扫描和利用插件",          // 功能描述
 		Category:    "service",                           // 插件类别
-		Ports:       []int{3306},                         // 默认扫描端口
+		Ports:       []int{3306, 3307, 33060, 33061, 33062}, // MySQL常用端口，包括默认端口和备用端口
 		Protocols:   []string{"tcp"},                     // 支持的协议
 		Tags:        []string{"database", "mysql", "bruteforce", "exploit"}, // 功能标签
 	}
@@ -140,7 +140,7 @@ func RegisterMySQLPlugin() {
 			Author:      "fscan-team", 
 			Description: "MySQL数据库扫描和利用插件",
 			Category:    "service",
-			Ports:       []int{3306},
+			Ports:       []int{3306, 3307, 33060, 33061, 33062},
 			Protocols:   []string{"tcp"},
 			Tags:        []string{"database", "mysql", "bruteforce", "exploit"},
 		},

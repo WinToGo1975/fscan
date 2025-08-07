@@ -18,17 +18,14 @@ import (
 
 // MySQLConnector MySQL数据库连接器
 type MySQLConnector struct {
-	timeout time.Duration // 连接超时时间
 	host    string        // 目标主机地址
 	port    int           // 目标端口号
 }
 
 // NewMySQLConnector 创建新的MySQL连接器实例
-// 自动注册SOCKS代理支持，配置适当的超时时间
+// 自动注册SOCKS代理支持，统一使用Context超时控制
 func NewMySQLConnector() *MySQLConnector {
-	connector := &MySQLConnector{
-		timeout: time.Duration(common.Timeout) * time.Second,
-	}
+	connector := &MySQLConnector{}
 	
 	// 注册SOCKS代理支持的dialer（如果配置了代理）
 	connector.registerProxyDialer()
@@ -59,8 +56,9 @@ func (c *MySQLConnector) Connect(ctx context.Context, info *common.HostInfo) (in
 	}
 
 	// 配置连接池参数
-	db.SetConnMaxLifetime(c.timeout)
-	db.SetConnMaxIdleTime(c.timeout)
+	timeout := time.Duration(common.Timeout) * time.Second
+	db.SetConnMaxLifetime(timeout)
+	db.SetConnMaxIdleTime(timeout)
 	db.SetMaxIdleConns(0)
 	
 	return db, nil
@@ -70,11 +68,7 @@ func (c *MySQLConnector) Connect(ctx context.Context, info *common.HostInfo) (in
 // 实现 base.ServiceConnector 接口的 Authenticate 方法
 // 关键优化：使用独立的Context避免上游超时问题，并优化内存使用
 func (c *MySQLConnector) Authenticate(ctx context.Context, conn interface{}, cred *base.Credential) error {
-	// 创建独立的超时上下文，避免上游Context超时问题
-	// 这是解决新架构Context传递问题的关键修复
-	timeout := time.Duration(common.Timeout) * time.Second
-	authCtx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+	// 直接使用传入的Context，它已经包含了正确的超时设置
 	
 	// 内存优化：预构建连接字符串，避免重复分配
 	connStr := c.buildConnectionString(c.host, c.port, cred.Username, cred.Password)
@@ -82,7 +76,7 @@ func (c *MySQLConnector) Authenticate(ctx context.Context, conn interface{}, cre
 	
 	// 内存优化：直接建立连接而不创建连接池
 	// 避免为单次认证创建不必要的连接池开销
-	rawConn, err := c.connectDirect(authCtx, connStr)
+	rawConn, err := c.connectDirect(ctx, connStr)
 	if err != nil {
 		common.LogDebug(fmt.Sprintf("MySQL直连失败: %s@%s:%d - %v", cred.Username, c.host, c.port, err))
 		return fmt.Errorf("连接失败: %v", err)
@@ -90,7 +84,7 @@ func (c *MySQLConnector) Authenticate(ctx context.Context, conn interface{}, cre
 	defer rawConn.Close()
 	
 	// 执行简单的认证验证
-	err = c.validateConnection(rawConn)
+	err = c.validateConnection(ctx, rawConn)
 	if err != nil {
 		common.LogDebug(fmt.Sprintf("MySQL认证失败: %s@%s:%d - %v", cred.Username, c.host, c.port, err))
 		return fmt.Errorf("认证失败: %v", err)
@@ -128,17 +122,17 @@ func (c *MySQLConnector) connectWithCredentials(ctx context.Context, originalDB 
 
 // buildConnectionString 构建MySQL连接字符串
 // 根据是否配置SOCKS代理选择合适的连接方式
-// 使用与老版本兼容的连接字符串格式，确保稳定性
+// 移除timeout参数，统一使用Context控制超时
 func (c *MySQLConnector) buildConnectionString(host string, port int, username, password string) string {
 	// 根据代理配置选择网络类型
 	if common.Socks5Proxy != "" {
-		// SOCKS代理连接模式
-		return fmt.Sprintf("%v:%v@tcp-proxy(%v:%v)/mysql?charset=utf8&timeout=%v",
-			username, password, host, port, c.timeout)
+		// SOCKS代理连接模式，移除timeout参数，由Context控制
+		return fmt.Sprintf("%v:%v@tcp-proxy(%v:%v)/mysql?charset=utf8",
+			username, password, host, port)
 	} else {
-		// 标准TCP直连模式
-		return fmt.Sprintf("%v:%v@tcp(%v:%v)/mysql?charset=utf8&timeout=%v",
-			username, password, host, port, c.timeout)
+		// 标准TCP直连模式，移除timeout参数，由Context控制
+		return fmt.Sprintf("%v:%v@tcp(%v:%v)/mysql?charset=utf8",
+			username, password, host, port)
 	}
 }
 
@@ -174,12 +168,8 @@ func (c *MySQLConnector) connectDirect(ctx context.Context, connStr string) (*sq
 
 // validateConnection 内存优化：轻量级连接验证
 // 使用最小开销的方式验证MySQL连接有效性
-func (c *MySQLConnector) validateConnection(conn *sql.Conn) error {
-	// 使用带超时的Ping进行快速验证
-	timeout := time.Duration(common.Timeout) * time.Second
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
-	
+func (c *MySQLConnector) validateConnection(ctx context.Context, conn *sql.Conn) error {
+	// 使用传入的Context进行验证，统一超时控制
 	return conn.PingContext(ctx)
 }
 

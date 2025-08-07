@@ -28,7 +28,7 @@ func NewRedisPlugin() *RedisPlugin {
 		Author:      "fscan-team",
 		Description: "Redis数据库扫描和利用插件",
 		Category:    "service",
-		Ports:       []int{6379},
+		Ports:       []int{6379, 6380, 6381, 16379, 26379}, // Redis常用端口，包括默认端口、集群端口和备用端口
 		Protocols:   []string{"tcp"},
 		Tags:        []string{"database", "redis", "bruteforce", "exploit", "unauthorized"},
 	}
@@ -183,7 +183,7 @@ func RegisterRedisPlugin() {
 			Author:      "fscan-team",
 			Description: "Redis数据库扫描和利用插件",
 			Category:    "service",
-			Ports:       []int{6379},
+			Ports:       []int{6379, 6380, 6381, 16379, 26379},
 			Protocols:   []string{"tcp"},
 			Tags:        []string{"database", "redis", "bruteforce", "exploit", "unauthorized"},
 		},
