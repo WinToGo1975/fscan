@@ -3,11 +3,16 @@ package ssh
 import (
 	"context"
 	"fmt"
+	"io/ioutil"
+	"net"
+	"regexp"
+	"strings"
+	"time"
+
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/common/i18n"
 	"github.com/shadow1ng/fscan/plugins/base"
 	"golang.org/x/crypto/ssh"
-	"io/ioutil"
 )
 
 // SSHConnector SSH连接器实现
@@ -151,7 +156,7 @@ func (p *SSHPlugin) Scan(ctx context.Context, info *common.HostInfo) (*base.Scan
 			common.LogSuccess(i18n.GetText("ssh_key_auth_success", target, result.Credentials[0].Username))
 			
 			// 自动利用功能 - 同步执行以确保及时显示结果
-			if !common.DisableBrute {
+			if !common.DisableExploit {
 				p.autoExploit(context.Background(), info, result.Credentials[0])
 			}
 			
@@ -161,10 +166,7 @@ func (p *SSHPlugin) Scan(ctx context.Context, info *common.HostInfo) (*base.Scan
 	
 	// 执行基础的密码扫描
 	if common.DisableBrute {
-		return &base.ScanResult{
-			Success: false,
-			Error:   fmt.Errorf("暴力破解已禁用"),
-		}, nil
+		return p.performServiceIdentification(ctx, info)
 	}
 	
 	result, err := p.ServicePlugin.Scan(ctx, info)
@@ -177,8 +179,8 @@ func (p *SSHPlugin) Scan(ctx context.Context, info *common.HostInfo) (*base.Scan
 	cred := result.Credentials[0]
 	common.LogSuccess(i18n.GetText("ssh_pwd_auth_success", target, cred.Username, cred.Password))
 	
-	// 自动利用功能（可通过-nobr参数禁用）- 同步执行以确保及时显示结果
-	if result.Success && len(result.Credentials) > 0 && !common.DisableBrute {
+	// 自动利用功能（可通过-ne参数禁用）- 同步执行以确保及时显示结果
+	if result.Success && len(result.Credentials) > 0 && !common.DisableExploit {
 		p.autoExploit(context.Background(), info, result.Credentials[0])
 	}
 	
@@ -259,6 +261,89 @@ func (p *SSHPlugin) GetExploitMethods() []base.ExploitMethod {
 // IsExploitSupported 检查利用支持
 func (p *SSHPlugin) IsExploitSupported(method base.ExploitType) bool {
 	return p.exploiter.IsExploitSupported(method)
+}
+
+// performServiceIdentification 执行SSH服务识别（-nobr模式）
+func (p *SSHPlugin) performServiceIdentification(ctx context.Context, info *common.HostInfo) (*base.ScanResult, error) {
+	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	
+	// 尝试连接到SSH服务获取Banner
+	conn, err := common.WrapperTcpWithTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
+	if err != nil {
+		return &base.ScanResult{
+			Success: false,
+			Error:   err,
+		}, nil
+	}
+	defer conn.Close()
+	
+	// 读取SSH Banner
+	sshInfo, isSSH := p.identifySSHService(conn)
+	if isSSH {
+		// 记录服务识别成功
+		common.LogSuccess(i18n.GetText("ssh_service_identified", target, sshInfo))
+		
+		return &base.ScanResult{
+			Success: true,
+			Service: "SSH",
+			Banner:  sshInfo,
+			Extra: map[string]interface{}{
+				"service": "SSH",
+				"port":    info.Ports,
+				"info":    sshInfo,
+			},
+		}, nil
+	}
+	
+	// 如果无法识别为SSH，返回失败
+	return &base.ScanResult{
+		Success: false,
+		Error:   fmt.Errorf("无法识别为SSH服务"),
+	}, nil
+}
+
+// identifySSHService 通过Banner识别SSH服务
+func (p *SSHPlugin) identifySSHService(conn net.Conn) (string, bool) {
+	// 设置读取超时
+	conn.SetReadDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
+	
+	// SSH服务器在连接后会发送Banner
+	banner := make([]byte, 512)
+	n, err := conn.Read(banner)
+	if err != nil || n < 4 {
+		return "", false
+	}
+	
+	bannerStr := strings.TrimSpace(string(banner[:n]))
+	
+	// 检查SSH协议标识
+	if strings.HasPrefix(bannerStr, "SSH-") {
+		// 提取SSH版本信息
+		parts := strings.Fields(bannerStr)
+		if len(parts) > 0 {
+			// 提取协议版本和服务器标识
+			versionPart := parts[0]
+			serverInfo := ""
+			if len(parts) > 1 {
+				serverInfo = strings.Join(parts[1:], " ")
+			}
+			
+			// 使用正则表达式提取更详细信息
+			if matched := regexp.MustCompile(`SSH-([0-9.]+)-(.+)`).FindStringSubmatch(versionPart); len(matched) >= 3 {
+				protocolVersion := matched[1]
+				serverVersion := matched[2]
+				if serverInfo != "" {
+					return fmt.Sprintf("SSH %s (%s) %s", protocolVersion, serverVersion, serverInfo), true
+				}
+				return fmt.Sprintf("SSH %s (%s)", protocolVersion, serverVersion), true
+			}
+			
+			return fmt.Sprintf("SSH服务: %s", bannerStr), true
+		}
+		return "SSH服务", true
+	}
+	
+	return "", false
 }
 
 // =============================================================================

@@ -109,7 +109,11 @@ func (s *ServiceScanStrategy) LogVulnerabilityPluginInfo(targets []common.HostIn
 	for _, pluginName := range allPlugins {
 		// 首先检查新插件架构
 		if factory := base.GlobalPluginRegistry.GetFactory(pluginName); factory != nil {
-			servicePlugins = append(servicePlugins, pluginName)
+			// 获取插件元数据检查端口匹配
+			metadata := factory.GetMetadata()
+			if s.isNewPluginApplicableToAnyPort(metadata, portSet, isCustomMode) {
+				servicePlugins = append(servicePlugins, pluginName)
+			}
 			continue
 		}
 		
@@ -154,6 +158,30 @@ func (s *ServiceScanStrategy) isPluginApplicableToAnyPort(plugin common.ScanPlug
 	for port := range portSet {
 		if plugin.HasPort(port) {
 			return true
+		}
+	}
+
+	return false
+}
+
+// isNewPluginApplicableToAnyPort 检查新插件架构的插件是否对任何端口适用
+func (s *ServiceScanStrategy) isNewPluginApplicableToAnyPort(metadata *base.PluginMetadata, portSet map[int]bool, isCustomMode bool) bool {
+	// 自定义模式下运行所有明确指定的插件
+	if isCustomMode {
+		return true
+	}
+
+	// 无端口限制的插件适用于所有端口
+	if len(metadata.Ports) == 0 {
+		return true
+	}
+
+	// 有端口限制的插件：检查是否匹配任何目标端口
+	for port := range portSet {
+		for _, pluginPort := range metadata.Ports {
+			if pluginPort == port {
+				return true
+			}
 		}
 	}
 

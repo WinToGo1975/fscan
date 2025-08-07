@@ -3,6 +3,9 @@ package activemq
 import (
 	"context"
 	"fmt"
+	"net"
+	"strings"
+	"time"
 
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/common/i18n"
@@ -61,6 +64,13 @@ func NewActiveMQPlugin() *ActiveMQPlugin {
 // Scan 执行ActiveMQ服务的完整安全扫描
 // 重写基础扫描方法，集成弱密码检测和自动利用功能
 func (p *ActiveMQPlugin) Scan(ctx context.Context, info *common.HostInfo) (*base.ScanResult, error) {
+	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	
+	// 如果禁用暴力破解，则进行基础服务识别
+	if common.DisableBrute {
+		return p.performServiceIdentification(ctx, info)
+	}
+	
 	// 调用基础服务插件进行弱密码扫描
 	result, err := p.ServicePlugin.Scan(ctx, info)
 	if err != nil || !result.Success {
@@ -68,14 +78,13 @@ func (p *ActiveMQPlugin) Scan(ctx context.Context, info *common.HostInfo) (*base
 	}
 	
 	// 记录成功的弱密码发现（使用i18n，根据端口显示不同协议）
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
 	cred := result.Credentials[0]
 	
 	// 专注于STOMP协议的成功消息
 	common.LogSuccess(i18n.GetText("activemq_stomp_scan_success", target, cred.Username, cred.Password))
 	
-	// 自动利用功能（可通过-nobr参数禁用）
-	if result.Success && len(result.Credentials) > 0 && !common.DisableBrute {
+	// 自动利用功能（可通过-ne参数禁用）
+	if result.Success && len(result.Credentials) > 0 && !common.DisableExploit {
 		// 同步执行利用攻击，确保显示结果
 		p.autoExploit(context.Background(), info, result.Credentials[0])
 	}
@@ -171,6 +180,89 @@ func (p *ActiveMQPlugin) generateCredentials() []*base.Credential {
 		}
 	}
 	return unique
+}
+
+// performServiceIdentification 执行服务识别（-nobr模式）
+func (p *ActiveMQPlugin) performServiceIdentification(ctx context.Context, info *common.HostInfo) (*base.ScanResult, error) {
+	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	
+	// 尝试连接到ActiveMQ服务进行基础识别
+	conn, err := common.WrapperTcpWithTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
+	if err != nil {
+		return &base.ScanResult{
+			Success: false,
+			Error:   err,
+		}, nil
+	}
+	defer conn.Close()
+	
+	// 尝试STOMP协议识别
+	stompInfo, isActiveMQ := p.identifySTOMPService(conn)
+	if isActiveMQ {
+		// 记录服务识别成功
+		common.LogSuccess(i18n.GetText("activemq_service_identified", target, "STOMP", stompInfo))
+		
+		return &base.ScanResult{
+			Success: true,
+			Service: "ActiveMQ",
+			Banner:  stompInfo,
+			Extra: map[string]interface{}{
+				"service":   "ActiveMQ",
+				"protocol":  "STOMP",
+				"port":      info.Ports,
+				"info":      stompInfo,
+			},
+		}, nil
+	}
+	
+	// 如果无法识别为ActiveMQ，返回一般服务信息
+	return &base.ScanResult{
+		Success: false,
+		Error:   fmt.Errorf("无法识别为ActiveMQ服务"),
+	}, nil
+}
+
+// identifySTOMPService 识别STOMP协议服务
+func (p *ActiveMQPlugin) identifySTOMPService(conn net.Conn) (string, bool) {
+	// 发送STOMP CONNECT帧进行协议识别（不提供凭据）
+	connectFrame := "CONNECT\naccept-version:1.0,1.1,1.2\nhost:localhost\n\n\x00"
+	
+	conn.SetWriteDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
+	if _, err := conn.Write([]byte(connectFrame)); err != nil {
+		return "", false
+	}
+	
+	// 读取响应
+	conn.SetReadDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
+	response := make([]byte, 1024)
+	n, err := conn.Read(response)
+	if err != nil {
+		return "", false
+	}
+	
+	responseStr := string(response[:n])
+	
+	// 检查是否为STOMP协议响应
+	if strings.Contains(responseStr, "CONNECTED") {
+		// 提取版本信息
+		version := "unknown"
+		if strings.Contains(responseStr, "version:") {
+			lines := strings.Split(responseStr, "\n")
+			for _, line := range lines {
+				if strings.HasPrefix(line, "version:") {
+					version = strings.TrimPrefix(line, "version:")
+					break
+				}
+			}
+		}
+		
+		return fmt.Sprintf("STOMP协议版本: %s", version), true
+	} else if strings.Contains(responseStr, "ERROR") {
+		// 即使返回错误，但能识别STOMP协议格式
+		return "STOMP协议（需要认证）", true
+	}
+	
+	return "", false
 }
 
 // GetServiceName 获取服务名称

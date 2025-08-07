@@ -3,6 +3,9 @@ package mysql
 import (
 	"context"
 	"fmt"
+	"net"
+	"regexp"
+	"time"
 
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/common/i18n"
@@ -62,6 +65,13 @@ func NewMySQLPlugin() *MySQLPlugin {
 // Scan 执行MySQL服务的完整安全扫描
 // 重写基础扫描方法，集成弱密码检测和自动利用功能
 func (p *MySQLPlugin) Scan(ctx context.Context, info *common.HostInfo) (*base.ScanResult, error) {
+	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	
+	// 如果禁用暴力破解，则进行基础服务识别
+	if common.DisableBrute {
+		return p.performServiceIdentification(ctx, info)
+	}
+	
 	// 调用基础服务插件进行弱密码扫描
 	result, err := p.ServicePlugin.Scan(ctx, info)
 	if err != nil || !result.Success {
@@ -69,12 +79,11 @@ func (p *MySQLPlugin) Scan(ctx context.Context, info *common.HostInfo) (*base.Sc
 	}
 	
 	// 记录成功的弱密码发现（使用i18n）
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
 	cred := result.Credentials[0]
 	common.LogSuccess(i18n.GetText("mysql_scan_success", target, cred.Username, cred.Password))
 	
-	// 自动利用功能（可通过-nobr参数禁用）
-	if result.Success && len(result.Credentials) > 0 && !common.DisableBrute {
+	// 自动利用功能（可通过-ne参数禁用）
+	if result.Success && len(result.Credentials) > 0 && !common.DisableExploit {
 		// 异步执行利用攻击，避免阻塞扫描进程
 		go p.autoExploit(context.Background(), info, result.Credentials[0])
 	}
@@ -125,6 +134,84 @@ func (p *MySQLPlugin) generateCredentials() []*base.Credential {
 	}
 	
 	return base.GenerateCredentials(usernames, common.Passwords)
+}
+
+// performServiceIdentification 执行MySQL服务识别（-nobr模式）
+func (p *MySQLPlugin) performServiceIdentification(ctx context.Context, info *common.HostInfo) (*base.ScanResult, error) {
+	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	
+	// 尝试连接到MySQL服务获取握手包
+	conn, err := common.WrapperTcpWithTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
+	if err != nil {
+		return &base.ScanResult{
+			Success: false,
+			Error:   err,
+		}, nil
+	}
+	defer conn.Close()
+	
+	// 读取MySQL握手包
+	mysqlInfo, isMySQL := p.identifyMySQLService(conn)
+	if isMySQL {
+		// 记录服务识别成功
+		common.LogSuccess(i18n.GetText("mysql_service_identified", target, mysqlInfo))
+		
+		return &base.ScanResult{
+			Success: true,
+			Service: "MySQL",
+			Banner:  mysqlInfo,
+			Extra: map[string]interface{}{
+				"service": "MySQL",
+				"port":    info.Ports,
+				"info":    mysqlInfo,
+			},
+		}, nil
+	}
+	
+	// 如果无法识别为MySQL，返回失败
+	return &base.ScanResult{
+		Success: false,
+		Error:   fmt.Errorf("无法识别为MySQL服务"),
+	}, nil
+}
+
+// identifyMySQLService 通过握手包识别MySQL服务
+func (p *MySQLPlugin) identifyMySQLService(conn net.Conn) (string, bool) {
+	// 设置读取超时
+	conn.SetReadDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
+	
+	// MySQL服务器在连接后会主动发送握手包
+	handshake := make([]byte, 1024)
+	n, err := conn.Read(handshake)
+	if err != nil || n < 10 {
+		return "", false
+	}
+	
+	// 检查MySQL握手包格式
+	// MySQL握手包开始: 包长度(3字节) + 序号(1字节) + 协议版本(1字节)
+	if handshake[4] != 10 { // MySQL 协议版本通常是10
+		return "", false
+	}
+	
+	// 提取版本字符串（从第5字节开始到第一个0结束）
+	versionStart := 5
+	versionEnd := versionStart
+	for versionEnd < n && handshake[versionEnd] != 0 {
+		versionEnd++
+	}
+	
+	if versionEnd <= versionStart {
+		return "", false
+	}
+	
+	versionStr := string(handshake[versionStart:versionEnd])
+	
+	// 验证版本字符串是否包含MySQL标识
+	if len(versionStr) > 0 && (regexp.MustCompile(`\d+\.\d+`).MatchString(versionStr)) {
+		return fmt.Sprintf("MySQL版本: %s", versionStr), true
+	}
+	
+	return "", false
 }
 
 // =============================================================================

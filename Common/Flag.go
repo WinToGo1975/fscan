@@ -54,6 +54,7 @@ var (
 	RedisWriteFile    string
 	
 	DisableBrute bool
+	DisableExploit bool
 	MaxRetries   int
 	
 	DisableSave   bool
@@ -198,6 +199,7 @@ func Flag(Info *HostInfo) {
 	// 暴力破解控制参数
 	// ═════════════════════════════════════════════════
 	flag.BoolVar(&DisableBrute, "nobr", false, i18n.GetText("flag_disable_brute"))
+	flag.BoolVar(&DisableExploit, "ne", false, i18n.GetText("flag_disable_exploit"))
 	flag.IntVar(&MaxRetries, "retry", 3, i18n.GetText("flag_max_retries"))
 
 	// ═════════════════════════════════════════════════

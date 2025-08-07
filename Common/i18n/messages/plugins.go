@@ -224,6 +224,10 @@ var PluginMessages = map[string]map[string]string{
 		LangZH: "MySQL弱密码扫描成功: %s [%s:%s]",
 		LangEN: "MySQL weak password scan successful: %s [%s:%s]",
 	},
+	"mysql_service_identified": {
+		LangZH: "MySQL服务识别成功: %s - %s",
+		LangEN: "MySQL service identified: %s - %s",
+	},
 	"mysql_connection_failed": {
 		LangZH: "MySQL连接失败: %v",
 		LangEN: "MySQL connection failed: %v",
@@ -262,6 +266,10 @@ var PluginMessages = map[string]map[string]string{
 		LangZH: "Redis弱密码扫描成功: %s [%s]",
 		LangEN: "Redis weak password scan successful: %s [%s]",
 	},
+	"redis_service_identified": {
+		LangZH: "Redis服务识别成功: %s - %s",
+		LangEN: "Redis service identified: %s - %s",
+	},
 	"redis_connection_failed": {
 		LangZH: "Redis连接失败: %v",
 		LangEN: "Redis connection failed: %v",
@@ -299,6 +307,10 @@ var PluginMessages = map[string]map[string]string{
 	"ssh_pwd_auth_success": {
 		LangZH: "SSH密码认证成功: %s [%s:%s]",
 		LangEN: "SSH password authentication successful: %s [%s:%s]",
+	},
+	"ssh_service_identified": {
+		LangZH: "SSH服务识别成功: %s - %s",
+		LangEN: "SSH service identified: %s - %s",
 	},
 	"ssh_connection_failed": {
 		LangZH: "SSH连接失败: %v",
@@ -421,6 +433,10 @@ var PluginMessages = map[string]map[string]string{
 	"activemq_stomp_scan_success": {
 		LangZH: "ActiveMQ弱密码扫描成功(STOMP): %s [%s:%s]",
 		LangEN: "ActiveMQ weak password scan successful(STOMP): %s [%s:%s]",
+	},
+	"activemq_service_identified": {
+		LangZH: "ActiveMQ服务识别成功: %s (%s) - %s",
+		LangEN: "ActiveMQ service identified: %s (%s) - %s",
 	},
 	"activemq_stomp_auth_success": {
 		LangZH: "ActiveMQ STOMP认证成功: %s@%s:%d",

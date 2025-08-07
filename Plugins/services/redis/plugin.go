@@ -3,6 +3,9 @@ package redis
 import (
 	"context"
 	"fmt"
+	"net"
+	"strings"
+	"time"
 
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/common/i18n"
@@ -67,19 +70,16 @@ func (p *RedisPlugin) Scan(ctx context.Context, info *common.HostInfo) (*base.Sc
 		common.LogSuccess(i18n.GetText("redis_unauth_success", target))
 		
 		// 如果启用了利用功能，执行自动利用
-		if !common.DisableBrute { // 使用DisableBrute作为替代，用户可以通过-nobr禁用利用功能
+		if !common.DisableExploit { // 使用DisableExploit控制利用功能
 			go p.autoExploit(context.Background(), info, nil) // 未授权访问不需要凭据
 		}
 		
 		return unauthorizedResult, nil
 	}
 
-	// 如果未授权访问失败，尝试暴力破解
+	// 如果未授权访问失败，在-nobr模式下进行基础服务识别
 	if common.DisableBrute {
-		return &base.ScanResult{
-			Success: false,
-			Error:   fmt.Errorf("暴力破解已禁用且无未授权访问"),
-		}, nil
+		return p.performServiceIdentification(ctx, info)
 	}
 
 	// 执行基础的暴力破解扫描
@@ -92,7 +92,7 @@ func (p *RedisPlugin) Scan(ctx context.Context, info *common.HostInfo) (*base.Sc
 		target, result.Credentials[0].Password))
 	
 	// 如果扫描成功并且启用了利用功能，执行自动利用
-	if result.Success && len(result.Credentials) > 0 && !common.DisableBrute {
+	if result.Success && len(result.Credentials) > 0 && !common.DisableExploit {
 		go p.autoExploit(context.Background(), info, result.Credentials[0])
 	}
 	
@@ -168,6 +168,87 @@ func (p *RedisPlugin) IsExploitSupported(method base.ExploitType) bool {
 func (p *RedisPlugin) generateCredentials() []*base.Credential {
 	// Redis通常只需要密码，不需要用户名
 	return base.GeneratePasswordOnlyCredentials(common.Passwords)
+}
+
+// performServiceIdentification 执行Redis服务识别（-nobr模式）
+func (p *RedisPlugin) performServiceIdentification(ctx context.Context, info *common.HostInfo) (*base.ScanResult, error) {
+	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	
+	// 尝试连接到Redis服务
+	conn, err := common.WrapperTcpWithTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
+	if err != nil {
+		return &base.ScanResult{
+			Success: false,
+			Error:   err,
+		}, nil
+	}
+	defer conn.Close()
+	
+	// 发送INFO命令获取Redis服务器信息
+	redisInfo, isRedis := p.identifyRedisService(conn)
+	if isRedis {
+		// 记录服务识别成功
+		common.LogSuccess(i18n.GetText("redis_service_identified", target, redisInfo))
+		
+		return &base.ScanResult{
+			Success: true,
+			Service: "Redis",
+			Banner:  redisInfo,
+			Extra: map[string]interface{}{
+				"service": "Redis",
+				"port":    info.Ports,
+				"info":    redisInfo,
+			},
+		}, nil
+	}
+	
+	// 如果无法识别为Redis，返回失败
+	return &base.ScanResult{
+		Success: false,
+		Error:   fmt.Errorf("无法识别为Redis服务"),
+	}, nil
+}
+
+// identifyRedisService 通过INFO命令识别Redis服务
+func (p *RedisPlugin) identifyRedisService(conn net.Conn) (string, bool) {
+	// 发送INFO命令
+	infoCmd := "INFO server\r\n"
+	
+	conn.SetWriteDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
+	if _, err := conn.Write([]byte(infoCmd)); err != nil {
+		return "", false
+	}
+	
+	// 读取响应
+	conn.SetReadDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
+	response := make([]byte, 2048)
+	n, err := conn.Read(response)
+	if err != nil || n < 10 {
+		return "", false
+	}
+	
+	responseStr := string(response[:n])
+	
+	// 检查是否为Redis响应
+	if strings.Contains(responseStr, "redis_version:") {
+		// 提取Redis版本信息
+		lines := strings.Split(responseStr, "\r\n")
+		for _, line := range lines {
+			if strings.HasPrefix(line, "redis_version:") {
+				version := strings.TrimPrefix(line, "redis_version:")
+				return fmt.Sprintf("Redis版本: %s", version), true
+			}
+		}
+		return "Redis服务（版本未知）", true
+	} else if strings.Contains(responseStr, "-NOAUTH") {
+		// 需要认证的Redis
+		return "Redis服务（需要认证）", true
+	} else if strings.Contains(responseStr, "+PONG") || strings.Contains(responseStr, "$") {
+		// 通过RESP协议特征识别
+		return "Redis服务", true
+	}
+	
+	return "", false
 }
 
 // =============================================================================
