@@ -35,8 +35,8 @@ var FlagMessages = map[string]map[string]string{
 		LangEN: "Ports file",
 	},
 	"flag_scan_mode": {
-		LangZH: "扫描模式: all, portscan, tcpscan, udpscan等",
-		LangEN: "Scan mode: all, portscan, tcpscan, udpscan, etc.",
+		LangZH: "扫描模式: all, portscan, tcpscan, udpscan, icmp等",
+		LangEN: "Scan mode: all, portscan, tcpscan, udpscan, icmp, etc.",
 	},
 	"flag_thread_num": {
 		LangZH: "端口扫描线程数",
@@ -73,6 +73,10 @@ var FlagMessages = map[string]map[string]string{
 	"flag_alive_only": {
 		LangZH: "仅进行存活探测",
 		LangEN: "Alive detection only",
+	},
+	"param_conflict_ao_icmp_both": {
+		LangZH: "提示: 同时指定了 -ao 和 -m icmp，两者功能相同，使用存活探测模式",
+		LangEN: "Note: Both -ao and -m icmp specified, both enable alive detection mode",
 	},
 	"flag_username": {
 		LangZH: "用户名",

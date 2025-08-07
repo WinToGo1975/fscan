@@ -273,7 +273,7 @@ func (vp *ValidationParser) checkPerformance(input *ValidationInput, config *Par
 
 // validateScanMode 验证扫描模式
 func (vp *ValidationParser) validateScanMode(scanMode string) error {
-	validModes := []string{"all", "main", "web", "db", "service", "top1000", "custom"}
+	validModes := []string{"all", "main", "web", "db", "service", "top1000", "custom", "icmp"}
 	
 	for _, mode := range validModes {
 		if scanMode == mode {

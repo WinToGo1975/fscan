@@ -255,6 +255,9 @@ func parseCommandLineArgs() {
 
 	// 解析命令行参数
 	flag.Parse()
+	
+	// 检查参数冲突
+	checkParameterConflicts()
 }
 
 // parseEnvironmentArgs 安全地解析环境变量中的参数
@@ -337,4 +340,12 @@ func shouldShowHelp(Info *HostInfo) bool {
 	}
 	
 	return false
+}
+
+// checkParameterConflicts 检查参数冲突和兼容性
+func checkParameterConflicts() {
+	// 检查 -ao 和 -m icmp 同时指定的情况（向后兼容提示）
+	if AliveOnly && ScanMode == "icmp" {
+		LogBase(i18n.GetText("param_conflict_ao_icmp_both"))
+	}
 }
