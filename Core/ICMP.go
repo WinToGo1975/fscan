@@ -163,16 +163,41 @@ func RunIcmp1(hostslist []string, conn *icmp.PacketConn, chanHosts chan string, 
 
 	// 启动监听协程
 	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				common.LogError(fmt.Sprintf("ICMP监听协程异常: %v", r))
+			}
+		}()
+		
 		for {
 			if endflag {
 				return
 			}
+			
+			// 设置读取超时避免无限期阻塞
+			conn.SetReadDeadline(time.Now().Add(100 * time.Millisecond))
+			
 			// 接收ICMP响应
 			msg := make([]byte, 100)
-			_, sourceIP, _ := conn.ReadFrom(msg)
+			_, sourceIP, err := conn.ReadFrom(msg)
+			
+			if err != nil {
+				// 超时错误正常，其他错误则退出
+				if netErr, ok := err.(net.Error); ok && netErr.Timeout() {
+					continue
+				}
+				return
+			}
+			
 			if sourceIP != nil {
 				livewg.Add(1)
-				chanHosts <- sourceIP.String()
+				select {
+				case chanHosts <- sourceIP.String():
+					// 成功发送
+				default:
+					// channel已满或已关闭，丢弃数据并减少计数
+					livewg.Done()
+				}
 			}
 		}
 	}()
@@ -232,7 +257,13 @@ func RunIcmp2(hostslist []string, chanHosts chan string) {
 
 			if icmpalive(host) {
 				livewg.Add(1)
-				chanHosts <- host
+				select {
+				case chanHosts <- host:
+					// 成功发送
+				default:
+					// channel已满或已关闭，丢弃数据并减少计数
+					livewg.Done()
+				}
 			}
 		}(host)
 	}
@@ -291,7 +322,13 @@ func RunPing(hostslist []string, chanHosts chan string) {
 
 			if ExecCommandPing(host) {
 				livewg.Add(1)
-				chanHosts <- host
+				select {
+				case chanHosts <- host:
+					// 成功发送
+				default:
+					// channel已满或已关闭，丢弃数据并减少计数
+					livewg.Done()
+				}
 			}
 		}(host)
 	}

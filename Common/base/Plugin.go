@@ -195,6 +195,67 @@ func RegisterPlugin(name string, plugin ScanPlugin) error {
 	return nil
 }
 
+// Clear 清理所有插件（防止内存泄漏）
+func (pm *PluginManager) Clear() {
+	pm.mu.Lock()
+	defer pm.mu.Unlock()
+	
+	// 清理插件实例
+	for name, plugin := range pm.plugins {
+		// ScanPlugin结构不包含Cleanup方法，直接删除即可
+		_ = plugin // 避免未使用变量警告
+		delete(pm.plugins, name)
+	}
+	
+	// 清理索引
+	for typeKey := range pm.types {
+		delete(pm.types, typeKey)
+	}
+	for portKey := range pm.ports {
+		delete(pm.ports, portKey)
+	}
+	
+	// 清理Legacy管理器
+	for k := range LegacyPluginManager {
+		delete(LegacyPluginManager, k)
+	}
+}
+
+// ClearPluginsByType 清理指定类型的插件
+func (pm *PluginManager) ClearPluginsByType(pluginType string) {
+	pm.mu.Lock()
+	defer pm.mu.Unlock()
+	
+	plugins := pm.types[pluginType]
+	for _, plugin := range plugins {
+		// ScanPlugin结构不包含Cleanup方法，直接删除即可
+		delete(pm.plugins, plugin.Name)
+	}
+	delete(pm.types, pluginType)
+	
+	// 同步清理端口索引
+	for port, portPlugins := range pm.ports {
+		filtered := make([]*ScanPlugin, 0)
+		for _, plugin := range portPlugins {
+			found := false
+			for _, typePlugin := range plugins {
+				if plugin == typePlugin {
+					found = true
+					break
+				}
+			}
+			if !found {
+				filtered = append(filtered, plugin)
+			}
+		}
+		if len(filtered) == 0 {
+			delete(pm.ports, port)
+		} else {
+			pm.ports[port] = filtered
+		}
+	}
+}
+
 // GetGlobalPluginManager 方法已删除（死代码清理）
 
 // 向后兼容的全局变量 (已废弃，建议使用PluginManager)

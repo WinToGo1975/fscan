@@ -42,4 +42,7 @@ func loadAllMessages() {
 	
 	// 加载命令行参数消息
 	AddMessages(messages.FlagMessages)
+	
+	// 加载插件相关消息
+	AddMessages(messages.PluginMessages)
 }

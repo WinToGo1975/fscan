@@ -180,7 +180,8 @@ func createBaseRequest(ctx context.Context, target string) (*http.Request, error
 
 // initPocs 初始化并加载POC
 func initPocs() {
-	allPocs = make([]*lib.Poc, 0)
+	// 预分配容量避免频繁扩容，典型POC数量在100-500之间
+	allPocs = make([]*lib.Poc, 0, 256)
 
 	if common.PocPath == "" {
 		loadEmbeddedPocs()

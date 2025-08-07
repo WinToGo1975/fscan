@@ -19,6 +19,7 @@ type ScanStrategy interface {
 	// 插件管理方法
 	GetPlugins() ([]string, bool)
 	IsPluginApplicable(plugin common.ScanPlugin, targetPort int, isCustomMode bool) bool
+	IsPluginApplicableByName(pluginName string, targetPort int, isCustomMode bool) bool
 }
 
 // selectStrategy 根据扫描配置选择适当的扫描策略
@@ -94,13 +95,12 @@ func ExecuteScanTasks(targets []common.HostInfo, strategy ScanStrategy, ch *chan
 		}
 
 		for _, pluginName := range pluginsToRun {
-			plugin, exists := common.PluginManager[pluginName]
-			if !exists {
+			if !GlobalPluginAdapter.PluginExists(pluginName) {
 				continue
 			}
 
 			// 检查插件是否适用于当前目标
-			if strategy.IsPluginApplicable(plugin, targetPort, isCustomMode) {
+			if strategy.IsPluginApplicableByName(pluginName, targetPort, isCustomMode) {
 				executeScanTask(pluginName, target, ch, wg)
 			}
 		}
@@ -117,8 +117,8 @@ func countApplicableTasks(targets []common.HostInfo, pluginsToRun []string, isCu
 		}
 
 		for _, pluginName := range pluginsToRun {
-			plugin, exists := common.PluginManager[pluginName]
-			if exists && strategy.IsPluginApplicable(plugin, targetPort, isCustomMode) {
+			if GlobalPluginAdapter.PluginExists(pluginName) && 
+			   strategy.IsPluginApplicableByName(pluginName, targetPort, isCustomMode) {
 				count++
 			}
 		}
@@ -149,14 +149,8 @@ func executeScanTask(pluginName string, target common.HostInfo, ch *chan struct{
 		atomic.AddInt64(&common.Num, 1)
 		common.UpdateProgressBar(1)
 
-		// 执行扫描
-		plugin, exists := common.PluginManager[pluginName]
-		if !exists {
-			common.LogBase(fmt.Sprintf(i18n.GetText("scan_plugin_not_found"), pluginName))
-			return
-		}
-
-		if err := plugin.ScanFunc(&target); err != nil {
+		// 执行扫描（使用新插件系统）
+		if err := GlobalPluginAdapter.ScanWithPlugin(pluginName, &target); err != nil {
 			common.LogError(fmt.Sprintf(i18n.GetText("scan_plugin_error"), target.Host, target.Ports, err))
 		}
 	}()

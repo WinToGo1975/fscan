@@ -42,10 +42,10 @@ func validateScanPlugins() error {
 		plugins = []string{common.ScanMode}
 	}
 
-	// 验证每个插件是否有效
+	// 验证每个插件是否有效（使用新插件系统）
 	var invalidPlugins []string
 	for _, plugin := range plugins {
-		if _, exists := common.PluginManager[plugin]; !exists {
+		if !GlobalPluginAdapter.PluginExists(plugin) {
 			invalidPlugins = append(invalidPlugins, plugin)
 		}
 	}

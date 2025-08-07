@@ -51,10 +51,10 @@ func (b *BaseScanStrategy) GetPlugins() ([]string, bool) {
 			requestedPlugins = []string{common.ScanMode}
 		}
 
-		// 验证插件是否存在
+		// 验证插件是否存在（使用新插件系统）
 		var validPlugins []string
 		for _, name := range requestedPlugins {
-			if _, exists := common.PluginManager[name]; exists {
+			if GlobalPluginAdapter.PluginExists(name) {
 				validPlugins = append(validPlugins, name)
 			}
 		}
@@ -63,7 +63,7 @@ func (b *BaseScanStrategy) GetPlugins() ([]string, bool) {
 	}
 
 	// 未指定或使用"all"：获取所有插件，由IsPluginApplicable做类型过滤
-	return GetAllPlugins(), false
+	return GlobalPluginAdapter.GetAllPluginNames(), false
 }
 
 // GetApplicablePlugins 获取适用的插件列表（用于日志显示）
@@ -74,17 +74,35 @@ func (b *BaseScanStrategy) GetApplicablePlugins(allPlugins []string, isCustomMod
 
 	var applicablePlugins []string
 	for _, pluginName := range allPlugins {
-		plugin, exists := common.PluginManager[pluginName]
-		if !exists {
+		if !GlobalPluginAdapter.PluginExists(pluginName) {
 			continue
 		}
 
-		if b.isPluginTypeMatched(plugin) {
+		if b.isPluginTypeMatchedByName(pluginName) {
 			applicablePlugins = append(applicablePlugins, pluginName)
 		}
 	}
 
 	return applicablePlugins
+}
+
+// isPluginTypeMatchedByName 根据插件名称检查类型是否匹配过滤器
+func (b *BaseScanStrategy) isPluginTypeMatchedByName(pluginName string) bool {
+	metadata := GlobalPluginAdapter.registry.GetMetadata(pluginName)
+	if metadata == nil {
+		return false
+	}
+
+	switch b.filterType {
+	case FilterLocal:
+		return metadata.Category == "local"
+	case FilterService:
+		return metadata.Category == "service"
+	case FilterWeb:
+		return metadata.Category == "web"
+	default:
+		return true
+	}
 }
 
 // isPluginTypeMatched 检查插件类型是否匹配过滤器
@@ -99,6 +117,36 @@ func (b *BaseScanStrategy) isPluginTypeMatched(plugin common.ScanPlugin) bool {
 	default:
 		return true
 	}
+}
+
+// IsPluginApplicableByName 根据插件名称判断是否适用（新方法）
+func (b *BaseScanStrategy) IsPluginApplicableByName(pluginName string, targetPort int, isCustomMode bool) bool {
+	// 自定义模式下运行所有明确指定的插件
+	if isCustomMode {
+		return true
+	}
+
+	metadata := GlobalPluginAdapter.registry.GetMetadata(pluginName)
+	if metadata == nil {
+		return false
+	}
+
+	// 检查类型匹配
+	if !b.isPluginTypeMatchedByName(pluginName) {
+		return false
+	}
+
+	// 检查端口匹配（如果指定了端口）
+	if targetPort > 0 && len(metadata.Ports) > 0 {
+		for _, port := range metadata.Ports {
+			if port == targetPort {
+				return true
+			}
+		}
+		return false
+	}
+
+	return true
 }
 
 // IsPluginApplicable 判断插件是否适用（通用实现）
