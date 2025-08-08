@@ -155,11 +155,6 @@ func (p *SSHPlugin) Scan(ctx context.Context, info *common.HostInfo) (*base.Scan
 			target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
 			common.LogSuccess(i18n.GetText("ssh_key_auth_success", target, result.Credentials[0].Username))
 			
-			// 自动利用功能 - 同步执行以确保及时显示结果
-			if !common.DisableExploit {
-				p.autoExploit(context.Background(), info, result.Credentials[0])
-			}
-			
 			return result, nil
 		}
 	}
@@ -178,11 +173,6 @@ func (p *SSHPlugin) Scan(ctx context.Context, info *common.HostInfo) (*base.Scan
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
 	cred := result.Credentials[0]
 	common.LogSuccess(i18n.GetText("ssh_pwd_auth_success", target, cred.Username, cred.Password))
-	
-	// 自动利用功能（可通过-ne参数禁用）- 同步执行以确保及时显示结果
-	if result.Success && len(result.Credentials) > 0 && !common.DisableExploit {
-		p.autoExploit(context.Background(), info, result.Credentials[0])
-	}
 	
 	return result, nil
 }
@@ -229,24 +219,6 @@ func (p *SSHPlugin) generateCredentials() []*base.Credential {
 	return base.GenerateCredentials(usernames, common.Passwords)
 }
 
-// autoExploit 自动利用功能
-func (p *SSHPlugin) autoExploit(ctx context.Context, info *common.HostInfo, creds *base.Credential) {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
-	common.LogDebug(i18n.GetText("plugin_exploit_start", "SSH", target))
-	
-	// 执行利用操作
-	result, err := p.exploiter.Exploit(ctx, info, creds)
-	if err != nil {
-		common.LogError(i18n.GetText("plugin_exploit_failed", "SSH", err))
-		return
-	}
-	
-	// 处理利用结果
-	if result != nil && result.Success {
-		// SaveExploitResult会自动使用LogSuccess显示红色利用成功消息
-		base.SaveExploitResult(info, result, "SSH")
-	}
-}
 
 // Exploit 使用exploiter执行利用
 func (p *SSHPlugin) Exploit(ctx context.Context, info *common.HostInfo, creds *base.Credential) (*base.ExploitResult, error) {
