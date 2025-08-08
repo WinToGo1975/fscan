@@ -682,4 +682,22 @@ var PluginMessages = map[string]map[string]string{
 		LangZH: "Modbus连接失败: %v",
 		LangEN: "Modbus connection failed: %v",
 	},
+
+	// ========================= MongoDB插件消息 =========================
+	"mongodb_unauth_access": {
+		LangZH: "MongoDB服务 %s 未授权访问成功",
+		LangEN: "MongoDB service %s unauthorized access successful",
+	},
+	"mongodb_service_identified": {
+		LangZH: "MongoDB服务识别成功: %s - %s",
+		LangEN: "MongoDB service identified: %s - %s",
+	},
+	"mongodb_connection_failed": {
+		LangZH: "MongoDB连接失败: %v",
+		LangEN: "MongoDB connection failed: %v",
+	},
+	"mongodb_auth_failed": {
+		LangZH: "MongoDB认证失败: %v",
+		LangEN: "MongoDB authentication failed: %v",
+	},
 }
