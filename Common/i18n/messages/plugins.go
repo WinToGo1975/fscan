@@ -558,6 +558,24 @@ var PluginMessages = map[string]map[string]string{
 		LangZH: "FTP文件上传测试成功",
 		LangEN: "FTP file upload test successful",
 	},
+	
+	// ========================= IMAP插件消息 =========================
+	"imap_weak_pwd_success": {
+		LangZH: "IMAP弱密码: %s [%s:%s]",
+		LangEN: "IMAP weak password: %s [%s:%s]",
+	},
+	"imap_service_identified": {
+		LangZH: "IMAP服务识别成功: %s - %s",
+		LangEN: "IMAP service identified: %s - %s",
+	},
+	"imap_connection_failed": {
+		LangZH: "IMAP连接失败: %v",
+		LangEN: "IMAP connection failed: %v",
+	},
+	"imap_auth_failed": {
+		LangZH: "IMAP认证失败: %v",
+		LangEN: "IMAP authentication failed: %v",
+	},
 	"ftp_directory_found": {
 		LangZH: "发现FTP目录: %s",
 		LangEN: "FTP directories found: %s",
