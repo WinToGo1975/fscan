@@ -12,6 +12,8 @@ import (
 	_ "github.com/shadow1ng/fscan/plugins/services/imap"
 	_ "github.com/shadow1ng/fscan/plugins/services/kafka"
 	_ "github.com/shadow1ng/fscan/plugins/services/ldap"
+	_ "github.com/shadow1ng/fscan/plugins/services/memcached"
+	_ "github.com/shadow1ng/fscan/plugins/services/modbus"
 	_ "github.com/shadow1ng/fscan/plugins/services/mysql"
 	_ "github.com/shadow1ng/fscan/plugins/services/redis" 
 	_ "github.com/shadow1ng/fscan/plugins/services/ssh"

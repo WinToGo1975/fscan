@@ -650,4 +650,36 @@ var PluginMessages = map[string]map[string]string{
 		LangZH: "LDAP认证失败: %v",
 		LangEN: "LDAP authentication failed: %v",
 	},
+
+	// ========================= Memcached插件消息 =========================
+	"memcached_unauth_access": {
+		LangZH: "Memcached服务 %s 未授权访问成功",
+		LangEN: "Memcached service %s unauthorized access successful",
+	},
+	"memcached_service_identified": {
+		LangZH: "Memcached服务识别成功: %s - %s",
+		LangEN: "Memcached service identified: %s - %s",
+	},
+	"memcached_connection_failed": {
+		LangZH: "Memcached连接失败: %v",
+		LangEN: "Memcached connection failed: %v",
+	},
+
+	// ========================= Modbus插件消息 =========================
+	"modbus_unauth_access": {
+		LangZH: "Modbus服务 %s 无认证访问成功",
+		LangEN: "Modbus service %s unauthorized access successful",
+	},
+	"modbus_device_info": {
+		LangZH: "设备信息: %s",
+		LangEN: "Device info: %s",
+	},
+	"modbus_service_identified": {
+		LangZH: "Modbus服务识别成功: %s - %s",
+		LangEN: "Modbus service identified: %s - %s",
+	},
+	"modbus_connection_failed": {
+		LangZH: "Modbus连接失败: %v",
+		LangEN: "Modbus connection failed: %v",
+	},
 }
