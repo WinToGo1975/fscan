@@ -518,4 +518,74 @@ var PluginMessages = map[string]map[string]string{
 		LangZH: "配置转储",
 		LangEN: "Configuration Dump",
 	},
+
+	// ========================= FTP插件消息 =========================
+	"ftp_scan_start": {
+		LangZH: "开始FTP扫描: %s",
+		LangEN: "Starting FTP scan: %s",
+	},
+	"ftp_anonymous_success": {
+		LangZH: "FTP匿名访问: %s",
+		LangEN: "FTP anonymous access: %s",
+	},
+	"ftp_weak_pwd_success": {
+		LangZH: "FTP弱密码: %s [%s:%s]",
+		LangEN: "FTP weak password: %s [%s:%s]",
+	},
+	"ftp_service_identified": {
+		LangZH: "FTP服务识别成功: %s - %s",
+		LangEN: "FTP service identified: %s - %s",
+	},
+	"ftp_connection_failed": {
+		LangZH: "FTP连接失败: %v",
+		LangEN: "FTP connection failed: %v",
+	},
+	"ftp_auth_failed": {
+		LangZH: "FTP认证失败: %v",
+		LangEN: "FTP authentication failed: %v",
+	},
+
+	// FTP利用方法消息
+	"ftp_exploit_dir_enum": {
+		LangZH: "FTP目录枚举成功",
+		LangEN: "FTP directory enumeration successful",
+	},
+	"ftp_exploit_file_download": {
+		LangZH: "FTP文件下载测试成功",
+		LangEN: "FTP file download test successful",
+	},
+	"ftp_exploit_file_upload": {
+		LangZH: "FTP文件上传测试成功",
+		LangEN: "FTP file upload test successful",
+	},
+	"ftp_directory_found": {
+		LangZH: "发现FTP目录: %s",
+		LangEN: "FTP directories found: %s",
+	},
+	"ftp_file_found": {
+		LangZH: "发现FTP文件: %s",
+		LangEN: "FTP files found: %s",
+	},
+	"ftp_upload_success": {
+		LangZH: "FTP文件上传成功: %s",
+		LangEN: "FTP file upload successful: %s",
+	},
+	"ftp_download_success": {
+		LangZH: "FTP文件下载成功: %s",
+		LangEN: "FTP file download successful: %s",
+	},
+
+	// FTP利用方法名称
+	"exploit_method_name_directory_enumeration": {
+		LangZH: "目录枚举",
+		LangEN: "Directory Enumeration",
+	},
+	"exploit_method_name_file_download_test": {
+		LangZH: "文件下载测试",
+		LangEN: "File Download Test",
+	},
+	"exploit_method_name_file_upload_test": {
+		LangZH: "文件上传测试",
+		LangEN: "File Upload Test",
+	},
 }
