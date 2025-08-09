@@ -38,6 +38,10 @@ import (
 	_ "github.com/shadow1ng/fscan/plugins/legacy/rdp"
 	_ "github.com/shadow1ng/fscan/plugins/legacy/elasticsearch"
 	_ "github.com/shadow1ng/fscan/plugins/legacy/findnet"
+	
+	// 导入Web插件适配器
+	_ "github.com/shadow1ng/fscan/plugins/legacy/webtitle"
+	_ "github.com/shadow1ng/fscan/plugins/legacy/webpoc"
 )
 
 // =============================================================================
