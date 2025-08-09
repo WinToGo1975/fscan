@@ -3,7 +3,7 @@ package elasticsearch
 import (
 	"github.com/shadow1ng/fscan/adapters"
 	"github.com/shadow1ng/fscan/plugins/base"
-	Plugins "github.com/shadow1ng/fscan/plugins"
+	Plugins "github.com/shadow1ng/fscan/plugins/legacy"
 )
 
 // NewElasticsearchPlugin 创建Elasticsearch弱密码检测插件

@@ -3,7 +3,7 @@ package smb2
 import (
 	"github.com/shadow1ng/fscan/adapters"
 	"github.com/shadow1ng/fscan/plugins/base"
-	Plugins "github.com/shadow1ng/fscan/plugins"
+	Plugins "github.com/shadow1ng/fscan/plugins/legacy"
 )
 
 // NewSmb2Plugin 创建SMB2弱密码检测插件

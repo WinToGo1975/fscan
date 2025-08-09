@@ -3,7 +3,7 @@ package rdp
 import (
 	"github.com/shadow1ng/fscan/adapters"
 	"github.com/shadow1ng/fscan/plugins/base"
-	Plugins "github.com/shadow1ng/fscan/plugins"
+	Plugins "github.com/shadow1ng/fscan/plugins/legacy"
 )
 
 // NewRdpPlugin 创建RDP弱密码检测插件

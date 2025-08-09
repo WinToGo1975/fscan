@@ -3,7 +3,7 @@ package smbghost
 import (
 	"github.com/shadow1ng/fscan/adapters"
 	"github.com/shadow1ng/fscan/plugins/base"
-	Plugins "github.com/shadow1ng/fscan/plugins"
+	Plugins "github.com/shadow1ng/fscan/plugins/legacy"
 )
 
 // NewSmbGhostPlugin 创建SMBGhost漏洞检测插件
