@@ -65,6 +65,7 @@ var (
 	
 	// 反弹Shell相关变量
 	ReverseShellTarget string
+	ReverseShellActive bool // 反弹Shell是否处于活跃状态
 	
 	// Parse.go 使用的变量
 	HostPort   []string
