@@ -234,6 +234,10 @@ var FlagMessages = map[string]map[string]string{
 		LangZH: "Shellcode",
 		LangEN: "Shellcode",
 	},
+	"flag_reverse_shell_target": {
+		LangZH: "反弹Shell目标地址:端口 (如: 192.168.1.100:4444)",
+		LangEN: "Reverse shell target address:port (e.g.: 192.168.1.100:4444)",
+	},
 	"flag_language": {
 		LangZH: "语言: zh, en",
 		LangEN: "Language: zh, en",

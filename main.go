@@ -11,6 +11,7 @@ import (
 	_ "github.com/shadow1ng/fscan/plugins/local/fileinfo"
 	_ "github.com/shadow1ng/fscan/plugins/local/dcinfo" 
 	_ "github.com/shadow1ng/fscan/plugins/local/minidump"
+	_ "github.com/shadow1ng/fscan/plugins/local/reverseshell"
 )
 
 func main() {
@@ -33,5 +34,5 @@ func main() {
 	defer common.CloseOutput()
 
 	// 执行 CLI 扫描逻辑
-	core.Scan(Info)
+	core.RunScan(Info)
 }

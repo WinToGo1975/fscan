@@ -63,6 +63,9 @@ var (
 	
 	Shellcode string
 	
+	// 反弹Shell相关变量
+	ReverseShellTarget string
+	
 	// Parse.go 使用的变量
 	HostPort   []string
 	URLs       []string
@@ -218,6 +221,7 @@ func Flag(Info *HostInfo) {
 	// 其他参数
 	// ═════════════════════════════════════════════════
 	flag.StringVar(&Shellcode, "sc", "", i18n.GetText("flag_shellcode"))
+	flag.StringVar(&ReverseShellTarget, "rsh", "", i18n.GetText("flag_reverse_shell_target"))
 	flag.StringVar(&Language, "lang", "zh", i18n.GetText("flag_language"))
 
 	// 帮助参数
@@ -364,12 +368,12 @@ func checkParameterConflicts() {
 	if LocalMode {
 		if LocalPlugin == "" {
 			fmt.Printf("错误: 使用本地扫描模式 (-local) 时必须指定一个本地插件 (-localplugin)\n")
-			fmt.Printf("可用的本地插件: fileinfo, dcinfo, minidump\n")
+			fmt.Printf("可用的本地插件: fileinfo, dcinfo, minidump, reverseshell\n")
 			os.Exit(1)
 		}
 		
 		// 验证本地插件名称
-		validPlugins := []string{"fileinfo", "dcinfo", "minidump"}
+		validPlugins := []string{"fileinfo", "dcinfo", "minidump", "reverseshell"}
 		isValid := false
 		for _, valid := range validPlugins {
 			if LocalPlugin == valid {
@@ -380,7 +384,7 @@ func checkParameterConflicts() {
 		
 		if !isValid {
 			fmt.Printf("错误: 无效的本地插件 '%s'\n", LocalPlugin)
-			fmt.Printf("可用的本地插件: fileinfo, dcinfo, minidump\n")
+			fmt.Printf("可用的本地插件: fileinfo, dcinfo, minidump, reverseshell\n")
 			os.Exit(1)
 		}
 	}
