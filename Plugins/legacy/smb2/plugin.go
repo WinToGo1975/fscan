@@ -1,9 +1,9 @@
 package smb2
 
 import (
-	"github.com/shadow1ng/fscan/plugins/adapter"
+	"github.com/shadow1ng/fscan/plugins/adapters"
 	"github.com/shadow1ng/fscan/plugins/base"
-	Plugins "github.com/shadow1ng/fscan/plugins"
+	LegacyPlugins "github.com/shadow1ng/fscan/plugins/legacy"
 )
 
 // NewSmb2Plugin 创建SMB2弱密码检测插件
@@ -21,7 +21,7 @@ func NewSmb2Plugin() base.Plugin {
 	}
 
 	// 适配器选项
-	options := &adapter.LegacyPluginOptions{
+	options := &adapters.LegacyPluginOptions{
 		CheckBruteFlag: true,  // SMB2依赖暴力破解标志
 		IsVulnPlugin:   false, // 这是服务检测插件，不是漏洞检测
 		IsInfoPlugin:   true,  // 包含信息收集功能
@@ -29,7 +29,7 @@ func NewSmb2Plugin() base.Plugin {
 	}
 
 	// 创建适配器，直接使用老版本的SmbScan2函数
-	return adapter.NewLegacyPlugin(metadata, Plugins.SmbScan2, options)
+	return adapters.NewLegacyPlugin(metadata, LegacyPlugins.SmbScan2, options)
 }
 
 // init 自动注册SMB2插件

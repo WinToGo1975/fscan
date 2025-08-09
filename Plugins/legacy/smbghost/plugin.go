@@ -1,9 +1,9 @@
 package smbghost
 
 import (
-	"github.com/shadow1ng/fscan/plugins/adapter"
+	"github.com/shadow1ng/fscan/plugins/adapters"
 	"github.com/shadow1ng/fscan/plugins/base"
-	Plugins "github.com/shadow1ng/fscan/plugins"
+	LegacyPlugins "github.com/shadow1ng/fscan/plugins/legacy"
 )
 
 // NewSmbGhostPlugin 创建SMBGhost漏洞检测插件
@@ -21,7 +21,7 @@ func NewSmbGhostPlugin() base.Plugin {
 	}
 
 	// 适配器选项
-	options := &adapter.LegacyPluginOptions{
+	options := &adapters.LegacyPluginOptions{
 		CheckBruteFlag: false, // SMBGhost不依赖暴力破解标志
 		IsVulnPlugin:   true,  // 这是漏洞检测插件
 		IsInfoPlugin:   false,
@@ -29,7 +29,7 @@ func NewSmbGhostPlugin() base.Plugin {
 	}
 
 	// 创建适配器，直接使用老版本的SmbGhost函数
-	return adapter.NewLegacyPlugin(metadata, Plugins.SmbGhost, options)
+	return adapters.NewLegacyPlugin(metadata, LegacyPlugins.SmbGhost, options)
 }
 
 // init 自动注册SmbGhost插件

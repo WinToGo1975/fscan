@@ -1,9 +1,9 @@
 package rdp
 
 import (
-	"github.com/shadow1ng/fscan/plugins/adapter"
+	"github.com/shadow1ng/fscan/plugins/adapters"
 	"github.com/shadow1ng/fscan/plugins/base"
-	Plugins "github.com/shadow1ng/fscan/plugins"
+	LegacyPlugins "github.com/shadow1ng/fscan/plugins/legacy"
 )
 
 // NewRdpPlugin 创建RDP弱密码检测插件
@@ -21,7 +21,7 @@ func NewRdpPlugin() base.Plugin {
 	}
 
 	// 适配器选项
-	options := &adapter.LegacyPluginOptions{
+	options := &adapters.LegacyPluginOptions{
 		CheckBruteFlag: true,  // RDP依赖暴力破解标志
 		IsVulnPlugin:   false, // 这是服务检测插件，不是漏洞检测
 		IsInfoPlugin:   false, // 主要是弱密码检测
@@ -29,7 +29,7 @@ func NewRdpPlugin() base.Plugin {
 	}
 
 	// 创建适配器，直接使用老版本的RdpScan函数
-	return adapter.NewLegacyPlugin(metadata, Plugins.RdpScan, options)
+	return adapters.NewLegacyPlugin(metadata, LegacyPlugins.RdpScan, options)
 }
 
 // init 自动注册RDP插件

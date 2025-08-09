@@ -1,9 +1,9 @@
 package ms17010
 
 import (
-	"github.com/shadow1ng/fscan/plugins/adapter"
+	"github.com/shadow1ng/fscan/plugins/adapters"
 	"github.com/shadow1ng/fscan/plugins/base"
-	Plugins "github.com/shadow1ng/fscan/plugins"
+	LegacyPlugins "github.com/shadow1ng/fscan/plugins/legacy"
 )
 
 // NewMS17010Plugin 创建MS17010漏洞检测插件
@@ -21,7 +21,7 @@ func NewMS17010Plugin() base.Plugin {
 	}
 
 	// 适配器选项
-	options := &adapter.LegacyPluginOptions{
+	options := &adapters.LegacyPluginOptions{
 		CheckBruteFlag: false, // MS17010不依赖暴力破解标志
 		IsVulnPlugin:   true,  // 这是漏洞检测插件
 		IsInfoPlugin:   false,
@@ -29,7 +29,7 @@ func NewMS17010Plugin() base.Plugin {
 	}
 
 	// 创建适配器，直接使用老版本的MS17010函数
-	return adapter.NewLegacyPlugin(metadata, Plugins.MS17010, options)
+	return adapters.NewLegacyPlugin(metadata, LegacyPlugins.MS17010, options)
 }
 
 // init 自动注册MS17010插件

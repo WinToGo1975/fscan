@@ -1,9 +1,9 @@
 package netbios
 
 import (
-	"github.com/shadow1ng/fscan/plugins/adapter"
+	"github.com/shadow1ng/fscan/plugins/adapters"
 	"github.com/shadow1ng/fscan/plugins/base"
-	Plugins "github.com/shadow1ng/fscan/plugins"
+	LegacyPlugins "github.com/shadow1ng/fscan/plugins/legacy"
 )
 
 // NewNetBiosPlugin 创建NetBIOS信息收集插件
@@ -21,7 +21,7 @@ func NewNetBiosPlugin() base.Plugin {
 	}
 
 	// 适配器选项
-	options := &adapter.LegacyPluginOptions{
+	options := &adapters.LegacyPluginOptions{
 		CheckBruteFlag: false, // NetBIOS信息收集不依赖暴力破解标志
 		IsVulnPlugin:   false, // 这不是漏洞检测插件
 		IsInfoPlugin:   true,  // 这是信息收集插件
@@ -29,7 +29,7 @@ func NewNetBiosPlugin() base.Plugin {
 	}
 
 	// 创建适配器，直接使用老版本的NetBIOS函数
-	return adapter.NewLegacyPlugin(metadata, Plugins.NetBIOS, options)
+	return adapters.NewLegacyPlugin(metadata, LegacyPlugins.NetBIOS, options)
 }
 
 // init 自动注册NetBIOS插件

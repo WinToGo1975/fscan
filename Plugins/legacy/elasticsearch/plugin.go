@@ -1,9 +1,9 @@
 package elasticsearch
 
 import (
-	"github.com/shadow1ng/fscan/plugins/adapter"
+	"github.com/shadow1ng/fscan/plugins/adapters"
 	"github.com/shadow1ng/fscan/plugins/base"
-	Plugins "github.com/shadow1ng/fscan/plugins"
+	LegacyPlugins "github.com/shadow1ng/fscan/plugins/legacy"
 )
 
 // NewElasticsearchPlugin 创建Elasticsearch弱密码检测插件
@@ -21,7 +21,7 @@ func NewElasticsearchPlugin() base.Plugin {
 	}
 
 	// 适配器选项
-	options := &adapter.LegacyPluginOptions{
+	options := &adapters.LegacyPluginOptions{
 		CheckBruteFlag: true,  // Elasticsearch依赖暴力破解标志
 		IsVulnPlugin:   false, // 这是服务检测插件，虽然包含安全检查
 		IsInfoPlugin:   true,  // 包含信息收集功能
@@ -29,7 +29,7 @@ func NewElasticsearchPlugin() base.Plugin {
 	}
 
 	// 创建适配器，直接使用老版本的ElasticScan函数
-	return adapter.NewLegacyPlugin(metadata, Plugins.ElasticScan, options)
+	return adapters.NewLegacyPlugin(metadata, LegacyPlugins.ElasticScan, options)
 }
 
 // init 自动注册Elasticsearch插件
