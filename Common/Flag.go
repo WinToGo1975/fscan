@@ -149,6 +149,7 @@ func Flag(Info *HostInfo) {
 	flag.BoolVar(&DisablePing, "np", false, i18n.GetText("flag_disable_ping"))
 	flag.BoolVar(&EnableFingerprint, "fingerprint", false, i18n.GetText("flag_enable_fingerprint"))
 	flag.BoolVar(&LocalMode, "local", false, i18n.GetText("flag_local_mode"))
+	flag.StringVar(&LocalPlugin, "localplugin", "", i18n.GetText("flag_local_plugin"))
 	flag.BoolVar(&AliveOnly, "ao", false, i18n.GetText("flag_alive_only"))
 
 	// ═════════════════════════════════════════════════
@@ -232,6 +233,9 @@ func Flag(Info *HostInfo) {
 
 	// 更新进度条显示状态
 	ShowProgress = !DisableProgress
+	
+	// 同步配置到core包
+	SyncToCore()
 	
 	// 如果显示帮助或者没有提供目标，显示帮助信息并退出
 	if showHelp || shouldShowHelp(Info) {
@@ -334,7 +338,12 @@ func preProcessLanguage() {
 // shouldShowHelp 检查是否应该显示帮助信息
 func shouldShowHelp(Info *HostInfo) bool {
 	// 检查是否提供了扫描目标
-	hasTarget := Info.Host != "" || TargetURL != "" || LocalMode
+	hasTarget := Info.Host != "" || TargetURL != ""
+	
+	// 本地模式需要指定插件才算有效目标
+	if LocalMode && LocalPlugin != "" {
+		hasTarget = true
+	}
 	
 	// 如果没有提供任何扫描目标，则显示帮助
 	if !hasTarget {
@@ -349,5 +358,36 @@ func checkParameterConflicts() {
 	// 检查 -ao 和 -m icmp 同时指定的情况（向后兼容提示）
 	if AliveOnly && ScanMode == "icmp" {
 		LogBase(i18n.GetText("param_conflict_ao_icmp_both"))
+	}
+	
+	// 检查本地模式和本地插件参数
+	if LocalMode {
+		if LocalPlugin == "" {
+			fmt.Printf("错误: 使用本地扫描模式 (-local) 时必须指定一个本地插件 (-localplugin)\n")
+			fmt.Printf("可用的本地插件: fileinfo, dcinfo, minidump\n")
+			os.Exit(1)
+		}
+		
+		// 验证本地插件名称
+		validPlugins := []string{"fileinfo", "dcinfo", "minidump"}
+		isValid := false
+		for _, valid := range validPlugins {
+			if LocalPlugin == valid {
+				isValid = true
+				break
+			}
+		}
+		
+		if !isValid {
+			fmt.Printf("错误: 无效的本地插件 '%s'\n", LocalPlugin)
+			fmt.Printf("可用的本地插件: fileinfo, dcinfo, minidump\n")
+			os.Exit(1)
+		}
+	}
+	
+	// 如果指定了本地插件但未启用本地模式
+	if !LocalMode && LocalPlugin != "" {
+		fmt.Printf("错误: 指定本地插件 (-localplugin) 时必须启用本地模式 (-local)\n")
+		os.Exit(1)
 	}
 }

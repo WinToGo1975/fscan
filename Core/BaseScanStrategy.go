@@ -45,6 +45,16 @@ func NewBaseScanStrategy(name string, filterType PluginFilterType) *BaseScanStra
 
 // GetPlugins 获取插件列表（通用实现）
 func (b *BaseScanStrategy) GetPlugins() ([]string, bool) {
+	// 本地模式优先使用LocalPlugin参数
+	if b.filterType == FilterLocal && common.LocalPlugin != "" {
+		if GlobalPluginAdapter.PluginExists(common.LocalPlugin) {
+			return []string{common.LocalPlugin}, true
+		} else {
+			common.LogError(fmt.Sprintf("指定的本地插件 '%s' 不存在", common.LocalPlugin))
+			return []string{}, true
+		}
+	}
+
 	// 如果指定了特定插件且不是"all"
 	if common.ScanMode != "" && common.ScanMode != "all" {
 		requestedPlugins := parsePluginList(common.ScanMode)

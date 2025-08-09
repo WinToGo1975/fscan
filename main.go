@@ -6,6 +6,11 @@ import (
 
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/core"
+	
+	// 引入本地插件以触发注册
+	_ "github.com/shadow1ng/fscan/plugins/local/fileinfo"
+	_ "github.com/shadow1ng/fscan/plugins/local/dcinfo" 
+	_ "github.com/shadow1ng/fscan/plugins/local/minidump"
 )
 
 func main() {

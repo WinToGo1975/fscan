@@ -40,6 +40,7 @@ var (
 	Timeout     int64  // 直接映射到base.Timeout
 	DisablePing bool   // 直接映射到base.DisablePing
 	LocalMode   bool   // 直接映射到base.LocalMode
+	LocalPlugin string // 本地插件选择
 	AliveOnly   bool   // 仅存活探测模式
 )
 
@@ -105,6 +106,7 @@ func SyncFromCore() {
 	Timeout = base.Timeout
 	DisablePing = base.DisablePing
 	LocalMode = base.LocalMode
+	LocalPlugin = base.LocalPlugin
 	
 	Username = base.Username
 	Password = base.Password
@@ -129,6 +131,7 @@ func SyncToCore() {
 	base.Timeout = Timeout
 	base.DisablePing = DisablePing
 	base.LocalMode = LocalMode
+	base.LocalPlugin = LocalPlugin
 	
 	base.Username = Username
 	base.Password = Password

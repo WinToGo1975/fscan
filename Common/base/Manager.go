@@ -17,6 +17,7 @@ var (
 	Timeout     int64  // 超时时间
 	DisablePing bool   // 禁用ping
 	LocalMode   bool   // 本地模式
+	LocalPlugin string // 本地插件选择
 
 	// 基础认证配置
 	Username  string              // 用户名
