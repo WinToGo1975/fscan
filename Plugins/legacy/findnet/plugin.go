@@ -14,7 +14,7 @@ func NewFindNetPlugin() base.Plugin {
 		Version:     "1.0.0",
 		Author:      "fscan-team",
 		Description: "Windows网络接口发现和主机名解析 (通过RPC)",
-		Category:    "information",
+		Category:    "service",
 		Ports:       []int{135}, // RPC端口
 		Protocols:   []string{"tcp"},
 		Tags:        []string{"findnet", "rpc", "information-gathering", "windows", "network-discovery"},
@@ -40,7 +40,7 @@ func init() {
 		Version:     "1.0.0",
 		Author:      "fscan-team",
 		Description: "Windows网络接口发现和主机名解析 (通过RPC)",
-		Category:    "information",
+		Category:    "service",
 		Ports:       []int{135},
 		Protocols:   []string{"tcp"},
 		Tags:        []string{"findnet", "rpc", "information-gathering", "windows", "network-discovery"},

@@ -14,7 +14,7 @@ func NewMS17010Plugin() base.Plugin {
 		Version:     "1.0.0",
 		Author:      "fscan-team",
 		Description: "MS17010 SMB远程代码执行漏洞检测 (EternalBlue)",
-		Category:    "vulnerability",
+		Category:    "service",
 		Ports:       []int{445}, // SMB端口
 		Protocols:   []string{"tcp"},
 		Tags:        []string{"smb", "ms17010", "eternalblue", "vulnerability"},
@@ -40,7 +40,7 @@ func init() {
 		Version:     "1.0.0",
 		Author:      "fscan-team",
 		Description: "MS17010 SMB远程代码执行漏洞检测 (EternalBlue)",
-		Category:    "vulnerability",
+		Category:    "service",
 		Ports:       []int{445},
 		Protocols:   []string{"tcp"},
 		Tags:        []string{"smb", "ms17010", "eternalblue", "vulnerability"},

@@ -14,7 +14,7 @@ func NewSmbGhostPlugin() base.Plugin {
 		Version:     "1.0.0",
 		Author:      "fscan-team",
 		Description: "SMBGhost (CVE-2020-0796) 远程代码执行漏洞检测",
-		Category:    "vulnerability",
+		Category:    "service",
 		Ports:       []int{445}, // SMB端口
 		Protocols:   []string{"tcp"},
 		Tags:        []string{"smb", "smbghost", "cve-2020-0796", "vulnerability"},
@@ -40,7 +40,7 @@ func init() {
 		Version:     "1.0.0",
 		Author:      "fscan-team",
 		Description: "SMBGhost (CVE-2020-0796) 远程代码执行漏洞检测",
-		Category:    "vulnerability",
+		Category:    "service",
 		Ports:       []int{445},
 		Protocols:   []string{"tcp"},
 		Tags:        []string{"smb", "smbghost", "cve-2020-0796", "vulnerability"},

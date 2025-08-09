@@ -14,7 +14,7 @@ func NewNetBiosPlugin() base.Plugin {
 		Version:     "1.0.0",
 		Author:      "fscan-team",
 		Description: "NetBIOS信息收集和主机名解析",
-		Category:    "information",
+		Category:    "service",
 		Ports:       []int{139, 445}, // NetBIOS端口
 		Protocols:   []string{"tcp", "udp"},
 		Tags:        []string{"netbios", "information-gathering", "hostname", "smb"},
@@ -40,7 +40,7 @@ func init() {
 		Version:     "1.0.0",
 		Author:      "fscan-team",
 		Description: "NetBIOS信息收集和主机名解析",
-		Category:    "information",
+		Category:    "service",
 		Ports:       []int{139, 445},
 		Protocols:   []string{"tcp", "udp"},
 		Tags:        []string{"netbios", "information-gathering", "hostname", "smb"},
