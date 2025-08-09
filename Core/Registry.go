@@ -18,7 +18,13 @@ import (
 	_ "github.com/shadow1ng/fscan/plugins/services/mssql"
 	_ "github.com/shadow1ng/fscan/plugins/services/mysql"
 	_ "github.com/shadow1ng/fscan/plugins/services/neo4j"
-	_ "github.com/shadow1ng/fscan/plugins/services/redis" 
+	_ "github.com/shadow1ng/fscan/plugins/services/oracle"
+	_ "github.com/shadow1ng/fscan/plugins/services/pop3"
+	_ "github.com/shadow1ng/fscan/plugins/services/postgresql"
+	_ "github.com/shadow1ng/fscan/plugins/services/rabbitmq"
+	_ "github.com/shadow1ng/fscan/plugins/services/redis"
+	_ "github.com/shadow1ng/fscan/plugins/services/rsync"
+	_ "github.com/shadow1ng/fscan/plugins/services/smtp"
 	_ "github.com/shadow1ng/fscan/plugins/services/ssh"
 )
 
