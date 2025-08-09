@@ -27,6 +27,7 @@ import (
 	_ "github.com/shadow1ng/fscan/plugins/services/smtp"
 	_ "github.com/shadow1ng/fscan/plugins/services/snmp"
 	_ "github.com/shadow1ng/fscan/plugins/services/ssh"
+	_ "github.com/shadow1ng/fscan/plugins/services/telnet"
 )
 
 // =============================================================================

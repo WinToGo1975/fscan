@@ -882,4 +882,22 @@ var PluginMessages = map[string]map[string]string{
 		LangZH: "SNMP认证失败: %v",
 		LangEN: "SNMP authentication failed: %v",
 	},
+
+	// ========================= Telnet插件消息 =========================
+	"telnet_weak_password_success": {
+		LangZH: "Telnet弱密码: %s 用户名:%s 密码:%s",
+		LangEN: "Telnet weak password: %s username:%s password:%s",
+	},
+	"telnet_unauthorized_access": {
+		LangZH: "Telnet无需认证: %s",
+		LangEN: "Telnet unauthorized access: %s",
+	},
+	"telnet_connection_failed": {
+		LangZH: "Telnet连接失败: %v",
+		LangEN: "Telnet connection failed: %v",
+	},
+	"telnet_auth_failed": {
+		LangZH: "Telnet认证失败: %v",
+		LangEN: "Telnet authentication failed: %v",
+	},
 }
