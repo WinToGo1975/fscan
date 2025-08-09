@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/common/i18n"
+	"github.com/shadow1ng/fscan/plugins/base"
 	"strings"
 )
 
@@ -131,6 +132,11 @@ func (b *BaseScanStrategy) IsPluginApplicableByName(pluginName string, targetPor
 		return false
 	}
 
+	// 智能Web插件检测：如果是Web插件且检测到Web服务，则包含Web插件
+	if b.shouldIncludeWebPlugin(metadata, targetPort) {
+		return true
+	}
+
 	// 检查类型匹配
 	if !b.isPluginTypeMatchedByName(pluginName) {
 		return false
@@ -148,6 +154,35 @@ func (b *BaseScanStrategy) IsPluginApplicableByName(pluginName string, targetPor
 
 	return true
 }
+
+// shouldIncludeWebPlugin 判断是否应该包含Web插件（智能检测）
+func (b *BaseScanStrategy) shouldIncludeWebPlugin(metadata *base.PluginMetadata, targetPort int) bool {
+	// 只对服务扫描策略启用Web插件智能检测
+	if b.filterType != FilterService {
+		return false
+	}
+
+	// 只对Web类别的插件进行检测
+	if metadata.Category != "web" {
+		return false
+	}
+
+	// 如果没有指定端口，跳过检测
+	if targetPort <= 0 {
+		return false
+	}
+
+	// 获取Web检测器实例（延迟初始化）
+	if globalWebDetector == nil {
+		globalWebDetector = NewWebPortDetector()
+	}
+
+	// 检测是否为Web服务（这里暂时只检查常见端口，避免每次都进行HTTP探测）
+	return globalWebDetector.IsCommonWebPort(targetPort)
+}
+
+// globalWebDetector Web检测器全局实例
+var globalWebDetector *WebPortDetector
 
 // IsPluginApplicable 判断插件是否适用（通用实现）
 func (b *BaseScanStrategy) IsPluginApplicable(plugin common.ScanPlugin, targetPort int, isCustomMode bool) bool {
