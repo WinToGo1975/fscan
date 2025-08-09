@@ -17,6 +17,7 @@ import (
 	_ "github.com/shadow1ng/fscan/plugins/services/mongodb"
 	_ "github.com/shadow1ng/fscan/plugins/services/mssql"
 	_ "github.com/shadow1ng/fscan/plugins/services/mysql"
+	_ "github.com/shadow1ng/fscan/plugins/services/neo4j"
 	_ "github.com/shadow1ng/fscan/plugins/services/redis" 
 	_ "github.com/shadow1ng/fscan/plugins/services/ssh"
 )

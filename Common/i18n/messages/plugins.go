@@ -718,4 +718,30 @@ var PluginMessages = map[string]map[string]string{
 		LangZH: "MSSQL认证失败 %s: %v",
 		LangEN: "MSSQL authentication failed %s: %v",
 	},
+
+	// ========================= Neo4j插件消息 =========================
+	"neo4j_unauth_access": {
+		LangZH: "Neo4j服务 %s 未授权访问成功",
+		LangEN: "Neo4j service %s unauthorized access successful",
+	},
+	"neo4j_default_creds": {
+		LangZH: "Neo4j服务 %s 默认凭证可用 %s:%s",
+		LangEN: "Neo4j service %s default credentials available %s:%s",
+	},
+	"neo4j_auth_success": {
+		LangZH: "Neo4j服务 %s 认证成功 %s:%s",
+		LangEN: "Neo4j service %s authentication successful %s:%s",
+	},
+	"neo4j_service_identified": {
+		LangZH: "Neo4j服务识别成功: %s - %s",
+		LangEN: "Neo4j service identified: %s - %s",
+	},
+	"neo4j_connection_failed": {
+		LangZH: "Neo4j连接失败: %v",
+		LangEN: "Neo4j connection failed: %v",
+	},
+	"neo4j_auth_failed": {
+		LangZH: "Neo4j认证失败 %s: %v",
+		LangEN: "Neo4j authentication failed %s: %v",
+	},
 }
