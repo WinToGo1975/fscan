@@ -66,6 +66,13 @@ func (p *PortDiscoveryService) discoverAlivePorts(hosts []string) []string {
 		common.LogBase(i18n.GetText("scan_alive_ports_count", len(alivePorts)))
 	}
 
+	// UDP端口特殊处理（当前仅支持SNMP的161端口）
+	udpPorts := p.handleUDPPorts(hosts)
+	if len(udpPorts) > 0 {
+		alivePorts = append(alivePorts, udpPorts...)
+		common.LogBase(i18n.GetText("scan_alive_ports_count", len(alivePorts)))
+	}
+
 	// 合并额外指定的端口
 	if len(common.HostPort) > 0 {
 		alivePorts = append(alivePorts, common.HostPort...)
@@ -95,4 +102,31 @@ func (p *PortDiscoveryService) convertToTargetInfos(ports []string, baseInfo com
 	}
 
 	return infos
+}
+
+// handleUDPPorts 处理UDP端口的特殊逻辑
+func (p *PortDiscoveryService) handleUDPPorts(hosts []string) []string {
+	var udpPorts []string
+	
+	// 检查是否包含SNMP端口161
+	portList := parsers.ParsePort(common.Ports)
+	hasPort161 := false
+	for _, port := range portList {
+		if port == 161 {
+			hasPort161 = true
+			break
+		}
+	}
+	
+	// 如果端口列表包含161，则为每个主机添加UDP 161端口
+	if hasPort161 {
+		for _, host := range hosts {
+			udpPorts = append(udpPorts, fmt.Sprintf("%s:161", host))
+		}
+		if len(udpPorts) > 0 {
+			common.LogBase(i18n.GetText("scan_snmp_udp_ports_added"))
+		}
+	}
+	
+	return udpPorts
 }

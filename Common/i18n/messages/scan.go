@@ -62,6 +62,10 @@ var ScanMessages = map[string]map[string]string{
 		LangZH: "存活端口数量: %d",
 		LangEN: "Alive ports count: %d",
 	},
+	"scan_snmp_udp_ports_added": {
+		LangZH: "检测到SNMP端口161，添加UDP端口到扫描目标",
+		LangEN: "Detected SNMP port 161, adding UDP ports to scan targets",
+	},
 	"scan_task_complete": {
 		LangZH: "扫描已完成: %d/%d",
 		LangEN: "Scan completed: %d/%d",

@@ -864,4 +864,22 @@ var PluginMessages = map[string]map[string]string{
 		LangZH: "SMTP认证失败: %v",
 		LangEN: "SMTP authentication failed: %v",
 	},
+
+	// ========================= SNMP插件消息 =========================
+	"snmp_weak_community_success": {
+		LangZH: "SNMP弱community: %s [%s]",
+		LangEN: "SNMP weak community: %s [%s]",
+	},
+	"snmp_service_identified": {
+		LangZH: "SNMP服务识别成功: %s - %s",
+		LangEN: "SNMP service identified: %s - %s",
+	},
+	"snmp_connection_failed": {
+		LangZH: "SNMP连接失败: %v",
+		LangEN: "SNMP connection failed: %v",
+	},
+	"snmp_auth_failed": {
+		LangZH: "SNMP认证失败: %v",
+		LangEN: "SNMP authentication failed: %v",
+	},
 }
