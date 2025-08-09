@@ -700,4 +700,22 @@ var PluginMessages = map[string]map[string]string{
 		LangZH: "MongoDB认证失败: %v",
 		LangEN: "MongoDB authentication failed: %v",
 	},
+
+	// ========================= MSSQL插件消息 =========================
+	"mssql_auth_success": {
+		LangZH: "MSSQL服务 %s 认证成功 %s:%s",
+		LangEN: "MSSQL service %s authentication successful %s:%s",
+	},
+	"mssql_service_identified": {
+		LangZH: "MSSQL服务识别成功: %s - %s",
+		LangEN: "MSSQL service identified: %s - %s",
+	},
+	"mssql_connection_failed": {
+		LangZH: "MSSQL连接失败: %v",
+		LangEN: "MSSQL connection failed: %v",
+	},
+	"mssql_auth_failed": {
+		LangZH: "MSSQL认证失败 %s: %v",
+		LangEN: "MSSQL authentication failed %s: %v",
+	},
 }
