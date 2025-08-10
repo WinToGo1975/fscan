@@ -138,10 +138,6 @@ var FlagMessages = map[string]map[string]string{
 		LangZH: "HTTP代理",
 		LangEN: "HTTP proxy",
 	},
-	"flag_socks5_proxy": {
-		LangZH: "SOCKS5代理",
-		LangEN: "SOCKS5 proxy",
-	},
 	"flag_poc_path": {
 		LangZH: "POC脚本路径",
 		LangEN: "POC script path",
@@ -237,6 +233,10 @@ var FlagMessages = map[string]map[string]string{
 	"flag_reverse_shell_target": {
 		LangZH: "反弹Shell目标地址:端口 (如: 192.168.1.100:4444)",
 		LangEN: "Reverse shell target address:port (e.g.: 192.168.1.100:4444)",
+	},
+	"flag_socks5_proxy": {
+		LangZH: "启动SOCKS5代理服务器端口 (如: 1080)",
+		LangEN: "Start SOCKS5 proxy server on port (e.g.: 1080)",
 	},
 	"flag_language": {
 		LangZH: "语言: zh, en",

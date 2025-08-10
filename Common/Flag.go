@@ -67,6 +67,10 @@ var (
 	ReverseShellTarget string
 	ReverseShellActive bool // 反弹Shell是否处于活跃状态
 	
+	// SOCKS5代理相关变量
+	Socks5ProxyPort   int    // SOCKS5代理监听端口
+	Socks5ProxyActive bool   // SOCKS5代理是否处于活跃状态
+	
 	// Parse.go 使用的变量
 	HostPort   []string
 	URLs       []string
@@ -223,6 +227,7 @@ func Flag(Info *HostInfo) {
 	// ═════════════════════════════════════════════════
 	flag.StringVar(&Shellcode, "sc", "", i18n.GetText("flag_shellcode"))
 	flag.StringVar(&ReverseShellTarget, "rsh", "", i18n.GetText("flag_reverse_shell_target"))
+	flag.IntVar(&Socks5ProxyPort, "socks5-port", 0, i18n.GetText("flag_socks5_proxy"))
 	flag.StringVar(&Language, "lang", "zh", i18n.GetText("flag_language"))
 
 	// 帮助参数
@@ -374,7 +379,7 @@ func checkParameterConflicts() {
 		}
 		
 		// 验证本地插件名称
-		validPlugins := []string{"fileinfo", "dcinfo", "minidump", "reverseshell"}
+		validPlugins := []string{"fileinfo", "dcinfo", "minidump", "reverseshell", "socks5proxy"}
 		isValid := false
 		for _, valid := range validPlugins {
 			if LocalPlugin == valid {
@@ -385,7 +390,7 @@ func checkParameterConflicts() {
 		
 		if !isValid {
 			fmt.Printf("错误: 无效的本地插件 '%s'\n", LocalPlugin)
-			fmt.Printf("可用的本地插件: fileinfo, dcinfo, minidump, reverseshell\n")
+			fmt.Printf("可用的本地插件: fileinfo, dcinfo, minidump, reverseshell, socks5proxy\n")
 			os.Exit(1)
 		}
 	}

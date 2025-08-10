@@ -58,12 +58,20 @@ func RunScan(info common.HostInfo) {
 	// 等待所有扫描完成
 	wg.Wait()
 	
-	// 检查是否有活跃的反弹Shell
+	// 检查是否有活跃的反弹Shell或SOCKS5代理
 	if common.ReverseShellActive {
 		common.LogBase("检测到活跃的反弹Shell，保持程序运行...")
 		common.LogBase("按 Ctrl+C 退出程序")
 		
 		// 进入无限等待，保持程序运行以维持反弹Shell连接
+		select {} // 阻塞等待，直到收到系统信号
+	}
+	
+	if common.Socks5ProxyActive {
+		common.LogBase("检测到活跃的SOCKS5代理，保持程序运行...")
+		common.LogBase("按 Ctrl+C 退出程序")
+		
+		// 进入无限等待，保持程序运行以维持SOCKS5代理
 		select {} // 阻塞等待，直到收到系统信号
 	}
 	

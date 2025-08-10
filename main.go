@@ -12,6 +12,7 @@ import (
 	_ "github.com/shadow1ng/fscan/plugins/local/dcinfo" 
 	_ "github.com/shadow1ng/fscan/plugins/local/minidump"
 	_ "github.com/shadow1ng/fscan/plugins/local/reverseshell"
+	_ "github.com/shadow1ng/fscan/plugins/local/socks5proxy"
 )
 
 func main() {
