@@ -246,6 +246,10 @@ var FlagMessages = map[string]map[string]string{
 		LangZH: "Linux持久化目标文件路径 (支持.elf/.sh文件)",
 		LangEN: "Linux persistence target file path (supports .elf/.sh files)",
 	},
+	"flag_win_pe_file": {
+		LangZH: "Windows持久化目标PE文件路径 (支持.exe/.dll文件)",
+		LangEN: "Windows persistence target PE file path (supports .exe/.dll files)",
+	},
 	"flag_language": {
 		LangZH: "语言: zh, en",
 		LangEN: "Language: zh, en",
