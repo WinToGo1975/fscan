@@ -242,6 +242,10 @@ var FlagMessages = map[string]map[string]string{
 		LangZH: "启动正向Shell服务器端口 (如: 4444)",
 		LangEN: "Start forward shell server on port (e.g.: 4444)",
 	},
+	"flag_persistence_file": {
+		LangZH: "Linux持久化目标文件路径 (支持.elf/.sh文件)",
+		LangEN: "Linux persistence target file path (supports .elf/.sh files)",
+	},
 	"flag_language": {
 		LangZH: "语言: zh, en",
 		LangEN: "Language: zh, en",
