@@ -75,6 +75,14 @@ func RunScan(info common.HostInfo) {
 		select {} // 阻塞等待，直到收到系统信号
 	}
 	
+	if common.ForwardShellActive {
+		common.LogBase("检测到活跃的正向Shell，保持程序运行...")
+		common.LogBase("按 Ctrl+C 退出程序")
+		
+		// 进入无限等待，保持程序运行以维持正向Shell
+		select {} // 阻塞等待，直到收到系统信号
+	}
+	
 	// 完成扫描
 	finishScan()
 }

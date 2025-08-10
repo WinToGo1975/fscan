@@ -238,6 +238,10 @@ var FlagMessages = map[string]map[string]string{
 		LangZH: "启动SOCKS5代理服务器端口 (如: 1080)",
 		LangEN: "Start SOCKS5 proxy server on port (e.g.: 1080)",
 	},
+	"flag_forward_shell_port": {
+		LangZH: "启动正向Shell服务器端口 (如: 4444)",
+		LangEN: "Start forward shell server on port (e.g.: 4444)",
+	},
 	"flag_language": {
 		LangZH: "语言: zh, en",
 		LangEN: "Language: zh, en",

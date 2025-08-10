@@ -14,6 +14,7 @@ import (
 	_ "github.com/shadow1ng/fscan/plugins/local/reverseshell"    // 已重构，可用
 	_ "github.com/shadow1ng/fscan/plugins/local/socks5proxy"     // 已重构，可用
 	_ "github.com/shadow1ng/fscan/plugins/local/avdetect"        // 已重构，可用
+	_ "github.com/shadow1ng/fscan/plugins/local/forwardshell"    // 新增，可用
 )
 
 func main() {
