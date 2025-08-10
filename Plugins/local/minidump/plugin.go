@@ -12,6 +12,7 @@ import (
 	"golang.org/x/sys/windows"
 	"os"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 	"unsafe"
@@ -53,15 +54,9 @@ type TOKEN_PRIVILEGES struct {
 	Privileges     [1]LUID_AND_ATTRIBUTES
 }
 
-// MiniDumpPlugin 内存转储插件
+// MiniDumpPlugin 内存转储插件 - 使用简化架构
 type MiniDumpPlugin struct {
 	*local.BaseLocalPlugin
-	connector *MiniDumpConnector
-}
-
-// MiniDumpConnector 内存转储连接器
-type MiniDumpConnector struct {
-	*local.BaseLocalConnector
 	kernel32 *syscall.DLL
 	dbghelp  *syscall.DLL
 	advapi32 *syscall.DLL
@@ -74,7 +69,7 @@ type ProcessManager struct {
 	advapi32 *syscall.DLL
 }
 
-// NewMiniDumpPlugin 创建内存转储插件
+// NewMiniDumpPlugin 创建内存转储插件 - 简化版本
 func NewMiniDumpPlugin() *MiniDumpPlugin {
 	metadata := &base.PluginMetadata{
 		Name:        "minidump",
@@ -86,10 +81,8 @@ func NewMiniDumpPlugin() *MiniDumpPlugin {
 		Protocols:   []string{"local"},
 	}
 	
-	connector := NewMiniDumpConnector()
 	plugin := &MiniDumpPlugin{
-		BaseLocalPlugin: local.NewBaseLocalPlugin(metadata, connector),
-		connector:       connector,
+		BaseLocalPlugin: local.NewBaseLocalPlugin(metadata),
 	}
 	
 	// 仅支持Windows平台
@@ -105,62 +98,52 @@ func (p *MiniDumpPlugin) Scan(ctx context.Context, info *common.HostInfo) (*base
 	return p.ScanLocal(ctx, info)
 }
 
-// NewMiniDumpConnector 创建内存转储连接器
-func NewMiniDumpConnector() *MiniDumpConnector {
-	baseConnector, _ := local.NewBaseLocalConnector()
-	
-	return &MiniDumpConnector{
-		BaseLocalConnector: baseConnector,
+// Initialize 初始化插件
+func (p *MiniDumpPlugin) Initialize() error {
+	// 先调用基类初始化
+	if err := p.BaseLocalPlugin.Initialize(); err != nil {
+		return err
 	}
+	
+	// 加载系统DLL
+	return p.loadSystemDLLs()
 }
 
-// Connect 建立内存转储连接
-func (c *MiniDumpConnector) Connect(ctx context.Context, info *common.HostInfo) (interface{}, error) {
-	// 先建立基础本地连接
-	localConn, err := c.BaseLocalConnector.Connect(ctx, info)
-	if err != nil {
-		common.LogError(fmt.Sprintf("建立基础连接失败: %v", err))
-		return nil, err
-	}
-	
+// loadSystemDLLs 加载系统DLL
+func (p *MiniDumpPlugin) loadSystemDLLs() error {
 	common.LogDebug("开始加载系统DLL...")
 	
 	// 加载系统DLL - 添加错误处理
 	kernel32, err := syscall.LoadDLL("kernel32.dll")
 	if err != nil {
 		common.LogError(fmt.Sprintf("加载 kernel32.dll 失败: %v", err))
-		return nil, fmt.Errorf("加载 kernel32.dll 失败: %v", err)
+		return fmt.Errorf("加载 kernel32.dll 失败: %v", err)
 	}
 	common.LogDebug("kernel32.dll 加载成功")
 	
 	dbghelp, err := syscall.LoadDLL("Dbghelp.dll")
 	if err != nil {
 		common.LogError(fmt.Sprintf("加载 Dbghelp.dll 失败: %v", err))
-		return nil, fmt.Errorf("加载 Dbghelp.dll 失败: %v", err)
+		return fmt.Errorf("加载 Dbghelp.dll 失败: %v", err)
 	}
 	common.LogDebug("Dbghelp.dll 加载成功")
 	
 	advapi32, err := syscall.LoadDLL("advapi32.dll")
 	if err != nil {
 		common.LogError(fmt.Sprintf("加载 advapi32.dll 失败: %v", err))
-		return nil, fmt.Errorf("加载 advapi32.dll 失败: %v", err)
+		return fmt.Errorf("加载 advapi32.dll 失败: %v", err)
 	}
 	common.LogDebug("advapi32.dll 加载成功")
 	
-	c.kernel32 = kernel32
-	c.dbghelp = dbghelp
-	c.advapi32 = advapi32
+	p.kernel32 = kernel32
+	p.dbghelp = dbghelp
+	p.advapi32 = advapi32
 	
 	common.LogSuccess("所有DLL加载完成")
-	return localConn, nil
+	return nil
 }
 
-// Close 关闭连接
-func (c *MiniDumpConnector) Close(conn interface{}) error {
-	return c.BaseLocalConnector.Close(conn)
-}
-
-// ScanLocal 执行内存转储扫描
+// ScanLocal 执行内存转储扫描 - 简化版本
 func (p *MiniDumpPlugin) ScanLocal(ctx context.Context, info *common.HostInfo) (*base.ScanResult, error) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -168,7 +151,7 @@ func (p *MiniDumpPlugin) ScanLocal(ctx context.Context, info *common.HostInfo) (
 		}
 	}()
 	
-	common.LogBase("开始进程内存转储...")
+	common.LogInfo("开始进程内存转储...")
 	
 	// 检查管理员权限
 	if !p.isAdmin() {
@@ -181,25 +164,12 @@ func (p *MiniDumpPlugin) ScanLocal(ctx context.Context, info *common.HostInfo) (
 	
 	common.LogSuccess("已确认具有管理员权限")
 	
-	// 建立连接
-	common.LogDebug("正在建立连接...")
-	conn, err := p.connector.Connect(ctx, info)
-	if err != nil {
-		common.LogError(fmt.Sprintf("连接失败: %v", err))
-		return &base.ScanResult{
-			Success: false,
-			Error:   fmt.Errorf("连接失败: %v", err),
-		}, nil
-	}
-	defer p.connector.Close(conn)
-	common.LogSuccess("连接建立成功")
-	
 	// 创建进程管理器
 	common.LogDebug("正在创建进程管理器...")
 	pm := &ProcessManager{
-		kernel32: p.connector.kernel32,
-		dbghelp:  p.connector.dbghelp,
-		advapi32: p.connector.advapi32,
+		kernel32: p.kernel32,
+		dbghelp:  p.dbghelp,
+		advapi32: p.advapi32,
 	}
 	common.LogSuccess("进程管理器创建成功")
 	
@@ -261,15 +231,19 @@ func (p *MiniDumpPlugin) ScanLocal(ctx context.Context, info *common.HostInfo) (
 		fileSize = fileInfo.Size()
 	}
 	
+	// 获取系统信息
+	systemInfo := p.GetSystemInfo()
+	
 	result := &base.ScanResult{
 		Success: true,
 		Service: "MiniDump",
-		Banner:  fmt.Sprintf("lsass.exe 内存转储完成 (PID: %d)", pid),
+		Banner:  fmt.Sprintf("检测完成: lsass.exe 内存转储完成 (PID: %d)", pid),
 		Extra: map[string]interface{}{
 			"process_name": "lsass.exe",
 			"process_id":   pid,
 			"dump_file":    outputPath,
 			"file_size":    fileSize,
+			"system_info":  systemInfo,
 		},
 	}
 	
@@ -607,9 +581,9 @@ func (pm *ProcessManager) closeHandle(handle uintptr) {
 }
 
 
-// 插件注册函数
-func init() {
-	base.GlobalPluginRegistry.Register("minidump", base.NewSimplePluginFactory(
+// RegisterMiniDumpPlugin 注册内存转储插件
+func RegisterMiniDumpPlugin() {
+	factory := base.NewSimplePluginFactory(
 		&base.PluginMetadata{
 			Name:        "minidump",
 			Version:     "1.0.0",
@@ -622,5 +596,24 @@ func init() {
 		func() base.Plugin {
 			return NewMiniDumpPlugin()
 		},
-	))
+	)
+	
+	base.GlobalPluginRegistry.Register("minidump", factory)
+}
+
+// GetInfo 获取插件信息
+func (p *MiniDumpPlugin) GetInfo() string {
+	var info strings.Builder
+	
+	info.WriteString("Windows进程内存转储插件\n")
+	info.WriteString(fmt.Sprintf("支持平台: %s\n", strings.Join(p.GetPlatformSupport(), ", ")))
+	info.WriteString("功能: 转储lsass.exe进程内存用于mimikatz分析\n")
+	info.WriteString("要求: 需要管理员权限\n")
+	
+	return info.String()
+}
+
+// 插件注册函数
+func init() {
+	RegisterMiniDumpPlugin()
 }

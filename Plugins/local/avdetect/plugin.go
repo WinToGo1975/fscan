@@ -22,26 +22,10 @@ import (
 //go:embed auto.json
 var embeddedAVDatabase []byte
 
-// AVDetectPlugin AV/EDR检测插件
+// AVDetectPlugin AV/EDR检测插件 - 使用简化架构
 type AVDetectPlugin struct {
 	*local.BaseLocalPlugin
-	connector *AVDetectConnector
-	
-	// AV/EDR数据库
 	avDatabase map[string]AVProduct
-	configPath string
-}
-
-// AVDetectConnector AV/EDR检测连接器
-type AVDetectConnector struct {
-	*local.BaseLocalConnector
-}
-
-// AVDetectConnection AV/EDR检测连接对象
-type AVDetectConnection struct {
-	*local.LocalConnection
-	RunningProcesses []ProcessInfo
-	SystemInfo       map[string]string
 }
 
 // AVProduct AV/EDR产品信息
@@ -69,75 +53,44 @@ type DetectionResult struct {
 	Category        string        `json:"category"`
 }
 
-// NewAVDetectPlugin 创建AV/EDR检测插件
+// NewAVDetectPlugin 创建AV/EDR检测插件 - 简化版本
 func NewAVDetectPlugin() *AVDetectPlugin {
 	metadata := &base.PluginMetadata{
 		Name:        "avdetect",
-		Version:     "1.0.0",
+		Version:     "1.0.0", 
 		Author:      "fscan-team",
-		Description: "自动化AV/EDR检测插件，基于auto.json规则库识别安全软件",
+		Description: "自动化AV/EDR检测插件，基于嵌入式规则库识别安全软件",
 		Category:    "local",
 		Tags:        []string{"local", "av", "edr", "detection", "security"},
 		Protocols:   []string{"local"},
 	}
 
-	connector := NewAVDetectConnector()
 	plugin := &AVDetectPlugin{
-		BaseLocalPlugin: local.NewBaseLocalPlugin(metadata, connector),
-		connector:       connector,
+		BaseLocalPlugin: local.NewBaseLocalPlugin(metadata),
 		avDatabase:      make(map[string]AVProduct),
-		configPath:      "auto.json", // 默认配置文件路径
 	}
 
-	// 设置支持的平台
-	plugin.SetPlatformSupport([]string{"windows", "linux", "darwin"})
+	// 设置支持的平台 (仅Windows)
+	plugin.SetPlatformSupport([]string{"windows"})
 	// 不需要特殊权限
 	plugin.SetRequiresPrivileges(false)
 
 	return plugin
 }
 
-// NewAVDetectConnector 创建AV/EDR检测连接器
-func NewAVDetectConnector() *AVDetectConnector {
-	baseConnector, _ := local.NewBaseLocalConnector()
-	
-	return &AVDetectConnector{
-		BaseLocalConnector: baseConnector,
-	}
-}
-
-// Connect 建立AV/EDR检测连接
-func (c *AVDetectConnector) Connect(ctx context.Context, info *common.HostInfo) (interface{}, error) {
-	// 先建立基础本地连接
-	localConn, err := c.BaseLocalConnector.Connect(ctx, info)
-	if err != nil {
-		return nil, err
+// Initialize 初始化插件
+func (p *AVDetectPlugin) Initialize() error {
+	// 先调用基类初始化
+	if err := p.BaseLocalPlugin.Initialize(); err != nil {
+		return err
 	}
 	
-	baseConn := localConn.(*local.LocalConnection)
-	
-	// 获取系统进程信息
-	processes, err := c.getRunningProcesses()
-	if err != nil {
-		return nil, fmt.Errorf("获取进程列表失败: %v", err)
-	}
-	
-	avDetectConn := &AVDetectConnection{
-		LocalConnection:  baseConn,
-		RunningProcesses: processes,
-		SystemInfo:       baseConn.SystemInfo,
-	}
-	
-	return avDetectConn, nil
-}
-
-// Close 关闭AV/EDR检测连接
-func (c *AVDetectConnector) Close(conn interface{}) error {
-	return c.BaseLocalConnector.Close(conn)
+	// 加载AV数据库
+	return p.loadAVDatabase()
 }
 
 // getRunningProcesses 获取运行中的进程列表
-func (c *AVDetectConnector) getRunningProcesses() ([]ProcessInfo, error) {
+func (p *AVDetectPlugin) getRunningProcesses() ([]ProcessInfo, error) {
 	var processes []ProcessInfo
 	var cmd *exec.Cmd
 	
@@ -158,7 +111,7 @@ func (c *AVDetectConnector) getRunningProcesses() ([]ProcessInfo, error) {
 	}
 	
 	// 解析命令输出
-	processes, err = c.parseProcessOutput(string(output))
+	processes, err = p.parseProcessOutput(string(output))
 	if err != nil {
 		return nil, fmt.Errorf("解析进程信息失败: %v", err)
 	}
@@ -167,7 +120,7 @@ func (c *AVDetectConnector) getRunningProcesses() ([]ProcessInfo, error) {
 }
 
 // parseProcessOutput 解析进程命令输出
-func (c *AVDetectConnector) parseProcessOutput(output string) ([]ProcessInfo, error) {
+func (p *AVDetectPlugin) parseProcessOutput(output string) ([]ProcessInfo, error) {
 	var processes []ProcessInfo
 	scanner := bufio.NewScanner(strings.NewReader(output))
 	
@@ -185,7 +138,7 @@ func (c *AVDetectConnector) parseProcessOutput(output string) ([]ProcessInfo, er
 			}
 			
 			// 解析PowerShell CSV格式：Name,Id,ProcessName
-			fields := c.parseCSVLine(line)
+			fields := p.parseCSVLine(line)
 			if len(fields) >= 3 {
 				processName := strings.Trim(fields[0], "\"")
 				// 如果进程名不包含.exe，则添加
@@ -231,7 +184,7 @@ func (c *AVDetectConnector) parseProcessOutput(output string) ([]ProcessInfo, er
 }
 
 // parseCSVLine 解析CSV行，处理引号内的逗号
-func (c *AVDetectConnector) parseCSVLine(line string) []string {
+func (p *AVDetectPlugin) parseCSVLine(line string) []string {
 	var fields []string
 	var current strings.Builder
 	inQuotes := false
@@ -266,52 +219,61 @@ func (p *AVDetectPlugin) Scan(ctx context.Context, info *common.HostInfo) (*base
 	return p.ScanLocal(ctx, info)
 }
 
-// ScanLocal 执行AV/EDR检测扫描
+// ScanLocal 执行AV/EDR检测扫描 - 简化版本
 func (p *AVDetectPlugin) ScanLocal(ctx context.Context, info *common.HostInfo) (*base.ScanResult, error) {
-	common.LogBase("开始AV/EDR安全软件检测...")
-	
-	// 加载AV数据库
-	err := p.loadAVDatabase()
+	common.LogInfo("开始AV/EDR安全软件检测...")
+
+	// 获取运行进程
+	processes, err := p.getRunningProcesses()
 	if err != nil {
-		common.LogError(fmt.Sprintf("加载AV数据库失败: %v", err))
-		return &base.ScanResult{
-			Success: false,
-			Error:   err,
-		}, nil
+		common.LogError(fmt.Sprintf("获取进程列表失败: %v", err))
+		// 不返回错误，继续执行但结果可能不完整
+		processes = []ProcessInfo{}
 	}
-	
-	common.LogDebug(fmt.Sprintf("成功加载 %d 个安全产品规则", len(p.avDatabase)))
-	
-	// 建立连接
-	conn, err := p.connector.Connect(ctx, info)
-	if err != nil {
-		return &base.ScanResult{
-			Success: false,
-			Error:   fmt.Errorf("连接失败: %v", err),
-		}, nil
-	}
-	defer p.connector.Close(conn)
-	
-	avDetectConn := conn.(*AVDetectConnection)
-	
-	common.LogDebug(fmt.Sprintf("获取到 %d 个运行进程", len(avDetectConn.RunningProcesses)))
-	
-	// 执行AV/EDR检测
-	detectionResults := p.detectAVEDR(avDetectConn.RunningProcesses)
-	
+
+	common.LogDebug(fmt.Sprintf("获取到 %d 个运行进程", len(processes)))
+
+	// 检测AV/EDR产品
+	detectionResults := p.detectAVEDR(processes)
+
+	// 获取系统信息
+	systemInfo := p.GetSystemInfo()
+
 	// 生成检测报告
-	report := p.generateDetectionReport(detectionResults, avDetectConn.SystemInfo)
-	
+	report := p.generateDetectionReport(detectionResults, systemInfo)
+
+	if len(detectionResults) == 0 {
+		common.LogInfo("未检测到已知的AV/EDR安全产品")
+		return &base.ScanResult{
+			Success: true,
+			Service: "AVDetect", 
+			Banner:  "未检测到已知的AV/EDR安全产品",
+			Extra: map[string]interface{}{
+				"detected_products": detectionResults,
+				"total_processes":   len(processes),
+				"detection_report":  report,
+				"platform":         runtime.GOOS,
+				"database_products": len(p.avDatabase),
+			},
+		}, nil
+	}
+
+	// 输出检测结果
+	common.LogInfo(fmt.Sprintf("[+] AV/EDR检测完成: 发现 %d 个安全产品", len(detectionResults)))
+	for _, result := range detectionResults {
+		common.LogInfo(fmt.Sprintf("[+] 检测到: %s (%d个进程)", result.ProductName, len(result.DetectedProcesses)))
+	}
+
 	result := &base.ScanResult{
-		Success: len(detectionResults) >= 0, // 即使没有检测到也算成功
+		Success: true,
 		Service: "AVDetect",
 		Banner:  fmt.Sprintf("检测完成: 发现 %d 个安全产品", len(detectionResults)),
 		Extra: map[string]interface{}{
-			"detected_products":  detectionResults,
-			"total_processes":    len(avDetectConn.RunningProcesses),
-			"detection_report":   report,
-			"platform":          runtime.GOOS,
-			"database_products":  len(p.avDatabase),
+			"detected_products": detectionResults,
+			"total_processes":   len(processes),
+			"detection_report":  report,
+			"platform":         runtime.GOOS,
+			"database_products": len(p.avDatabase),
 		},
 	}
 	

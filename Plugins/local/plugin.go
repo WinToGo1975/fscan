@@ -4,27 +4,27 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
+	"os/user"
 	"runtime"
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/plugins/base"
 )
 
-// BaseLocalPlugin 本地插件基础实现
+// BaseLocalPlugin 本地插件基础实现 - 简化架构
 type BaseLocalPlugin struct {
 	*base.BasePlugin
-	connector LocalConnector
-	platforms []string
+	platforms          []string
 	requiresPrivileges bool
 }
 
 // NewBaseLocalPlugin 创建基础本地插件
-func NewBaseLocalPlugin(metadata *base.PluginMetadata, connector LocalConnector) *BaseLocalPlugin {
+func NewBaseLocalPlugin(metadata *base.PluginMetadata) *BaseLocalPlugin {
 	basePlugin := base.NewBasePlugin(metadata)
 	
 	return &BaseLocalPlugin{
-		BasePlugin: basePlugin,
-		connector:  connector,
-		platforms:  []string{"windows", "linux", "darwin"},
+		BasePlugin:         basePlugin,
+		platforms:          []string{"windows", "linux", "darwin"}, // 默认支持所有平台
 		requiresPrivileges: false,
 	}
 }
@@ -60,37 +60,36 @@ func (p *BaseLocalPlugin) ScanLocal(ctx context.Context, info *common.HostInfo) 
 	}, nil
 }
 
-// Exploit 执行利用
-func (p *BaseLocalPlugin) Exploit(ctx context.Context, info *common.HostInfo, creds *base.Credential) (*base.ExploitResult, error) {
-	// 获取本地数据
-	data, err := p.GetLocalData(ctx)
-	if err != nil {
-		return &base.ExploitResult{
-			Success: false,
-			Error:   fmt.Errorf("获取本地数据失败: %v", err),
-		}, nil
+// GetSystemInfo 获取系统信息 - 实用工具方法
+func (p *BaseLocalPlugin) GetSystemInfo() map[string]string {
+	systemInfo := make(map[string]string)
+	
+	systemInfo["os"] = runtime.GOOS
+	systemInfo["arch"] = runtime.GOARCH
+	
+	if homeDir, err := os.UserHomeDir(); err == nil {
+		systemInfo["home_dir"] = homeDir
 	}
 	
-	return p.ExtractData(ctx, info, data)
+	if workDir, err := os.Getwd(); err == nil {
+		systemInfo["working_dir"] = workDir
+	}
+	
+	systemInfo["temp_dir"] = os.TempDir()
+	
+	// 获取用户名
+	if currentUser, err := user.Current(); err == nil {
+		systemInfo["username"] = currentUser.Username
+	}
+	
+	// 获取主机名
+	if hostname, err := os.Hostname(); err == nil {
+		systemInfo["hostname"] = hostname
+	}
+	
+	return systemInfo
 }
 
-// GetLocalData 默认获取本地数据实现（子类应重写）
-func (p *BaseLocalPlugin) GetLocalData(ctx context.Context) (map[string]interface{}, error) {
-	return nil, fmt.Errorf("GetLocalData方法需要在子类中实现")
-}
-
-// ExtractData 默认数据提取实现（子类应重写）
-func (p *BaseLocalPlugin) ExtractData(ctx context.Context, info *common.HostInfo, data map[string]interface{}) (*base.ExploitResult, error) {
-	return &base.ExploitResult{
-		Success: false,
-		Error:   errors.New("ExtractData方法需要在子类中实现"),
-	}, nil
-}
-
-// GetLocalConnector 获取本地连接器
-func (p *BaseLocalPlugin) GetLocalConnector() LocalConnector {
-	return p.connector
-}
 
 // GetPlatformSupport 获取支持的平台
 func (p *BaseLocalPlugin) GetPlatformSupport() []string {
@@ -142,14 +141,25 @@ func (p *BaseLocalPlugin) hasRequiredPrivileges() bool {
 	}
 }
 
-// 平台特定的权限检查函数
+// 平台特定的权限检查函数 - 实际实现
 func isWindowsAdmin() bool {
-	// 这里可以调用Windows API检查管理员权限
-	// 简化实现，实际应该使用Windows API
-	return false
+	// Windows管理员权限检查：尝试写入系统目录
+	testPath := `C:\Windows\Temp\fscan_admin_test`
+	file, err := os.Create(testPath)
+	if err != nil {
+		// 无法创建文件，可能没有管理员权限
+		return false
+	}
+	file.Close()
+	os.Remove(testPath)
+	return true
 }
 
 func isUnixRoot() bool {
-	// 检查是否为root用户
-	return false
+	// Unix/Linux root用户检查
+	currentUser, err := user.Current()
+	if err != nil {
+		return false
+	}
+	return currentUser.Uid == "0"
 }

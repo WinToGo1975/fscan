@@ -8,12 +8,12 @@ import (
 	"github.com/shadow1ng/fscan/core"
 	
 	// 引入本地插件以触发注册
-	_ "github.com/shadow1ng/fscan/plugins/local/fileinfo"
-	_ "github.com/shadow1ng/fscan/plugins/local/dcinfo" 
-	_ "github.com/shadow1ng/fscan/plugins/local/minidump"
-	_ "github.com/shadow1ng/fscan/plugins/local/reverseshell"
-	_ "github.com/shadow1ng/fscan/plugins/local/socks5proxy"
-	_ "github.com/shadow1ng/fscan/plugins/local/avdetect"
+	_ "github.com/shadow1ng/fscan/plugins/local/fileinfo"        // 已重构，可用
+	_ "github.com/shadow1ng/fscan/plugins/local/dcinfo"          // 已重构，可用
+	_ "github.com/shadow1ng/fscan/plugins/local/minidump"        // 已重构，可用
+	_ "github.com/shadow1ng/fscan/plugins/local/reverseshell"    // 已重构，可用
+	_ "github.com/shadow1ng/fscan/plugins/local/socks5proxy"     // 已重构，可用
+	_ "github.com/shadow1ng/fscan/plugins/local/avdetect"        // 已重构，可用
 )
 
 func main() {

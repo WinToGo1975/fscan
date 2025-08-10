@@ -12,24 +12,18 @@ import (
 	"github.com/shadow1ng/fscan/plugins/local"
 )
 
-// FileInfoPlugin 文件信息收集插件
+// FileInfoPlugin 文件信息收集插件 - 使用简化架构
 type FileInfoPlugin struct {
 	*local.BaseLocalPlugin
-	connector *FileInfoConnector
 	
 	// 配置选项
-	blacklist []string
-	whitelist []string
+	blacklist       []string
+	whitelist       []string
+	sensitiveFiles  []string
+	searchDirs      []string
 }
 
-// FileInfoConnector 文件信息连接器
-type FileInfoConnector struct {
-	*local.BaseLocalConnector
-	sensitiveFiles []string
-	searchDirs     []string
-}
-
-// NewFileInfoPlugin 创建文件信息收集插件
+// NewFileInfoPlugin 创建文件信息收集插件 - 简化版本
 func NewFileInfoPlugin() *FileInfoPlugin {
 	metadata := &base.PluginMetadata{
 		Name:        "fileinfo",
@@ -41,10 +35,8 @@ func NewFileInfoPlugin() *FileInfoPlugin {
 		Protocols:   []string{"local"},
 	}
 	
-	connector := NewFileInfoConnector()
 	plugin := &FileInfoPlugin{
-		BaseLocalPlugin: local.NewBaseLocalPlugin(metadata, connector),
-		connector:       connector,
+		BaseLocalPlugin: local.NewBaseLocalPlugin(metadata),
 		blacklist: []string{
 			// 可执行文件和库
 			".exe", ".dll", ".so", ".dylib", ".sys", ".msi", ".com", ".scr",
@@ -84,6 +76,11 @@ func NewFileInfoPlugin() *FileInfoPlugin {
 	
 	// 设置平台支持
 	plugin.SetPlatformSupport([]string{"windows", "linux", "darwin"})
+	// 不需要特殊权限
+	plugin.SetRequiresPrivileges(false)
+	
+	// 初始化敏感文件和搜索目录
+	plugin.initSensitiveFiles()
 	
 	return plugin
 }
@@ -93,32 +90,21 @@ func (p *FileInfoPlugin) Scan(ctx context.Context, info *common.HostInfo) (*base
 	return p.ScanLocal(ctx, info)
 }
 
-// NewFileInfoConnector 创建文件信息连接器
-func NewFileInfoConnector() *FileInfoConnector {
-	baseConnector, _ := local.NewBaseLocalConnector()
-	
-	connector := &FileInfoConnector{
-		BaseLocalConnector: baseConnector,
-	}
-	
-	connector.initSensitiveFiles()
-	
-	return connector
-}
-
 // initSensitiveFiles 初始化敏感文件列表
-func (c *FileInfoConnector) initSensitiveFiles() {
+func (p *FileInfoPlugin) initSensitiveFiles() {
+	homeDir, _ := os.UserHomeDir()
+	
 	switch runtime.GOOS {
 	case "windows":
-		c.sensitiveFiles = []string{
+		p.sensitiveFiles = []string{
 			"C:\\boot.ini",
-			"C:\\windows\\systems32\\inetsrv\\MetaBase.xml",
+			"C:\\windows\\system32\\inetsrv\\MetaBase.xml",
 			"C:\\windows\\repair\\sam",
 			"C:\\windows\\system32\\config\\sam",
 		}
 		
-		if homeDir := c.GetCommonDirectories()[0]; homeDir != "" {
-			c.sensitiveFiles = append(c.sensitiveFiles, []string{
+		if homeDir != "" {
+			p.sensitiveFiles = append(p.sensitiveFiles, []string{
 				filepath.Join(homeDir, "AppData", "Local", "Google", "Chrome", "User Data", "Default", "Login Data"),
 				filepath.Join(homeDir, "AppData", "Local", "Microsoft", "Edge", "User Data", "Default", "Login Data"),
 				filepath.Join(homeDir, "AppData", "Roaming", "Mozilla", "Firefox", "Profiles"),
@@ -126,7 +112,7 @@ func (c *FileInfoConnector) initSensitiveFiles() {
 		}
 		
 	case "linux", "darwin":
-		c.sensitiveFiles = []string{
+		p.sensitiveFiles = []string{
 			"/etc/apache/httpd.conf",
 			"/etc/httpd/conf/httpd.conf",
 			"/etc/nginx/nginx.conf",
@@ -139,31 +125,31 @@ func (c *FileInfoConnector) initSensitiveFiles() {
 		}
 	}
 	
-	c.searchDirs = c.getOptimizedSearchDirs()
+	p.searchDirs = p.getOptimizedSearchDirs()
 }
 
 // getOptimizedSearchDirs 获取优化的搜索目录（避免扫描大型系统目录）
-func (c *FileInfoConnector) getOptimizedSearchDirs() []string {
+func (p *FileInfoPlugin) getOptimizedSearchDirs() []string {
 	var dirs []string
+	homeDir, _ := os.UserHomeDir()
 	
 	switch runtime.GOOS {
 	case "windows":
 		dirs = []string{
 			// 用户目录的关键文件夹
-			c.GetCommonDirectories()[0], // homeDir
-			filepath.Join(c.GetCommonDirectories()[0], "Desktop"),
-			filepath.Join(c.GetCommonDirectories()[0], "Documents"),
-			filepath.Join(c.GetCommonDirectories()[0], "Downloads"),
-			filepath.Join(c.GetCommonDirectories()[0], ".ssh"),
-			filepath.Join(c.GetCommonDirectories()[0], ".aws"),
-			filepath.Join(c.GetCommonDirectories()[0], ".azure"),
-			filepath.Join(c.GetCommonDirectories()[0], ".kube"),
+			homeDir,
+			filepath.Join(homeDir, "Desktop"),
+			filepath.Join(homeDir, "Documents"),
+			filepath.Join(homeDir, "Downloads"),
+			filepath.Join(homeDir, ".ssh"),
+			filepath.Join(homeDir, ".aws"),
+			filepath.Join(homeDir, ".azure"),
+			filepath.Join(homeDir, ".kube"),
 			// 公共目录的关键部分
 			"C:\\Users\\Public\\Documents",
 			"C:\\Users\\Public\\Desktop",
 		}
 	case "linux", "darwin":
-		homeDir := c.GetCommonDirectories()[0]
 		dirs = []string{
 			homeDir,
 			filepath.Join(homeDir, "Desktop"),
@@ -190,25 +176,15 @@ func (c *FileInfoConnector) getOptimizedSearchDirs() []string {
 	return validDirs
 }
 
-// ScanLocal 执行本地文件扫描
+// ScanLocal 执行本地文件扫描 - 简化版本
 func (p *FileInfoPlugin) ScanLocal(ctx context.Context, info *common.HostInfo) (*base.ScanResult, error) {
-	common.LogBase("开始本地敏感文件扫描...")
-	
-	// 建立连接
-	conn, err := p.connector.Connect(ctx, info)
-	if err != nil {
-		return &base.ScanResult{
-			Success: false,
-			Error:   fmt.Errorf("连接失败: %v", err),
-		}, nil
-	}
-	defer p.connector.Close(conn)
+	common.LogInfo("开始本地敏感文件扫描...")
 	
 	foundFiles := make([]string, 0)
 	
 	// 扫描固定位置的敏感文件
 	common.LogDebug("扫描固定敏感文件位置...")
-	for _, file := range p.connector.sensitiveFiles {
+	for _, file := range p.sensitiveFiles {
 		if p.checkFile(file) {
 			foundFiles = append(foundFiles, file)
 			common.LogSuccess(fmt.Sprintf("发现敏感文件: %s", file))
@@ -220,21 +196,29 @@ func (p *FileInfoPlugin) ScanLocal(ctx context.Context, info *common.HostInfo) (
 	searchFiles := p.searchSensitiveFiles()
 	foundFiles = append(foundFiles, searchFiles...)
 	
+	// 获取系统信息
+	systemInfo := p.GetSystemInfo()
+	
 	result := &base.ScanResult{
-		Success: len(foundFiles) > 0,
+		Success: true,
 		Service: "FileInfo",
-		Banner:  fmt.Sprintf("发现 %d 个敏感文件", len(foundFiles)),
+		Banner:  fmt.Sprintf("检测完成: 发现 %d 个敏感文件", len(foundFiles)),
 		Extra: map[string]interface{}{
-			"files":       foundFiles,
-			"total_count": len(foundFiles),
-			"platform":    runtime.GOOS,
+			"files":         foundFiles,
+			"total_count":   len(foundFiles),
+			"platform":      runtime.GOOS,
+			"system_info":   systemInfo,
+			"search_dirs":   len(p.searchDirs),
 		},
 	}
 	
 	if len(foundFiles) > 0 {
 		common.LogSuccess(fmt.Sprintf("本地文件扫描完成，共发现 %d 个敏感文件", len(foundFiles)))
+		for _, file := range foundFiles {
+			common.LogSuccess(fmt.Sprintf("发现: %s", file))
+		}
 	} else {
-		common.LogDebug("未发现敏感文件")
+		common.LogInfo("未发现敏感文件")
 	}
 	
 	return result, nil
@@ -283,7 +267,7 @@ func (p *FileInfoPlugin) searchSensitiveFiles() []string {
 	maxFiles := 50 // 限制最多找到的文件数量
 	maxDepth := 4  // 限制递归深度
 	
-	for _, searchPath := range p.connector.searchDirs {
+	for _, searchPath := range p.searchDirs {
 		if len(foundFiles) >= maxFiles {
 			break
 		}
@@ -357,9 +341,9 @@ func (p *FileInfoPlugin) isWhitelisted(filename string) bool {
 	return false
 }
 
-// 插件注册函数
-func init() {
-	base.GlobalPluginRegistry.Register("fileinfo", base.NewSimplePluginFactory(
+// RegisterFileInfoPlugin 注册文件信息收集插件
+func RegisterFileInfoPlugin() {
+	factory := base.NewSimplePluginFactory(
 		&base.PluginMetadata{
 			Name:        "fileinfo",
 			Version:     "1.0.0",
@@ -372,5 +356,25 @@ func init() {
 		func() base.Plugin {
 			return NewFileInfoPlugin()
 		},
-	))
+	)
+	
+	base.GlobalPluginRegistry.Register("fileinfo", factory)
+}
+
+// GetInfo 获取插件信息
+func (p *FileInfoPlugin) GetInfo() string {
+	var info strings.Builder
+	
+	info.WriteString("本地敏感文件扫描插件\n")
+	info.WriteString(fmt.Sprintf("支持平台: %s\n", strings.Join(p.GetPlatformSupport(), ", ")))
+	info.WriteString(fmt.Sprintf("扫描目录: %d 个\n", len(p.searchDirs)))
+	info.WriteString(fmt.Sprintf("固定文件: %d 个\n", len(p.sensitiveFiles)))
+	info.WriteString("功能: 扫描系统敏感文件和配置信息\n")
+	
+	return info.String()
+}
+
+// 插件注册函数
+func init() {
+	RegisterFileInfoPlugin()
 }

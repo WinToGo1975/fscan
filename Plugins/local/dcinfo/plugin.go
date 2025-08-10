@@ -15,28 +15,19 @@ import (
 	"strings"
 )
 
-// DCInfoPlugin 域控信息收集插件
+// DCInfoPlugin 域控信息收集插件 - 使用简化架构
 type DCInfoPlugin struct {
 	*local.BaseLocalPlugin
-	connector *DCInfoConnector
 }
 
-// DCInfoConnector 域控信息连接器
-type DCInfoConnector struct {
-	*local.BaseLocalConnector
-	conn   *ldap.Conn
-	baseDN string
-}
-
-// DomainConnection 域连接对象
-type DomainConnection struct {
-	*local.LocalConnection
-	LDAPConn *ldap.Conn
-	BaseDN   string
+// DomainInfo 域信息结构
+type DomainInfo struct {
 	Domain   string
+	BaseDN   string
+	LDAPConn *ldap.Conn
 }
 
-// NewDCInfoPlugin 创建域控信息收集插件
+// NewDCInfoPlugin 创建域控信息收集插件 - 简化版本
 func NewDCInfoPlugin() *DCInfoPlugin {
 	metadata := &base.PluginMetadata{
 		Name:        "dcinfo",
@@ -48,16 +39,14 @@ func NewDCInfoPlugin() *DCInfoPlugin {
 		Protocols:   []string{"local"},
 	}
 	
-	connector := NewDCInfoConnector()
 	plugin := &DCInfoPlugin{
-		BaseLocalPlugin: local.NewBaseLocalPlugin(metadata, connector),
-		connector:       connector,
+		BaseLocalPlugin: local.NewBaseLocalPlugin(metadata),
 	}
 	
 	// 仅支持Windows平台
 	plugin.SetPlatformSupport([]string{"windows"})
-	// 需要域环境权限
-	plugin.SetRequiresPrivileges(false) // 使用当前用户凭据
+	// 不需要特殊权限，使用当前用户凭据
+	plugin.SetRequiresPrivileges(false)
 	
 	return plugin
 }
@@ -67,69 +56,39 @@ func (p *DCInfoPlugin) Scan(ctx context.Context, info *common.HostInfo) (*base.S
 	return p.ScanLocal(ctx, info)
 }
 
-// NewDCInfoConnector 创建域控信息连接器
-func NewDCInfoConnector() *DCInfoConnector {
-	baseConnector, _ := local.NewBaseLocalConnector()
-	
-	return &DCInfoConnector{
-		BaseLocalConnector: baseConnector,
-	}
-}
-
-// Connect 建立域控连接
-func (c *DCInfoConnector) Connect(ctx context.Context, info *common.HostInfo) (interface{}, error) {
-	// 先建立基础本地连接
-	localConn, err := c.BaseLocalConnector.Connect(ctx, info)
-	if err != nil {
-		return nil, err
-	}
-	
-	baseConn := localConn.(*local.LocalConnection)
-	
+// connectToDomain 连接到域控制器 - 简化版本
+func (p *DCInfoPlugin) connectToDomain() (*DomainInfo, error) {
 	// 获取域控制器地址
-	dcHost, domain, err := c.getDomainController()
+	dcHost, domain, err := p.getDomainController()
 	if err != nil {
 		return nil, fmt.Errorf("获取域控制器失败: %v", err)
 	}
 	
 	// 建立LDAP连接
-	ldapConn, baseDN, err := c.connectToLDAP(dcHost, domain)
+	ldapConn, baseDN, err := p.connectToLDAP(dcHost, domain)
 	if err != nil {
 		return nil, fmt.Errorf("LDAP连接失败: %v", err)
 	}
 	
-	domainConn := &DomainConnection{
-		LocalConnection: baseConn,
-		LDAPConn:       ldapConn,
-		BaseDN:         baseDN,
-		Domain:         domain,
-	}
-	
-	return domainConn, nil
-}
-
-// Close 关闭域控连接
-func (c *DCInfoConnector) Close(conn interface{}) error {
-	if domainConn, ok := conn.(*DomainConnection); ok {
-		if domainConn.LDAPConn != nil {
-			domainConn.LDAPConn.Close()
-		}
-	}
-	return c.BaseLocalConnector.Close(conn)
+	return &DomainInfo{
+		Domain:   domain,
+		BaseDN:   baseDN,
+		LDAPConn: ldapConn,
+	}, nil
 }
 
 // getDomainController 获取域控制器地址
-func (c *DCInfoConnector) getDomainController() (string, string, error) {
+func (p *DCInfoPlugin) getDomainController() (string, string, error) {
 	common.LogDebug("开始查询域控制器地址...")
 	
 	// 方法1: 尝试使用PowerShell获取域名
-	domain, err := c.getDomainNamePowerShell()
+	domain, err := p.getDomainNamePowerShell()
 	if err != nil {
 		// 方法2: 尝试使用wmic（如果可用）
-		domain, err = c.getDomainNameWmic()
+		domain, err = p.getDomainNameWmic()
 		if err != nil {
 			// 方法3: 尝试使用环境变量
-			domain, err = c.getDomainNameFromEnv()
+			domain, err = p.getDomainNameFromEnv()
 			if err != nil {
 				return "", "", fmt.Errorf("获取域名失败: %v", err)
 			}
@@ -143,7 +102,7 @@ func (c *DCInfoConnector) getDomainController() (string, string, error) {
 	common.LogDebug(fmt.Sprintf("获取到域名: %s", domain))
 	
 	// 查询域控制器
-	dcHost, err := c.findDomainController(domain)
+	dcHost, err := p.findDomainController(domain)
 	if err != nil {
 		// 备选方案：使用域名直接构造
 		dcHost = fmt.Sprintf("dc.%s", domain)
@@ -154,7 +113,7 @@ func (c *DCInfoConnector) getDomainController() (string, string, error) {
 }
 
 // getDomainNamePowerShell 使用PowerShell获取域名
-func (c *DCInfoConnector) getDomainNamePowerShell() (string, error) {
+func (p *DCInfoPlugin) getDomainNamePowerShell() (string, error) {
 	cmd := exec.Command("powershell", "-Command", "(Get-WmiObject Win32_ComputerSystem).Domain")
 	output, err := cmd.Output()
 	if err != nil {
@@ -170,7 +129,7 @@ func (c *DCInfoConnector) getDomainNamePowerShell() (string, error) {
 }
 
 // getDomainNameWmic 使用wmic获取域名
-func (c *DCInfoConnector) getDomainNameWmic() (string, error) {
+func (p *DCInfoPlugin) getDomainNameWmic() (string, error) {
 	cmd := exec.Command("wmic", "computersystem", "get", "domain", "/value")
 	output, err := cmd.Output()
 	if err != nil {
@@ -191,7 +150,7 @@ func (c *DCInfoConnector) getDomainNameWmic() (string, error) {
 }
 
 // getDomainNameFromEnv 从环境变量获取域名
-func (c *DCInfoConnector) getDomainNameFromEnv() (string, error) {
+func (p *DCInfoPlugin) getDomainNameFromEnv() (string, error) {
 	// 尝试从环境变量获取
 	cmd := exec.Command("cmd", "/c", "echo %USERDOMAIN%")
 	output, err := cmd.Output()
@@ -208,7 +167,7 @@ func (c *DCInfoConnector) getDomainNameFromEnv() (string, error) {
 }
 
 // findDomainController 查找域控制器
-func (c *DCInfoConnector) findDomainController(domain string) (string, error) {
+func (p *DCInfoPlugin) findDomainController(domain string) (string, error) {
 	// 方法1: 使用nslookup查询SRV记录
 	cmd := exec.Command("nslookup", "-type=SRV", fmt.Sprintf("_ldap._tcp.dc._msdcs.%s", domain))
 	output, err := cmd.Output()
@@ -241,7 +200,7 @@ func (c *DCInfoConnector) findDomainController(domain string) (string, error) {
 }
 
 // connectToLDAP 连接到LDAP服务器
-func (c *DCInfoConnector) connectToLDAP(dcHost, domain string) (*ldap.Conn, string, error) {
+func (p *DCInfoPlugin) connectToLDAP(dcHost, domain string) (*ldap.Conn, string, error) {
 	common.LogDebug(fmt.Sprintf("尝试连接到LDAP服务器: %s", dcHost))
 	
 	// 创建SSPI客户端
@@ -264,7 +223,7 @@ func (c *DCInfoConnector) connectToLDAP(dcHost, domain string) (*ldap.Conn, stri
 		
 		// 方法2: 尝试使用IPv4地址
 		common.LogDebug("方法2: 解析IPv4地址")
-		ipv4, err := c.resolveIPv4(dcHost)
+		ipv4, err := p.resolveIPv4(dcHost)
 		if err == nil {
 			common.LogDebug(fmt.Sprintf("解析到IPv4地址: %s", ipv4))
 			conn, err = ldap.DialURL(fmt.Sprintf("ldap://%s:389", ipv4))
@@ -296,7 +255,7 @@ func (c *DCInfoConnector) connectToLDAP(dcHost, domain string) (*ldap.Conn, stri
 	
 	// 获取BaseDN
 	common.LogDebug("获取BaseDN...")
-	baseDN, err := c.getBaseDN(conn, domain)
+	baseDN, err := p.getBaseDN(conn, domain)
 	if err != nil {
 		conn.Close()
 		return nil, "", err
@@ -307,7 +266,7 @@ func (c *DCInfoConnector) connectToLDAP(dcHost, domain string) (*ldap.Conn, stri
 }
 
 // getBaseDN 获取BaseDN
-func (c *DCInfoConnector) getBaseDN(conn *ldap.Conn, domain string) (string, error) {
+func (p *DCInfoPlugin) getBaseDN(conn *ldap.Conn, domain string) (string, error) {
 	searchRequest := ldap.NewSearchRequest(
 		"",
 		ldap.ScopeBaseObject,
@@ -342,7 +301,7 @@ func (c *DCInfoConnector) getBaseDN(conn *ldap.Conn, domain string) (string, err
 }
 
 // resolveIPv4 解析主机名为IPv4地址
-func (c *DCInfoConnector) resolveIPv4(hostname string) (string, error) {
+func (p *DCInfoPlugin) resolveIPv4(hostname string) (string, error) {
 	ips, err := net.LookupIP(hostname)
 	if err != nil {
 		return "", err
@@ -358,12 +317,12 @@ func (c *DCInfoConnector) resolveIPv4(hostname string) (string, error) {
 	return "", fmt.Errorf("未找到IPv4地址")
 }
 
-// ScanLocal 执行域控信息扫描
+// ScanLocal 执行域控信息扫描 - 简化版本
 func (p *DCInfoPlugin) ScanLocal(ctx context.Context, info *common.HostInfo) (*base.ScanResult, error) {
-	common.LogBase("开始域控制器信息收集...")
+	common.LogInfo("开始域控制器信息收集...")
 	
 	// 建立域控连接
-	conn, err := p.connector.Connect(ctx, info)
+	domainConn, err := p.connectToDomain()
 	if err != nil {
 		// 提供更友好的错误信息
 		if strings.Contains(err.Error(), "未加入域") || strings.Contains(err.Error(), "WORKGROUP") {
@@ -379,9 +338,11 @@ func (p *DCInfoPlugin) ScanLocal(ctx context.Context, info *common.HostInfo) (*b
 			Error:   fmt.Errorf("域控连接失败: %v", err),
 		}, nil
 	}
-	defer p.connector.Close(conn)
-	
-	domainConn := conn.(*DomainConnection)
+	defer func() {
+		if domainConn.LDAPConn != nil {
+			domainConn.LDAPConn.Close()
+		}
+	}()
 	
 	// 收集域信息
 	domainData := make(map[string]interface{})
@@ -442,11 +403,17 @@ func (p *DCInfoPlugin) ScanLocal(ctx context.Context, info *common.HostInfo) (*b
 		common.LogError(fmt.Sprintf("获取组织单位失败: %v", err))
 	}
 	
+	// 获取系统信息
+	systemInfo := p.GetSystemInfo()
+	
 	result := &base.ScanResult{
 		Success: len(domainData) > 0,
 		Service: "DCInfo",
-		Banner:  fmt.Sprintf("域: %s (BaseDN: %s)", domainConn.Domain, domainConn.BaseDN),
-		Extra:   domainData,
+		Banner:  fmt.Sprintf("检测完成: 域: %s (BaseDN: %s)", domainConn.Domain, domainConn.BaseDN),
+		Extra:   map[string]interface{}{
+			"domain_data":  domainData,
+			"system_info":  systemInfo,
+		},
 	}
 	
 	common.LogSuccess("域控制器信息收集完成")
@@ -454,7 +421,7 @@ func (p *DCInfoPlugin) ScanLocal(ctx context.Context, info *common.HostInfo) (*b
 }
 
 // getDomainInfo 获取域基本信息
-func (p *DCInfoPlugin) getDomainInfo(conn *DomainConnection) (map[string]interface{}, error) {
+func (p *DCInfoPlugin) getDomainInfo(conn *DomainInfo) (map[string]interface{}, error) {
 	searchRequest := ldap.NewSearchRequest(
 		conn.BaseDN,
 		ldap.ScopeBaseObject,
@@ -487,7 +454,7 @@ func (p *DCInfoPlugin) getDomainInfo(conn *DomainConnection) (map[string]interfa
 }
 
 // getDomainControllers 获取域控制器详细信息
-func (p *DCInfoPlugin) getDomainControllers(conn *DomainConnection) ([]map[string]interface{}, error) {
+func (p *DCInfoPlugin) getDomainControllers(conn *DomainInfo) ([]map[string]interface{}, error) {
 	dcQuery := ldap.NewSearchRequest(
 		conn.BaseDN,
 		ldap.ScopeWholeSubtree,
@@ -520,7 +487,7 @@ func (p *DCInfoPlugin) getDomainControllers(conn *DomainConnection) ([]map[strin
 }
 
 // getDomainUsersDetailed 获取域用户详细信息
-func (p *DCInfoPlugin) getDomainUsersDetailed(conn *DomainConnection) ([]map[string]interface{}, error) {
+func (p *DCInfoPlugin) getDomainUsersDetailed(conn *DomainInfo) ([]map[string]interface{}, error) {
 	searchRequest := ldap.NewSearchRequest(
 		conn.BaseDN,
 		ldap.ScopeWholeSubtree,
@@ -560,7 +527,7 @@ func (p *DCInfoPlugin) getDomainUsersDetailed(conn *DomainConnection) ([]map[str
 }
 
 // getDomainAdminsDetailed 获取域管理员详细信息
-func (p *DCInfoPlugin) getDomainAdminsDetailed(conn *DomainConnection) ([]map[string]interface{}, error) {
+func (p *DCInfoPlugin) getDomainAdminsDetailed(conn *DomainInfo) ([]map[string]interface{}, error) {
 	// 获取Domain Admins组
 	searchRequest := ldap.NewSearchRequest(
 		conn.BaseDN,
@@ -615,7 +582,7 @@ func (p *DCInfoPlugin) getDomainAdminsDetailed(conn *DomainConnection) ([]map[st
 }
 
 // getComputersDetailed 获取域计算机详细信息
-func (p *DCInfoPlugin) getComputersDetailed(conn *DomainConnection) ([]map[string]interface{}, error) {
+func (p *DCInfoPlugin) getComputersDetailed(conn *DomainInfo) ([]map[string]interface{}, error) {
 	searchRequest := ldap.NewSearchRequest(
 		conn.BaseDN,
 		ldap.ScopeWholeSubtree,
@@ -648,7 +615,7 @@ func (p *DCInfoPlugin) getComputersDetailed(conn *DomainConnection) ([]map[strin
 }
 
 // getUserInfoByDN 根据DN获取用户信息
-func (p *DCInfoPlugin) getUserInfoByDN(conn *DomainConnection, userDN string) (map[string]interface{}, error) {
+func (p *DCInfoPlugin) getUserInfoByDN(conn *DomainInfo, userDN string) (map[string]interface{}, error) {
 	searchRequest := ldap.NewSearchRequest(
 		userDN,
 		ldap.ScopeBaseObject,
@@ -682,7 +649,7 @@ func (p *DCInfoPlugin) getUserInfoByDN(conn *DomainConnection, userDN string) (m
 }
 
 // getGroupPolicies 获取组策略信息
-func (p *DCInfoPlugin) getGroupPolicies(conn *DomainConnection) ([]map[string]interface{}, error) {
+func (p *DCInfoPlugin) getGroupPolicies(conn *DomainInfo) ([]map[string]interface{}, error) {
 	common.LogDebug("开始搜索GPO...")
 	common.LogDebug(fmt.Sprintf("使用BaseDN: %s", conn.BaseDN))
 	
@@ -740,7 +707,7 @@ func (p *DCInfoPlugin) getGroupPolicies(conn *DomainConnection) ([]map[string]in
 }
 
 // getOrganizationalUnits 获取组织单位信息
-func (p *DCInfoPlugin) getOrganizationalUnits(conn *DomainConnection) ([]map[string]interface{}, error) {
+func (p *DCInfoPlugin) getOrganizationalUnits(conn *DomainInfo) ([]map[string]interface{}, error) {
 	common.LogDebug("开始搜索OU和容器...")
 	common.LogDebug(fmt.Sprintf("使用BaseDN: %s", conn.BaseDN))
 	
@@ -1016,9 +983,9 @@ func (p *DCInfoPlugin) ExtractData(ctx context.Context, info *common.HostInfo, d
 	}, nil
 }
 
-// 插件注册函数
-func init() {
-	base.GlobalPluginRegistry.Register("dcinfo", base.NewSimplePluginFactory(
+// RegisterDCInfoPlugin 注册域控信息收集插件
+func RegisterDCInfoPlugin() {
+	factory := base.NewSimplePluginFactory(
 		&base.PluginMetadata{
 			Name:        "dcinfo",
 			Version:     "1.0.0",
@@ -1031,5 +998,24 @@ func init() {
 		func() base.Plugin {
 			return NewDCInfoPlugin()
 		},
-	))
+	)
+	
+	base.GlobalPluginRegistry.Register("dcinfo", factory)
+}
+
+// GetInfo 获取插件信息
+func (p *DCInfoPlugin) GetInfo() string {
+	var info strings.Builder
+	
+	info.WriteString("Windows域控制器信息收集插件\n")
+	info.WriteString(fmt.Sprintf("支持平台: %s\n", strings.Join(p.GetPlatformSupport(), ", ")))
+	info.WriteString("功能: 收集域用户、计算机、组策略、OU等信息\n")
+	info.WriteString("要求: 必须在域环境中运行\n")
+	
+	return info.String()
+}
+
+// 插件注册函数
+func init() {
+	RegisterDCInfoPlugin()
 }

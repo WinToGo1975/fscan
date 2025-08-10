@@ -15,27 +15,14 @@ import (
 	"github.com/shadow1ng/fscan/plugins/local"
 )
 
-// Socks5ProxyPlugin SOCKS5代理插件
+// Socks5ProxyPlugin SOCKS5代理插件 - 使用简化架构
 type Socks5ProxyPlugin struct {
 	*local.BaseLocalPlugin
-	connector *Socks5ProxyConnector
-	port      int
-	listener  net.Listener
+	port     int
+	listener net.Listener
 }
 
-// Socks5ProxyConnector SOCKS5代理连接器
-type Socks5ProxyConnector struct {
-	*local.BaseLocalConnector
-	port int
-}
-
-// Socks5ProxyConnection SOCKS5代理连接对象
-type Socks5ProxyConnection struct {
-	*local.LocalConnection
-	Port int
-}
-
-// NewSocks5ProxyPlugin 创建SOCKS5代理插件
+// NewSocks5ProxyPlugin 创建SOCKS5代理插件 - 简化版本
 func NewSocks5ProxyPlugin() *Socks5ProxyPlugin {
 	// 从全局参数获取SOCKS5端口
 	port := common.Socks5ProxyPort
@@ -53,14 +40,12 @@ func NewSocks5ProxyPlugin() *Socks5ProxyPlugin {
 		Protocols:   []string{"local"},
 	}
 
-	connector := NewSocks5ProxyConnector(port)
 	plugin := &Socks5ProxyPlugin{
-		BaseLocalPlugin: local.NewBaseLocalPlugin(metadata, connector),
-		connector:       connector,
+		BaseLocalPlugin: local.NewBaseLocalPlugin(metadata),
 		port:            port,
 	}
 
-	// 设置支持的平台
+	// 设置支持的平台（支持Windows、Linux和macOS）
 	plugin.SetPlatformSupport([]string{"windows", "linux", "darwin"})
 	// 不需要特殊权限
 	plugin.SetRequiresPrivileges(false)
@@ -68,44 +53,10 @@ func NewSocks5ProxyPlugin() *Socks5ProxyPlugin {
 	return plugin
 }
 
-// NewSocks5ProxyConnector 创建SOCKS5代理连接器
-func NewSocks5ProxyConnector(port int) *Socks5ProxyConnector {
-	baseConnector, _ := local.NewBaseLocalConnector()
-	
-	return &Socks5ProxyConnector{
-		BaseLocalConnector: baseConnector,
-		port:               port,
-	}
-}
-
-// Connect 建立SOCKS5代理连接
-func (c *Socks5ProxyConnector) Connect(ctx context.Context, info *common.HostInfo) (interface{}, error) {
-	// 先建立基础本地连接
-	localConn, err := c.BaseLocalConnector.Connect(ctx, info)
-	if err != nil {
-		return nil, err
-	}
-	
-	baseConn := localConn.(*local.LocalConnection)
-	
-	// 检查端口是否可用
-	testListener, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", c.port))
-	if err != nil {
-		return nil, fmt.Errorf("端口 %d 不可用: %v", c.port, err)
-	}
-	testListener.Close() // 立即关闭测试监听器
-	
-	socks5Conn := &Socks5ProxyConnection{
-		LocalConnection: baseConn,
-		Port:            c.port,
-	}
-	
-	return socks5Conn, nil
-}
-
-// Close 关闭SOCKS5代理连接
-func (c *Socks5ProxyConnector) Close(conn interface{}) error {
-	return c.BaseLocalConnector.Close(conn)
+// Initialize 初始化插件
+func (p *Socks5ProxyPlugin) Initialize() error {
+	// 调用基类初始化
+	return p.BaseLocalPlugin.Initialize()
 }
 
 // Scan 重写扫描方法以确保调用正确的ScanLocal实现
@@ -113,27 +64,15 @@ func (p *Socks5ProxyPlugin) Scan(ctx context.Context, info *common.HostInfo) (*b
 	return p.ScanLocal(ctx, info)
 }
 
-// ScanLocal 执行SOCKS5代理扫描 - 启动代理服务器
+// ScanLocal 执行SOCKS5代理扫描 - 简化版本
 func (p *Socks5ProxyPlugin) ScanLocal(ctx context.Context, info *common.HostInfo) (*base.ScanResult, error) {
 	common.LogBase("启动SOCKS5代理服务器...")
 	
-	// 建立连接
-	conn, err := p.connector.Connect(ctx, info)
-	if err != nil {
-		return &base.ScanResult{
-			Success: false,
-			Error:   fmt.Errorf("连接失败: %v", err),
-		}, nil
-	}
-	defer p.connector.Close(conn)
-	
-	socks5Conn := conn.(*Socks5ProxyConnection)
-	
 	// 启动SOCKS5代理服务器
-	common.LogBase(fmt.Sprintf("在端口 %d 上启动SOCKS5代理", socks5Conn.Port))
+	common.LogBase(fmt.Sprintf("在端口 %d 上启动SOCKS5代理", p.port))
 	
 	// 直接在当前goroutine中运行，这样可以确保在设置Socks5ProxyActive后立即被主程序检测到
-	err = p.startSocks5Server(ctx, socks5Conn.Port)
+	err := p.startSocks5Server(ctx, p.port)
 	if err != nil {
 		common.LogError(fmt.Sprintf("SOCKS5代理服务器错误: %v", err))
 		return &base.ScanResult{
@@ -145,9 +84,9 @@ func (p *Socks5ProxyPlugin) ScanLocal(ctx context.Context, info *common.HostInfo
 	result := &base.ScanResult{
 		Success: true,
 		Service: "SOCKS5Proxy",
-		Banner:  fmt.Sprintf("SOCKS5代理已完成 - 端口: %d 平台: %s", socks5Conn.Port, runtime.GOOS),
+		Banner:  fmt.Sprintf("SOCKS5代理已完成 - 端口: %d 平台: %s", p.port, runtime.GOOS),
 		Extra: map[string]interface{}{
-			"port":     socks5Conn.Port,
+			"port":     p.port,
 			"platform": runtime.GOOS,
 			"protocol": "socks5",
 			"status":   "completed",
@@ -402,8 +341,10 @@ func (p *Socks5ProxyPlugin) ExtractData(ctx context.Context, info *common.HostIn
 func (p *Socks5ProxyPlugin) GetInfo() string {
 	var info strings.Builder
 	
-	info.WriteString(fmt.Sprintf("SOCKS5代理插件 - 端口: %d\n", p.port))
+	info.WriteString("SOCKS5代理服务器插件\n")
+	info.WriteString(fmt.Sprintf("监听端口: %d\n", p.port))
 	info.WriteString(fmt.Sprintf("支持平台: %s\n", strings.Join(p.GetPlatformSupport(), ", ")))
+	info.WriteString("功能: 提供本地SOCKS5代理服务，支持TCP连接转发\n")
 	info.WriteString("协议: SOCKS5，支持HTTP/HTTPS代理\n")
 	info.WriteString("实现方式: 纯Go原生，无外部依赖\n")
 	
