@@ -42,6 +42,17 @@ import (
 	// 导入Web插件适配器
 	_ "github.com/shadow1ng/fscan/plugins/legacy/webtitle"
 	_ "github.com/shadow1ng/fscan/plugins/legacy/webpoc"
+	
+	// 导入跨平台本地插件
+	_ "github.com/shadow1ng/fscan/plugins/local/fileinfo"        // 文件信息收集
+	_ "github.com/shadow1ng/fscan/plugins/local/dcinfo"          // 域控信息收集
+	_ "github.com/shadow1ng/fscan/plugins/local/reverseshell"    // 反弹Shell
+	_ "github.com/shadow1ng/fscan/plugins/local/socks5proxy"     // SOCKS5代理
+	_ "github.com/shadow1ng/fscan/plugins/local/avdetect"        // 杀毒软件检测
+	_ "github.com/shadow1ng/fscan/plugins/local/forwardshell"    // 正向Shell
+	_ "github.com/shadow1ng/fscan/plugins/local/keylogger"       // 跨平台键盘记录
+	_ "github.com/shadow1ng/fscan/plugins/local/downloader"      // 跨平台文件下载
+	_ "github.com/shadow1ng/fscan/plugins/local/cleaner"         // 跨平台系统痕迹清理
 )
 
 // =============================================================================

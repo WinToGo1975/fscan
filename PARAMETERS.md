@@ -108,7 +108,7 @@
 | `avdetect` | 杀毒软件检测 | Windows/Linux/macOS |
 | `fileinfo` | 文件信息收集 | Windows/Linux/macOS |
 | `dcinfo` | 域控信息收集 | Windows/Linux/macOS |
-| `minidump` | 内存转储 | Windows/Linux |
+| `minidump` | 内存转储 | Windows |
 | `reverseshell` | 反弹Shell | Windows/Linux/macOS |
 | `socks5proxy` | SOCKS5代理 | Windows/Linux/macOS |
 | `forwardshell` | 正向Shell | Windows/Linux/macOS |
