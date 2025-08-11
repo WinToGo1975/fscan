@@ -28,6 +28,9 @@ import (
 	_ "github.com/shadow1ng/fscan/plugins/local/winschtask"      // Windows 计划任务持久化
 	_ "github.com/shadow1ng/fscan/plugins/local/winservice"      // Windows 服务持久化
 	_ "github.com/shadow1ng/fscan/plugins/local/winwmi"          // Windows WMI事件订阅持久化
+	
+	// 监控插件
+	_ "github.com/shadow1ng/fscan/plugins/local/keylogger"       // 跨平台键盘记录
 )
 
 func main() {

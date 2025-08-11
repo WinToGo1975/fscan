@@ -250,6 +250,14 @@ var FlagMessages = map[string]map[string]string{
 		LangZH: "Windows持久化目标PE文件路径 (支持.exe/.dll文件)",
 		LangEN: "Windows persistence target PE file path (supports .exe/.dll files)",
 	},
+	"flag_keylogger_output": {
+		LangZH: "键盘记录输出文件路径",
+		LangEN: "Keylogger output file path",
+	},
+	"flag_keylogger_duration": {
+		LangZH: "键盘记录持续时间(秒)",
+		LangEN: "Keylogger duration in seconds",
+	},
 	"flag_language": {
 		LangZH: "语言: zh, en",
 		LangEN: "Language: zh, en",
