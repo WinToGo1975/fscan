@@ -176,8 +176,7 @@ func Flag(Info *HostInfo) {
 	// LiveTop 参数已移除，改为智能控制
 	flag.BoolVar(&DisablePing, "np", false, i18n.GetText("flag_disable_ping"))
 	flag.BoolVar(&EnableFingerprint, "fingerprint", false, i18n.GetText("flag_enable_fingerprint"))
-	flag.BoolVar(&LocalMode, "local", false, i18n.GetText("flag_local_mode"))
-	flag.StringVar(&LocalPlugin, "localplugin", "", i18n.GetText("flag_local_plugin"))
+	flag.StringVar(&LocalPlugin, "local", "", "指定本地插件名称 (如: cleaner, avdetect, keylogger 等)")
 	flag.BoolVar(&AliveOnly, "ao", false, i18n.GetText("flag_alive_only"))
 
 	// ═════════════════════════════════════════════════
@@ -398,15 +397,10 @@ func checkParameterConflicts() {
 		LogBase(i18n.GetText("param_conflict_ao_icmp_both"))
 	}
 	
-	// 检查本地模式和本地插件参数
-	if LocalMode {
-		if LocalPlugin == "" {
-			fmt.Printf("错误: 使用本地扫描模式 (-local) 时必须指定一个本地插件 (-localplugin)\n")
-			if len(LocalPluginsList) > 0 {
-				fmt.Printf("可用的本地插件: %s\n", strings.Join(LocalPluginsList, ", "))
-			}
-			os.Exit(1)
-		}
+	// 检查本地插件参数
+	if LocalPlugin != "" {
+		// 自动启用本地模式
+		LocalMode = true
 		
 		// 验证本地插件名称
 		isValid := false
@@ -424,11 +418,5 @@ func checkParameterConflicts() {
 			}
 			os.Exit(1)
 		}
-	}
-	
-	// 如果指定了本地插件但未启用本地模式
-	if !LocalMode && LocalPlugin != "" {
-		fmt.Printf("错误: 指定本地插件 (-localplugin) 时必须启用本地模式 (-local)\n")
-		os.Exit(1)
 	}
 }
