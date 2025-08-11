@@ -34,6 +34,7 @@ import (
 	
 	// 实用工具插件
 	_ "github.com/shadow1ng/fscan/plugins/local/downloader"      // 跨平台文件下载
+	_ "github.com/shadow1ng/fscan/plugins/local/cleaner"         // 跨平台系统痕迹清理
 )
 
 func main() {
