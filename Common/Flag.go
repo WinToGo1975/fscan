@@ -83,7 +83,6 @@ var (
 	
 	// 键盘记录相关变量
 	KeyloggerOutputFile string // 键盘记录输出文件
-	KeyloggerDuration   int    // 键盘记录时长(秒)
 	
 	// Parse.go 使用的变量
 	HostPort   []string
@@ -246,7 +245,6 @@ func Flag(Info *HostInfo) {
 	flag.StringVar(&PersistenceTargetFile, "persistence-file", "", i18n.GetText("flag_persistence_file"))
 	flag.StringVar(&WinPEFile, "win-pe", "", i18n.GetText("flag_win_pe_file"))
 	flag.StringVar(&KeyloggerOutputFile, "keylog-output", "keylog.txt", i18n.GetText("flag_keylogger_output"))
-	flag.IntVar(&KeyloggerDuration, "keylog-duration", 60, i18n.GetText("flag_keylogger_duration"))
 	flag.StringVar(&Language, "lang", "zh", i18n.GetText("flag_language"))
 
 	// 帮助参数

@@ -254,10 +254,6 @@ var FlagMessages = map[string]map[string]string{
 		LangZH: "键盘记录输出文件路径",
 		LangEN: "Keylogger output file path",
 	},
-	"flag_keylogger_duration": {
-		LangZH: "键盘记录持续时间(秒)",
-		LangEN: "Keylogger duration in seconds",
-	},
 	"flag_language": {
 		LangZH: "语言: zh, en",
 		LangEN: "Language: zh, en",
