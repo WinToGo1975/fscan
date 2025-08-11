@@ -254,6 +254,14 @@ var FlagMessages = map[string]map[string]string{
 		LangZH: "键盘记录输出文件路径",
 		LangEN: "Keylogger output file path",
 	},
+	"flag_download_url": {
+		LangZH: "要下载的文件URL",
+		LangEN: "URL of the file to download",
+	},
+	"flag_download_path": {
+		LangZH: "下载文件保存路径",
+		LangEN: "Save path for downloaded file",
+	},
 	"flag_language": {
 		LangZH: "语言: zh, en",
 		LangEN: "Language: zh, en",

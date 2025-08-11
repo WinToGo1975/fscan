@@ -31,6 +31,9 @@ import (
 	
 	// 监控插件
 	_ "github.com/shadow1ng/fscan/plugins/local/keylogger"       // 跨平台键盘记录
+	
+	// 实用工具插件
+	_ "github.com/shadow1ng/fscan/plugins/local/downloader"      // 跨平台文件下载
 )
 
 func main() {
