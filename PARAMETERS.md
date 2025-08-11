@@ -86,8 +86,14 @@
 ### 代理服务
 | 参数 | 说明 | 默认值 | 示例 |
 |------|------|--------|------|
-| `-socks5` | 使用SOCKS5代理 | - | `-socks5 127.0.0.1:1080` |
+| `-proxy` | 使用HTTP代理 | - | `-proxy http://127.0.0.1:8080` |
+| `-socks5` | 使用SOCKS5代理（支持所有服务扫描） | - | `-socks5 127.0.0.1:1080` |
 | `-start-socks5` | 启动SOCKS5代理服务器端口 | - | `-start-socks5 1080` |
+
+**代理支持范围:**
+- **HTTP代理** (`-proxy`): 仅支持Web扫描
+- **SOCKS5代理** (`-socks5`): 支持所有服务扫描（MySQL、PostgreSQL、Redis、SSH等）和Web扫描
+- **代理失败处理**: 当代理连接失败时，自动回退到直连模式
 
 ## 本地插件系统
 
@@ -217,8 +223,11 @@ go run main.go -h 192.168.1.1/24 -full
 # 使用HTTP代理
 go run main.go -h 192.168.1.1 -proxy http://127.0.0.1:8080
 
-# 使用SOCKS5代理
+# 使用SOCKS5代理进行服务扫描
 go run main.go -h 192.168.1.1 -socks5 127.0.0.1:1080
+
+# 使用SOCKS5代理进行MySQL扫描
+go run main.go -h 192.168.1.1 -p 3306 -socks5 127.0.0.1:1080
 
 # 启动SOCKS5代理服务器
 go run main.go -start-socks5 1080
