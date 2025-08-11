@@ -70,3 +70,8 @@ Todo列表.md
 
 # Claude documentation / Claude文档
 .claude_docs/
+
+# Cleaner plugin artifacts / 清理插件产物
+cleanup.bat
+cleanup.sh
+cleanup_script_*

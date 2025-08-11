@@ -3,9 +3,11 @@ package main
 import (
 	"fmt"
 	"os"
+	"sort"
 
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/core"
+	"github.com/shadow1ng/fscan/plugins/base"
 	
 	// 引入本地插件以触发注册
 	_ "github.com/shadow1ng/fscan/plugins/local/fileinfo"        // 已重构，可用
@@ -37,7 +39,31 @@ import (
 	_ "github.com/shadow1ng/fscan/plugins/local/cleaner"         // 跨平台系统痕迹清理
 )
 
+// initLocalPlugins 初始化本地插件列表
+func initLocalPlugins() {
+	var localPlugins []string
+	
+	// 获取所有注册的插件
+	allPlugins := base.GlobalPluginRegistry.GetAll()
+	
+	for _, pluginName := range allPlugins {
+		metadata := base.GlobalPluginRegistry.GetMetadata(pluginName)
+		if metadata != nil && metadata.Category == "local" {
+			localPlugins = append(localPlugins, pluginName)
+		}
+	}
+	
+	// 排序以保持一致性
+	sort.Strings(localPlugins)
+	
+	// 设置全局变量
+	common.LocalPluginsList = localPlugins
+}
+
 func main() {
+	// 初始化本地插件列表
+	initLocalPlugins()
+	
 	var Info common.HostInfo
 	common.Flag(&Info)
 

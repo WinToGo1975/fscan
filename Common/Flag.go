@@ -20,6 +20,9 @@ var (
 	HostsFile    string
 	PortsFile    string
 	
+	// 本地插件列表（由外部初始化）
+	LocalPluginsList []string
+	
 	ModuleThreadNum   int
 	GlobalTimeout     int64
 	EnableFingerprint bool
@@ -399,14 +402,15 @@ func checkParameterConflicts() {
 	if LocalMode {
 		if LocalPlugin == "" {
 			fmt.Printf("错误: 使用本地扫描模式 (-local) 时必须指定一个本地插件 (-localplugin)\n")
-			fmt.Printf("可用的本地插件: avdetect, fileinfo, dcinfo, minidump, reverseshell, socks5proxy, forwardshell, ldpreload, shellenv, crontask, systemdservice, winregistry, winstartup, winschtask, winservice, winwmi, keylogger, downloader, cleaner\n")
+			if len(LocalPluginsList) > 0 {
+				fmt.Printf("可用的本地插件: %s\n", strings.Join(LocalPluginsList, ", "))
+			}
 			os.Exit(1)
 		}
 		
 		// 验证本地插件名称
-		validPlugins := []string{"avdetect", "fileinfo", "dcinfo", "minidump", "reverseshell", "socks5proxy", "forwardshell", "ldpreload", "shellenv", "crontask", "systemdservice", "winregistry", "winstartup", "winschtask", "winservice", "winwmi", "keylogger", "downloader", "cleaner"} // 已重构的插件
 		isValid := false
-		for _, valid := range validPlugins {
+		for _, valid := range LocalPluginsList {
 			if LocalPlugin == valid {
 				isValid = true
 				break
@@ -415,7 +419,9 @@ func checkParameterConflicts() {
 		
 		if !isValid {
 			fmt.Printf("错误: 无效的本地插件 '%s'\n", LocalPlugin)
-			fmt.Printf("可用的本地插件: avdetect, fileinfo, dcinfo, minidump, reverseshell, socks5proxy, forwardshell, ldpreload, shellenv, crontask, systemdservice, winregistry, winstartup, winschtask, winservice, winwmi, keylogger, downloader, cleaner\n")
+			if len(LocalPluginsList) > 0 {
+				fmt.Printf("可用的本地插件: %s\n", strings.Join(LocalPluginsList, ", "))
+			}
 			os.Exit(1)
 		}
 	}
