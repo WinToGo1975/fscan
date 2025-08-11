@@ -86,8 +86,8 @@
 ### 代理服务
 | 参数 | 说明 | 默认值 | 示例 |
 |------|------|--------|------|
-| `-socks5` | 启动SOCKS5代理服务器端口 | - | `-socks5 1080` |
-| `-socks5-port` | 启动SOCKS5代理服务器端口 | - | `-socks5-port 1080` |
+| `-socks5` | 使用SOCKS5代理 | - | `-socks5 127.0.0.1:1080` |
+| `-start-socks5` | 启动SOCKS5代理服务器端口 | - | `-start-socks5 1080` |
 
 ## 本地插件系统
 
@@ -214,8 +214,14 @@ go run main.go -local winregistry -win-pe target.exe
 # 全量POC扫描
 go run main.go -h 192.168.1.1/24 -full
 
-# 使用代理
+# 使用HTTP代理
 go run main.go -h 192.168.1.1 -proxy http://127.0.0.1:8080
+
+# 使用SOCKS5代理
+go run main.go -h 192.168.1.1 -socks5 127.0.0.1:1080
+
+# 启动SOCKS5代理服务器
+go run main.go -start-socks5 1080
 
 # 暴力破解
 go run main.go -h 192.168.1.1 -user admin -pwd password

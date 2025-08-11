@@ -235,6 +235,10 @@ var FlagMessages = map[string]map[string]string{
 		LangEN: "Reverse shell target address:port (e.g.: 192.168.1.100:4444)",
 	},
 	"flag_socks5_proxy": {
+		LangZH: "使用SOCKS5代理 (如: 127.0.0.1:1080)",
+		LangEN: "Use SOCKS5 proxy (e.g.: 127.0.0.1:1080)",
+	},
+	"flag_start_socks5_server": {
 		LangZH: "启动SOCKS5代理服务器端口 (如: 1080)",
 		LangEN: "Start SOCKS5 proxy server on port (e.g.: 1080)",
 	},
