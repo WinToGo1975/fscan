@@ -60,6 +60,15 @@ func (p *PortDiscoveryService) shouldPerformLivenessCheck(hosts []string) bool {
 func (p *PortDiscoveryService) discoverAlivePorts(hosts []string) []string {
 	var alivePorts []string
 
+	// 如果已经有明确指定的host:port，则优先使用并跳过常规端口扫描
+	if len(common.HostPort) > 0 {
+		alivePorts = append(alivePorts, common.HostPort...)
+		alivePorts = common.RemoveDuplicate(alivePorts)
+		common.LogBase(i18n.GetText("scan_alive_ports_count", len(alivePorts)))
+		common.HostPort = nil
+		return alivePorts
+	}
+
 	// 根据扫描模式选择端口扫描方式
 	if len(hosts) > 0 {
 		alivePorts = EnhancedPortScan(hosts, common.Ports, common.Timeout)
@@ -70,14 +79,6 @@ func (p *PortDiscoveryService) discoverAlivePorts(hosts []string) []string {
 	udpPorts := p.handleUDPPorts(hosts)
 	if len(udpPorts) > 0 {
 		alivePorts = append(alivePorts, udpPorts...)
-		common.LogBase(i18n.GetText("scan_alive_ports_count", len(alivePorts)))
-	}
-
-	// 合并额外指定的端口
-	if len(common.HostPort) > 0 {
-		alivePorts = append(alivePorts, common.HostPort...)
-		alivePorts = common.RemoveDuplicate(alivePorts)
-		common.HostPort = nil
 		common.LogBase(i18n.GetText("scan_alive_ports_count", len(alivePorts)))
 	}
 
