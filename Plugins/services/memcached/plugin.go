@@ -87,13 +87,7 @@ func (p *MemcachedPlugin) Scan(ctx context.Context, info *common.HostInfo) (*bas
 	}, nil
 }
 
-// generateCredentials Memcached通常无需凭据，返回空凭据
-func (p *MemcachedPlugin) generateCredentials() []*base.Credential {
-	// Memcached通常无认证机制，只返回空凭据用于未授权访问检测
-	return []*base.Credential{
-		{Username: "", Password: ""},
-	}
-}
+// 已移除未使用的 generateCredentials 方法
 
 // Exploit 使用exploiter执行利用
 func (p *MemcachedPlugin) Exploit(ctx context.Context, info *common.HostInfo, creds *base.Credential) (*base.ExploitResult, error) {

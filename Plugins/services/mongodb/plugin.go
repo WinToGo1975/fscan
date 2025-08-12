@@ -89,33 +89,7 @@ func (p *MongoDBPlugin) Scan(ctx context.Context, info *common.HostInfo) (*base.
 	}, nil
 }
 
-// generateCredentials MongoDB主要用于未授权访问检测
-func (p *MongoDBPlugin) generateCredentials() []*base.Credential {
-	// MongoDB主要检查未授权访问，但也可以尝试一些默认凭据
-	credentials := []*base.Credential{
-		{Username: "", Password: ""}, // 未授权访问
-	}
-	
-	// 如果有MongoDB专用字典，添加常见凭据
-	usernames := common.Userdict["mongodb"]
-	if len(usernames) == 0 {
-		usernames = []string{"admin", "root", "mongo", "mongodb"}
-	}
-	
-	// 添加一些常见的MongoDB凭据
-	for _, username := range usernames {
-		credentials = append(credentials, &base.Credential{
-			Username: username,
-			Password: "", // MongoDB常见空密码
-		})
-		credentials = append(credentials, &base.Credential{
-			Username: username,
-			Password: username, // 用户名等于密码
-		})
-	}
-	
-	return credentials
-}
+// 已移除未使用的 generateCredentials 方法
 
 // Exploit 使用exploiter执行利用
 func (p *MongoDBPlugin) Exploit(ctx context.Context, info *common.HostInfo, creds *base.Credential) (*base.ExploitResult, error) {

@@ -94,13 +94,7 @@ func (p *ModbusPlugin) Scan(ctx context.Context, info *common.HostInfo) (*base.S
 	}, nil
 }
 
-// generateCredentials Modbus通常无需凭据，返回空凭据
-func (p *ModbusPlugin) generateCredentials() []*base.Credential {
-	// Modbus协议通常无认证机制，只返回空凭据用于协议检测
-	return []*base.Credential{
-		{Username: "", Password: ""},
-	}
-}
+// 已移除未使用的 generateCredentials 方法
 
 // getDeviceInfo 获取Modbus设备信息
 func (p *ModbusPlugin) getDeviceInfo(ctx context.Context, info *common.HostInfo) string {

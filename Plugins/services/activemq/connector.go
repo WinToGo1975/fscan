@@ -172,15 +172,7 @@ func (c *ActiveMQConnector) parseSTOMPResponse(response string) (bool, error) {
 
 
 
-// getProtocolByPort 根据端口获取协议类型
-func (c *ActiveMQConnector) getProtocolByPort(port int) string {
-	switch port {
-	case 61613, 61614:
-		return "STOMP"
-	default:
-		return "STOMP" // 默认仅支持STOMP
-	}
-}
+// 已移除未使用的 getProtocolByPort 方法
 
 // GetDefaultCredentials 获取ActiveMQ默认凭据
 func (c *ActiveMQConnector) GetDefaultCredentials() []*base.Credential {

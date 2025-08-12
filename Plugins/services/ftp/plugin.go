@@ -99,17 +99,7 @@ func (p *FTPPlugin) Scan(ctx context.Context, info *common.HostInfo) (*base.Scan
 	return result, nil
 }
 
-// generateCredentials 生成FTP凭据
-func (p *FTPPlugin) generateCredentials() []*base.Credential {
-	// 获取FTP专用的用户名字典
-	usernames := common.Userdict["ftp"]
-	if len(usernames) == 0 {
-		// 默认FTP用户名
-		usernames = []string{"ftp", "ftpuser", "admin", "test", "user", "guest"}
-	}
-	
-	return base.GenerateCredentials(usernames, common.Passwords)
-}
+// 已移除未使用的 generateCredentials 方法
 
 // autoExploit 自动利用功能
 func (p *FTPPlugin) autoExploit(ctx context.Context, info *common.HostInfo, creds *base.Credential) {

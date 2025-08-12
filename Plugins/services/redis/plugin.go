@@ -164,11 +164,7 @@ func (p *RedisPlugin) IsExploitSupported(method base.ExploitType) bool {
 	return p.exploiter.IsExploitSupported(method)
 }
 
-// generateCredentials 重写凭据生成方法（Redis只需要密码）
-func (p *RedisPlugin) generateCredentials() []*base.Credential {
-	// Redis通常只需要密码，不需要用户名
-	return base.GeneratePasswordOnlyCredentials(common.Passwords)
-}
+// 已移除未使用的 generateCredentials 方法
 
 // performServiceIdentification 执行Redis服务识别（-nobr模式）
 func (p *RedisPlugin) performServiceIdentification(ctx context.Context, info *common.HostInfo) (*base.ScanResult, error) {

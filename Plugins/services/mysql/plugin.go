@@ -124,17 +124,7 @@ func (p *MySQLPlugin) IsExploitSupported(method base.ExploitType) bool {
 	return p.exploiter.IsExploitSupported(method)
 }
 
-// generateCredentials 重写凭据生成方法
-func (p *MySQLPlugin) generateCredentials() []*base.Credential {
-	// 获取MySQL专用的用户名字典
-	usernames := common.Userdict["mysql"]
-	if len(usernames) == 0 {
-		// 默认MySQL用户名
-		usernames = []string{"root", "admin", "mysql"}
-	}
-	
-	return base.GenerateCredentials(usernames, common.Passwords)
-}
+// 已移除未使用的 generateCredentials 方法
 
 // performServiceIdentification 执行MySQL服务识别（-nobr模式）
 func (p *MySQLPlugin) performServiceIdentification(ctx context.Context, info *common.HostInfo) (*base.ScanResult, error) {

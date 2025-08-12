@@ -75,17 +75,7 @@ func (p *IMAPPlugin) Scan(ctx context.Context, info *common.HostInfo) (*base.Sca
 	return result, nil
 }
 
-// generateCredentials 重写凭据生成方法
-func (p *IMAPPlugin) generateCredentials() []*base.Credential {
-	// 获取IMAP专用的用户名字典
-	usernames := common.Userdict["imap"]
-	if len(usernames) == 0 {
-		// 默认IMAP用户名
-		usernames = []string{"admin", "root", "test", "mail", "postmaster", "administrator"}
-	}
-	
-	return base.GenerateCredentials(usernames, common.Passwords)
-}
+// 已移除未使用的 generateCredentials 方法
 
 // Exploit 使用exploiter执行利用
 func (p *IMAPPlugin) Exploit(ctx context.Context, info *common.HostInfo, creds *base.Credential) (*base.ExploitResult, error) {

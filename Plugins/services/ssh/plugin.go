@@ -207,17 +207,7 @@ func (p *SSHPlugin) scanWithKey(ctx context.Context, info *common.HostInfo) *bas
 	return nil
 }
 
-// generateCredentials 重写凭据生成方法
-func (p *SSHPlugin) generateCredentials() []*base.Credential {
-	// 获取SSH专用的用户名字典
-	usernames := common.Userdict["ssh"]
-	if len(usernames) == 0 {
-		// 默认SSH用户名
-		usernames = []string{"root", "admin", "ubuntu", "centos", "user", "test"}
-	}
-	
-	return base.GenerateCredentials(usernames, common.Passwords)
-}
+// 已移除未使用的 generateCredentials 方法
 
 
 // Exploit 使用exploiter执行利用

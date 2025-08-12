@@ -94,17 +94,7 @@ func (p *LDAPPlugin) Scan(ctx context.Context, info *common.HostInfo) (*base.Sca
 	return result, nil
 }
 
-// generateCredentials 重写凭据生成方法
-func (p *LDAPPlugin) generateCredentials() []*base.Credential {
-	// 获取LDAP专用的用户名字典
-	usernames := common.Userdict["ldap"]
-	if len(usernames) == 0 {
-		// 默认LDAP用户名
-		usernames = []string{"admin", "administrator", "ldap", "root", "manager", "directory", "test", "user"}
-	}
-	
-	return base.GenerateCredentials(usernames, common.Passwords)
-}
+// 已移除未使用的 generateCredentials 方法
 
 // Exploit 使用exploiter执行利用
 func (p *LDAPPlugin) Exploit(ctx context.Context, info *common.HostInfo, creds *base.Credential) (*base.ExploitResult, error) {

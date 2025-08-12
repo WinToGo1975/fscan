@@ -103,22 +103,7 @@ func (c *MySQLConnector) Close(conn interface{}) error {
 	return nil
 }
 
-// connectWithCredentials 使用凭据创建新连接
-func (c *MySQLConnector) connectWithCredentials(ctx context.Context, originalDB *sql.DB, cred *base.Credential) (*sql.DB, error) {
-	// 从原始连接中提取主机和端口信息
-	// 这里简化处理，实际应该从原始连接字符串中解析
-	// 为了示例，我们假设可以从某种方式获取主机端口信息
-	
-	// 临时解决方案：重新构建连接字符串
-	connStr := c.buildConnectionStringWithCredentials(cred)
-	
-	db, err := sql.Open("mysql", connStr)
-	if err != nil {
-		return nil, fmt.Errorf("创建认证连接失败: %v", err)
-	}
-	
-	return db, nil
-}
+// 已移除未使用的 connectWithCredentials 方法
 
 // buildConnectionString 构建MySQL连接字符串
 // 根据是否配置SOCKS代理选择合适的连接方式
@@ -136,11 +121,7 @@ func (c *MySQLConnector) buildConnectionString(host string, port int, username, 
 	}
 }
 
-// buildConnectionStringWithCredentials 构建带凭据的连接字符串
-func (c *MySQLConnector) buildConnectionStringWithCredentials(cred *base.Credential) string {
-	// 使用保存的主机和端口信息
-	return c.buildConnectionString(c.host, c.port, cred.Username, cred.Password)
-}
+// 已移除未使用的 buildConnectionStringWithCredentials 方法
 
 // connectDirect 内存优化：直接建立MySQL连接，避免连接池开销
 // 用于单次认证场景，减少内存分配和资源浪费

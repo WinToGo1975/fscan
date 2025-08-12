@@ -85,30 +85,7 @@ func (p *CassandraPlugin) Scan(ctx context.Context, info *common.HostInfo) (*bas
 	return result, nil
 }
 
-// generateCredentials 生成Cassandra凭据
-func (p *CassandraPlugin) generateCredentials() []*base.Credential {
-	// 获取Cassandra专用的用户名字典
-	usernames := common.Userdict["cassandra"]
-	if len(usernames) == 0 {
-		// 默认Cassandra用户名（包含空用户名用于测试未授权访问）
-		usernames = []string{"", "cassandra", "admin", "root", "user"}
-	}
-	
-	// 生成凭据组合，包括空密码测试未授权访问
-	var credentials []*base.Credential
-	
-	// 首先测试未授权访问（空用户名和密码）
-	credentials = append(credentials, &base.Credential{
-		Username: "",
-		Password: "",
-	})
-	
-	// 然后生成常规用户名密码组合
-	regularCreds := base.GenerateCredentials(usernames, common.Passwords)
-	credentials = append(credentials, regularCreds...)
-	
-	return credentials
-}
+// 已移除未使用的 generateCredentials 方法
 
 // autoExploit 自动利用功能
 func (p *CassandraPlugin) autoExploit(ctx context.Context, info *common.HostInfo, creds *base.Credential) {

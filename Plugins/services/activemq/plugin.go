@@ -150,37 +150,7 @@ func (p *ActiveMQPlugin) IsExploitSupported(method base.ExploitType) bool {
 	return p.exploiter.IsExploitSupported(method)
 }
 
-// generateCredentials 重写凭据生成方法
-func (p *ActiveMQPlugin) generateCredentials() []*base.Credential {
-	// 获取ActiveMQ专用的用户名字典
-	usernames := common.Userdict["activemq"]
-	if len(usernames) == 0 {
-		// 默认ActiveMQ用户名
-		usernames = []string{
-			"admin", "test", "root", "system", "user", "guest",
-			"manager", "activemq", "mqadmin", "broker",
-		}
-	}
-	
-	// 生成基本凭据组合
-	credentials := base.GenerateCredentials(usernames, common.Passwords)
-	
-	// 添加ActiveMQ专用的默认凭据
-	defaultCreds := p.ServicePlugin.GetServiceConnector().(*ActiveMQConnector).GetDefaultCredentials()
-	credentials = append(credentials, defaultCreds...)
-	
-	// 去重处理（简化实现）
-	seen := make(map[string]bool)
-	var unique []*base.Credential
-	for _, cred := range credentials {
-		key := cred.Username + ":" + cred.Password
-		if !seen[key] {
-			seen[key] = true
-			unique = append(unique, cred)
-		}
-	}
-	return unique
-}
+// 已移除未使用的 generateCredentials 方法
 
 // performServiceIdentification 执行服务识别（-nobr模式）
 func (p *ActiveMQPlugin) performServiceIdentification(ctx context.Context, info *common.HostInfo) (*base.ScanResult, error) {
