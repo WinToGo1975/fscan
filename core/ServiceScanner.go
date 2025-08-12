@@ -144,7 +144,7 @@ func (s *ServiceScanStrategy) isPluginApplicableToAnyPort(plugin common.ScanPlug
 		return true
 	}
 
-	// 非自定义模式下，排除本地插件
+	// 服务扫描排除本地插件，但保留Web插件（有智能检测）
 	if plugin.HasType(common.PluginTypeLocal) {
 		return false
 	}
@@ -166,6 +166,11 @@ func (s *ServiceScanStrategy) isPluginApplicableToAnyPort(plugin common.ScanPlug
 
 // isNewPluginApplicableToAnyPort 检查新插件架构的插件是否对任何端口适用
 func (s *ServiceScanStrategy) isNewPluginApplicableToAnyPort(metadata *base.PluginMetadata, portSet map[int]bool, isCustomMode bool) bool {
+	// 服务扫描排除本地插件，但保留service和web类型（web有智能检测）
+	if metadata.Category == "local" {
+		return false
+	}
+
 	// 自定义模式下运行所有明确指定的插件
 	if isCustomMode {
 		return true
