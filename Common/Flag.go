@@ -51,7 +51,6 @@ var (
 	
 	RedisFile         string
 	RedisShell        string
-	DisableRedis      bool
 	RedisWritePath    string
 	RedisWriteContent string
 	RedisWriteFile    string
@@ -217,7 +216,6 @@ func Flag(Info *HostInfo) {
 	// ═════════════════════════════════════════════════
 	flag.StringVar(&RedisFile, "rf", "", i18n.GetText("flag_redis_file"))
 	flag.StringVar(&RedisShell, "rs", "", i18n.GetText("flag_redis_shell"))
-	flag.BoolVar(&DisableRedis, "noredis", false, i18n.GetText("flag_disable_redis"))
 	flag.StringVar(&RedisWritePath, "rwp", "", i18n.GetText("flag_redis_write_path"))
 	flag.StringVar(&RedisWriteContent, "rwc", "", i18n.GetText("flag_redis_write_content"))
 	flag.StringVar(&RedisWriteFile, "rwf", "", i18n.GetText("flag_redis_write_file"))

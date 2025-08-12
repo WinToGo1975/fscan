@@ -170,10 +170,6 @@ var FlagMessages = map[string]map[string]string{
 		LangZH: "Redis Shell",
 		LangEN: "Redis Shell",
 	},
-	"flag_disable_redis": {
-		LangZH: "禁用Redis扫描",
-		LangEN: "Disable Redis scan",
-	},
 	"flag_redis_write_path": {
 		LangZH: "Redis写入路径",
 		LangEN: "Redis write path",

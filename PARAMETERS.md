@@ -77,7 +77,6 @@
 | `-rwf` | Redis写入文件 | - | `-rwf /tmp/test.txt` |
 | `-rwp` | Redis写入路径 | - | `-rwp /var/www/html/` |
 | `-rwc` | Redis写入内容 | - | `-rwc "<?php phpinfo(); ?>"` |
-| `-noredis` | 禁用Redis扫描 | - | `-noredis` |
 
 ### Shell功能
 | 参数 | 说明 | 默认值 | 示例 |

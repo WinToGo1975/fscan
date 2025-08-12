@@ -86,7 +86,6 @@ type VulnExploitConfig struct {
 	// Redis利用
 	RedisFile         string `json:"redis_file"`          // Redis利用目标文件
 	RedisShell        string `json:"redis_shell"`         // Redis反弹Shell命令
-	DisableRedis      bool   `json:"disable_redis"`       // 是否禁用Redis利用测试
 	RedisWritePath    string `json:"redis_write_path"`    // Redis文件写入路径
 	RedisWriteContent string `json:"redis_write_content"` // Redis文件写入内容
 	RedisWriteFile    string `json:"redis_write_file"`    // Redis写入的源文件
