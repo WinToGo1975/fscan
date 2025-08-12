@@ -28,6 +28,7 @@ import (
 	_ "github.com/shadow1ng/fscan/plugins/services/snmp"
 	_ "github.com/shadow1ng/fscan/plugins/services/ssh"
 	_ "github.com/shadow1ng/fscan/plugins/services/telnet"
+	_ "github.com/shadow1ng/fscan/plugins/services/vnc"
 	
 	// 导入Legacy插件适配器
 	_ "github.com/shadow1ng/fscan/plugins/legacy/netbios"
