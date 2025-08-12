@@ -30,7 +30,6 @@ type TargetParserOptions struct {
 	ValidateURLs     bool   `json:"validate_urls"`
 	ResolveDomains   bool   `json:"resolve_domains"`
 	EnableStatistics bool   `json:"enable_statistics"`
-	DefaultPorts     string `json:"default_ports"`
 }
 
 // DefaultTargetParserOptions 默认目标解析器选项
@@ -43,7 +42,6 @@ func DefaultTargetParserOptions() *TargetParserOptions {
 		ValidateURLs:     DefaultValidateURLs,
 		ResolveDomains:   DefaultResolveDomains,
 		EnableStatistics: DefaultTargetEnableStatistics,
-		DefaultPorts:     DefaultPorts,
 	}
 }
 
