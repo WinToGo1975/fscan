@@ -9,35 +9,48 @@ import (
 	"net"
 )
 
-// ReadBytes 从连接读取数据直到EOF或错误
+// ReadBytes 从连接读取数据直到EOF或错误 - 改进的SMB协议处理
 func ReadBytes(conn net.Conn) ([]byte, error) {
-	size := 4096 // 缓冲区大小
-	buf := make([]byte, size)
-	var result []byte
-	var lastErr error
-
-	// 循环读取数据
-	for {
-		count, err := conn.Read(buf)
+	// 首先读取NetBIOS头部(4字节)来确定消息长度
+	headerBuf := make([]byte, 4)
+	n, err := conn.Read(headerBuf)
+	if err != nil {
+		return nil, fmt.Errorf("读取NetBIOS头部失败: %v", err)
+	}
+	if n != 4 {
+		return nil, fmt.Errorf("NetBIOS头部长度不足: %d", n)
+	}
+	
+	// 解析NetBIOS消息长度(大端序)
+	messageLength := int(headerBuf[0])<<24 | int(headerBuf[1])<<16 | int(headerBuf[2])<<8 | int(headerBuf[3])
+	
+	// 防止过大的消息长度(安全检查)
+	if messageLength > 1024*1024 { // 1MB限制
+		return nil, fmt.Errorf("消息长度过大: %d", messageLength)
+	}
+	
+	// 如果消息长度为0，只返回头部
+	if messageLength == 0 {
+		return headerBuf, nil
+	}
+	
+	// 读取完整消息体
+	messageBuf := make([]byte, messageLength)
+	totalRead := 0
+	for totalRead < messageLength {
+		n, err := conn.Read(messageBuf[totalRead:])
 		if err != nil {
-			lastErr = err
-			break
+			return nil, fmt.Errorf("读取消息体失败(已读取%d/%d字节): %v", totalRead, messageLength, err)
 		}
-
-		result = append(result, buf[0:count]...)
-
-		// 如果读取的数据小于缓冲区,说明已经读完
-		if count < size {
-			break
-		}
+		totalRead += n
 	}
-
-	// 如果读到了数据,则忽略错误
-	if len(result) > 0 {
-		return result, nil
-	}
-
-	return result, lastErr
+	
+	// 返回完整消息(头部+消息体)
+	result := make([]byte, 0, 4+messageLength)
+	result = append(result, headerBuf...)
+	result = append(result, messageBuf...)
+	
+	return result, nil
 }
 
 // 默认AES加密密钥
