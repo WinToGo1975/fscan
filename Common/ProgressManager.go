@@ -31,11 +31,23 @@ type ProgressManager struct {
 	
 	// 输出缓冲相关
 	outputMutex      sync.Mutex
+	
+	// 活跃指示器相关
+	spinnerIndex     int
+	lastActivity     time.Time
+	activityTicker   *time.Ticker
+	stopActivityChan chan struct{}
 }
 
 var (
 	globalProgressManager *ProgressManager
 	progressMutex         sync.Mutex
+	
+	// 活跃指示器字符序列（旋转动画）
+	spinnerChars = []string{"|", "/", "-", "\\"}
+	
+	// 活跃指示器更新间隔
+	activityUpdateInterval = 500 * time.Millisecond
 )
 
 // GetProgressManager 获取全局进度条管理器
@@ -69,9 +81,14 @@ func (pm *ProgressManager) InitProgress(total int64, description string) {
 	pm.startTime = time.Now()
 	pm.isActive = true
 	pm.enabled = true
+	pm.lastActivity = time.Now()
+	pm.spinnerIndex = 0
 	
 	// 为进度条保留空间
 	pm.setupProgressSpace()
+	
+	// 启动活跃指示器
+	pm.startActivityIndicator()
 	
 	// 初始显示进度条
 	pm.renderProgress()
@@ -91,6 +108,9 @@ func (pm *ProgressManager) UpdateProgress(increment int64) {
 		pm.current = pm.total
 	}
 	
+	// 更新活跃时间
+	pm.lastActivity = time.Now()
+	
 	pm.renderProgress()
 }
 
@@ -109,6 +129,9 @@ func (pm *ProgressManager) FinishProgress() {
 	
 	pm.current = pm.total
 	pm.renderProgress()
+	
+	// 停止活跃指示器
+	pm.stopActivityIndicator()
 	
 	// 显示完成信息
 	pm.showCompletionInfo()
@@ -140,7 +163,8 @@ func (pm *ProgressManager) renderProgress() {
 // generateProgressBar 生成进度条字符串
 func (pm *ProgressManager) generateProgressBar() string {
 	if pm.total == 0 {
-		return fmt.Sprintf("%s: 等待中...", pm.description)
+		spinner := pm.getActivityIndicator()
+		return fmt.Sprintf("%s %s 等待中...", pm.description, spinner)
 	}
 	
 	percentage := float64(pm.current) / float64(pm.total) * 100
@@ -197,9 +221,12 @@ func (pm *ProgressManager) generateProgressBar() string {
 		bar += "|"
 	}
 	
+	// 生成活跃指示器
+	spinner := pm.getActivityIndicator()
+	
 	// 构建基础进度条
-	baseProgress := fmt.Sprintf("%s %6.1f%% %s (%d/%d)%s%s", 
-		pm.description, percentage, bar, pm.current, pm.total, speedStr, eta)
+	baseProgress := fmt.Sprintf("%s %s %6.1f%% %s (%d/%d)%s%s", 
+		pm.description, spinner, percentage, bar, pm.current, pm.total, speedStr, eta)
 	
 	// 添加并发状态
 	if concurrencyStatus != "" {
@@ -326,4 +353,65 @@ func (pm *ProgressManager) renderProgressUnsafe() {
 	
 	// 刷新输出
 	os.Stdout.Sync()
+}
+
+// =============================================================================
+// 活跃指示器相关方法
+// =============================================================================
+
+// startActivityIndicator 启动活跃指示器
+func (pm *ProgressManager) startActivityIndicator() {
+	// 防止重复启动
+	if pm.activityTicker != nil {
+		return
+	}
+	
+	pm.activityTicker = time.NewTicker(activityUpdateInterval)
+	pm.stopActivityChan = make(chan struct{})
+	
+	go func() {
+		for {
+			select {
+			case <-pm.activityTicker.C:
+				// 只有在活跃状态下才更新指示器
+				if pm.isActive && pm.enabled {
+					pm.mu.Lock()
+					pm.spinnerIndex = (pm.spinnerIndex + 1) % len(spinnerChars)
+					pm.mu.Unlock()
+					
+					// 只有在长时间没有进度更新时才重新渲染
+					// 这样可以避免频繁更新时的性能问题
+					if time.Since(pm.lastActivity) > 2*time.Second {
+						pm.renderProgress()
+					}
+				}
+			case <-pm.stopActivityChan:
+				return
+			}
+		}
+	}()
+}
+
+// stopActivityIndicator 停止活跃指示器
+func (pm *ProgressManager) stopActivityIndicator() {
+	if pm.activityTicker != nil {
+		pm.activityTicker.Stop()
+		pm.activityTicker = nil
+	}
+	
+	if pm.stopActivityChan != nil {
+		close(pm.stopActivityChan)
+		pm.stopActivityChan = nil
+	}
+}
+
+// getActivityIndicator 获取当前活跃指示器字符
+func (pm *ProgressManager) getActivityIndicator() string {
+	// 如果最近有活动（2秒内），显示静态指示器
+	if time.Since(pm.lastActivity) <= 2*time.Second {
+		return "●" // 实心圆表示活跃
+	}
+	
+	// 如果长时间没有活动，显示旋转指示器表明程序仍在运行
+	return spinnerChars[pm.spinnerIndex]
 }
