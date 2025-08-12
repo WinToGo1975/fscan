@@ -1,58 +1,62 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"os"
-	"sort"
 
+	"github.com/shadow1ng/fscan/app"
 	"github.com/shadow1ng/fscan/common"
-	"github.com/shadow1ng/fscan/core"
-	"github.com/shadow1ng/fscan/plugins/base"
 )
 
-// initLocalPlugins 初始化本地插件列表
-func initLocalPlugins() {
-	var localPlugins []string
+func main() {
+	// 创建应用容器
+	container := app.NewContainer()
 	
-	// 获取所有注册的插件
-	allPlugins := base.GlobalPluginRegistry.GetAll()
+	// 第一阶段：基础初始化（插件系统）
+	if err := container.Initialize(); err != nil {
+		handleError("基础初始化失败", err)
+	}
+	defer container.Cleanup()
 	
-	for _, pluginName := range allPlugins {
-		metadata := base.GlobalPluginRegistry.GetMetadata(pluginName)
-		if metadata != nil && metadata.Category == "local" {
-			localPlugins = append(localPlugins, pluginName)
-		}
+	// 第二阶段：解析配置
+	var info common.HostInfo
+	common.Flag(&info)
+	
+	// 第三阶段：日志初始化（依赖于flag解析）
+	logInit := &app.LoggerInitializer{}
+	if err := logInit.Initialize(); err != nil {
+		handleError("日志初始化失败", err)
 	}
 	
-	// 排序以保持一致性
-	sort.Strings(localPlugins)
+	// 第四阶段：参数解析和验证
+	if err := common.Parse(&info); err != nil {
+		handleError("参数解析失败", err)
+	}
 	
-	// 设置全局变量
-	common.LocalPluginsList = localPlugins
+	// 第五阶段：输出系统初始化
+	outputInit := &app.OutputInitializer{}
+	if err := outputInit.Initialize(); err != nil {
+		handleError("输出初始化失败", err)  
+	}
+	
+	// 第六阶段：执行扫描
+	ctx := context.Background()
+	if err := container.RunScan(ctx, info); err != nil {
+		handleError("扫描失败", err)
+	}
 }
 
-func main() {
-	// 初始化本地插件列表
-	initLocalPlugins()
-	
-	var Info common.HostInfo
-	common.Flag(&Info)
-
-	// 在flag解析后初始化logger，确保LogLevel参数生效
-	common.InitLogger()
-
-	// 解析 CLI 参数
-	if err := common.Parse(&Info); err != nil {
+func handleError(msg string, err error) {
+	// 检查是否是应用程序错误
+	if appErr, ok := err.(*app.AppError); ok {
+		common.LogError(fmt.Sprintf("%s: %s", msg, appErr.Message))
+		if appErr.Cause != nil {
+			common.LogError(fmt.Sprintf("详细错误: %v", appErr.Cause))
+		}
+		os.Exit(appErr.Code)
+	} else {
+		common.LogError(fmt.Sprintf("%s: %v", msg, err))
 		os.Exit(1)
 	}
-
-	// 初始化输出系统，如果失败则直接退出
-	if err := common.InitOutput(); err != nil {
-		common.LogError(fmt.Sprintf("初始化输出系统失败: %v", err))
-		os.Exit(1)
-	}
-	defer common.CloseOutput()
-
-	// 执行 CLI 扫描逻辑
-	core.RunScan(Info)
 }

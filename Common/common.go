@@ -30,12 +30,8 @@ type ScanPlugin = base.ScanPlugin
 
 // 插件类型常量
 const (
-	PluginTypeService = base.PluginTypeService
-	PluginTypeWeb     = base.PluginTypeWeb
-	PluginTypeLocal   = base.PluginTypeLocal
-	PluginTypeBrute   = base.PluginTypeBrute
-	PluginTypePoc     = base.PluginTypePoc
-	PluginTypeScan    = base.PluginTypeScan
+	PluginTypeWeb   = base.PluginTypeWeb
+	PluginTypeLocal = base.PluginTypeLocal
 )
 
 // 全局插件管理器
@@ -59,22 +55,22 @@ var loggerMutex sync.Mutex
 func getGlobalLogger() *logging.Logger {
 	loggerMutex.Lock()
 	defer loggerMutex.Unlock()
-	
+
 	if globalLogger == nil {
 		level := getLogLevelFromString(LogLevel)
 		config := &logging.LoggerConfig{
-			Level: level, 
-			EnableColor: !NoColor, 
-			SlowOutput: false,
-			ShowProgress: ShowProgress, 
-			StartTime: StartTime,
+			Level:        level,
+			EnableColor:  !NoColor,
+			SlowOutput:   false,
+			ShowProgress: ShowProgress,
+			StartTime:    StartTime,
 		}
 		globalLogger = logging.NewLogger(config)
 		if ProgressBar != nil {
 			globalLogger.SetProgressBar(ProgressBar)
 		}
 		globalLogger.SetOutputMutex(&OutputMutex)
-		
+
 		// 设置协调输出函数，使用LogWithProgress
 		globalLogger.SetCoordinatedOutput(LogWithProgress)
 	}
@@ -105,18 +101,18 @@ func getLogLevelFromString(levelStr string) logging.LogLevel {
 }
 
 // 日志函数
-func InitLogger() { 
+func InitLogger() {
 	loggerMutex.Lock()
 	globalLogger = nil
 	loggerMutex.Unlock()
-	getGlobalLogger().Initialize() 
+	getGlobalLogger().Initialize()
 }
 
-func LogDebug(msg string)       { getGlobalLogger().Debug(msg) }
-func LogBase(msg string)        { getGlobalLogger().Base(msg) }
-func LogInfo(msg string)        { getGlobalLogger().Info(msg) }
-func LogSuccess(result string)  { getGlobalLogger().Success(result) }
-func LogError(errMsg string)    { getGlobalLogger().Error(errMsg) }
+func LogDebug(msg string)      { getGlobalLogger().Debug(msg) }
+func LogBase(msg string)       { getGlobalLogger().Base(msg) }
+func LogInfo(msg string)       { getGlobalLogger().Info(msg) }
+func LogSuccess(result string) { getGlobalLogger().Success(result) }
+func LogError(errMsg string)   { getGlobalLogger().Error(errMsg) }
 
 // =============================================================================
 // 输出系统简化接口
@@ -128,7 +124,7 @@ func InitOutput() error {
 	if Outputfile == "" {
 		return fmt.Errorf("output file not specified")
 	}
-	
+
 	var format output.OutputFormat
 	switch OutputFormat {
 	case "txt":
@@ -182,7 +178,7 @@ func WrapperTcpWithContext(ctx context.Context, network, address string) (net.Co
 			Address: Socks5Proxy,
 			Timeout: time.Second * 10,
 		}
-		
+
 		proxyManager := proxy.NewProxyManager(proxyConfig)
 		dialer, err := proxyManager.GetDialer()
 		if err != nil {
@@ -191,11 +187,11 @@ func WrapperTcpWithContext(ctx context.Context, network, address string) (net.Co
 			var d net.Dialer
 			return d.DialContext(ctx, network, address)
 		}
-		
+
 		LogDebug(fmt.Sprintf("使用SOCKS5代理连接: %s -> %s", Socks5Proxy, address))
 		return dialer.DialContext(ctx, network, address)
 	}
-	
+
 	// 没有配置代理，使用直连
 	var d net.Dialer
 	return d.DialContext(ctx, network, address)
@@ -210,7 +206,7 @@ func WrapperTlsWithContext(ctx context.Context, network, address string, config 
 			Address: Socks5Proxy,
 			Timeout: time.Second * 10,
 		}
-		
+
 		proxyManager := proxy.NewProxyManager(proxyConfig)
 		tlsDialer, err := proxyManager.GetTLSDialer()
 		if err != nil {
@@ -219,11 +215,11 @@ func WrapperTlsWithContext(ctx context.Context, network, address string, config 
 			d := &tls.Dialer{Config: config}
 			return d.DialContext(ctx, network, address)
 		}
-		
+
 		LogDebug(fmt.Sprintf("使用SOCKS5代理TLS连接: %s -> %s", Socks5Proxy, address))
 		return tlsDialer.DialTLSContext(ctx, network, address, config)
 	}
-	
+
 	// 没有配置代理，使用直连
 	d := &tls.Dialer{Config: config}
 	return d.DialContext(ctx, network, address)
