@@ -69,10 +69,8 @@ func (p *RedisPlugin) Scan(ctx context.Context, info *common.HostInfo) (*base.Sc
 	if unauthorizedResult != nil && unauthorizedResult.Success {
 		common.LogSuccess(i18n.GetText("redis_unauth_success", target))
 		
-		// 如果启用了利用功能，执行自动利用
-		if !common.DisableExploit { // 使用DisableExploit控制利用功能
-			go p.autoExploit(context.Background(), info, nil) // 未授权访问不需要凭据
-		}
+		// Redis利用功能由明确的用户参数控制(-rwp, -rf, -rs)，无需-ne参数控制
+		go p.autoExploit(context.Background(), info, nil) // 未授权访问不需要凭据
 		
 		return unauthorizedResult, nil
 	}
@@ -91,8 +89,8 @@ func (p *RedisPlugin) Scan(ctx context.Context, info *common.HostInfo) (*base.Sc
 	common.LogSuccess(i18n.GetText("redis_weak_pwd_success", 
 		target, result.Credentials[0].Password))
 	
-	// 如果扫描成功并且启用了利用功能，执行自动利用
-	if result.Success && len(result.Credentials) > 0 && !common.DisableExploit {
+	// Redis利用功能由明确的用户参数控制(-rwp, -rf, -rs)，无需-ne参数控制
+	if result.Success && len(result.Credentials) > 0 {
 		go p.autoExploit(context.Background(), info, result.Credentials[0])
 	}
 	

@@ -72,10 +72,7 @@ func (p *FTPPlugin) Scan(ctx context.Context, info *common.HostInfo) (*base.Scan
 		target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
 		common.LogSuccess(i18n.GetText("ftp_anonymous_success", target))
 		
-		// 自动利用匿名访问
-		if !common.DisableExploit {
-			p.autoExploit(context.Background(), info, anonymousCred)
-		}
+		// FTP插件不提供利用功能，仅记录匿名访问
 		
 		return result, nil
 	}
@@ -91,34 +88,14 @@ func (p *FTPPlugin) Scan(ctx context.Context, info *common.HostInfo) (*base.Scan
 	cred := result.Credentials[0]
 	common.LogSuccess(i18n.GetText("ftp_weak_pwd_success", target, cred.Username, cred.Password))
 	
-	// 自动利用功能（可通过-ne参数禁用）
-	if result.Success && len(result.Credentials) > 0 && !common.DisableExploit {
-		p.autoExploit(context.Background(), info, result.Credentials[0])
-	}
+	// FTP插件不提供利用功能，仅进行弱密码扫描
 	
 	return result, nil
 }
 
 // 已移除未使用的 generateCredentials 方法
 
-// autoExploit 自动利用功能
-func (p *FTPPlugin) autoExploit(ctx context.Context, info *common.HostInfo, creds *base.Credential) {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
-	common.LogDebug(i18n.GetText("plugin_exploit_start", "FTP", target))
-	
-	// 执行利用操作
-	result, err := p.exploiter.Exploit(ctx, info, creds)
-	if err != nil {
-		common.LogError(i18n.GetText("plugin_exploit_failed", "FTP", err))
-		return
-	}
-	
-	// 处理利用结果
-	if result != nil && result.Success {
-		// SaveExploitResult会自动使用LogSuccess显示红色利用成功消息
-		base.SaveExploitResult(info, result, "FTP")
-	}
-}
+// autoExploit方法已移除 - FTP插件不提供利用功能
 
 // Exploit 使用exploiter执行利用
 func (p *FTPPlugin) Exploit(ctx context.Context, info *common.HostInfo, creds *base.Credential) (*base.ExploitResult, error) {

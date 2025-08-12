@@ -83,45 +83,12 @@ func (p *ActiveMQPlugin) Scan(ctx context.Context, info *common.HostInfo) (*base
 	// 专注于STOMP协议的成功消息
 	common.LogSuccess(i18n.GetText("activemq_stomp_scan_success", target, cred.Username, cred.Password))
 	
-	// 自动利用功能（可通过-ne参数禁用）
-	if result.Success && len(result.Credentials) > 0 && !common.DisableExploit {
-		// 同步执行利用攻击，确保显示结果
-		p.autoExploit(context.Background(), info, result.Credentials[0])
-	}
+	// ActiveMQ插件不提供利用功能，仅进行弱密码扫描
 	
 	return result, nil
 }
 
-// autoExploit 自动利用
-func (p *ActiveMQPlugin) autoExploit(ctx context.Context, info *common.HostInfo, creds *base.Credential) {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
-	common.LogDebug(i18n.GetText("plugin_exploit_start", "ActiveMQ", target))
-	
-	// 执行利用
-	result, err := p.exploiter.Exploit(ctx, info, creds)
-	if err != nil {
-		common.LogDebug(i18n.GetText("plugin_exploit_failed", "ActiveMQ", err))
-		return
-	}
-	
-	if result != nil && result.Success {
-		// 使用利用结果中的Method字段作为方法名称
-		methodName := result.Method
-		if methodName == "" {
-			methodName = p.getExploitMethodName(result.Type)
-		}
-		
-		// 只显示一次完整的利用结果
-		if result.Output != "" {
-			common.LogSuccess(fmt.Sprintf("ActiveMQ %s %s 利用成功 输出: %s", target, methodName, result.Output))
-		} else {
-			common.LogSuccess(fmt.Sprintf("ActiveMQ %s %s 利用成功", target, methodName))
-		}
-		
-		// 保存利用结果（不显示额外日志）
-		// base.SaveExploitResult(info, result, "ActiveMQ")
-	}
-}
+// autoExploit方法已移除 - ActiveMQ插件不提供利用功能
 
 // getExploitMethodName 获取利用方法的中文名称
 func (p *ActiveMQPlugin) getExploitMethodName(method base.ExploitType) string {

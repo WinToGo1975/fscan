@@ -82,32 +82,12 @@ func (p *MySQLPlugin) Scan(ctx context.Context, info *common.HostInfo) (*base.Sc
 	cred := result.Credentials[0]
 	common.LogSuccess(i18n.GetText("mysql_scan_success", target, cred.Username, cred.Password))
 	
-	// 自动利用功能（可通过-ne参数禁用）
-	if result.Success && len(result.Credentials) > 0 && !common.DisableExploit {
-		// 异步执行利用攻击，避免阻塞扫描进程
-		go p.autoExploit(context.Background(), info, result.Credentials[0])
-	}
+	// MySQL插件不提供利用功能，仅进行弱密码扫描
 	
 	return result, nil
 }
 
-// autoExploit 自动利用
-func (p *MySQLPlugin) autoExploit(ctx context.Context, info *common.HostInfo, creds *base.Credential) {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
-	common.LogDebug(i18n.GetText("plugin_exploit_start", "MySQL", target))
-	
-	// 执行利用
-	result, err := p.exploiter.Exploit(ctx, info, creds)
-	if err != nil {
-		common.LogError(i18n.GetText("plugin_exploit_failed", "MySQL", err))
-		return
-	}
-	
-	if result != nil && result.Success {
-		common.LogSuccess(i18n.GetText("plugin_exploit_success", "MySQL", i18n.GetExploitMethodName(result.Method)))
-		base.SaveExploitResult(info, result, "MySQL")
-	}
-}
+// autoExploit方法已移除 - MySQL插件不提供利用功能
 
 // Exploit 手动利用接口
 func (p *MySQLPlugin) Exploit(ctx context.Context, info *common.HostInfo, creds *base.Credential) (*base.ExploitResult, error) {
