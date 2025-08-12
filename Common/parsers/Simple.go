@@ -108,11 +108,7 @@ func ParsePort(ports string) []int {
 	return result
 }
 
-// ParsePortsFromString 从字符串解析端口列表
-// 保持与 ParsePortsFromString 的接口兼容性
-func ParsePortsFromString(portsStr string) []int {
-	return ParsePort(portsStr)
-}
+// 已移除未使用的 ParsePortsFromString 方法
 
 // =============================================================================
 // 辅助函数

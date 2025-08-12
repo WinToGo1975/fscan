@@ -85,49 +85,15 @@ func InitializePluginSystem() error {
 	return nil
 }
 
-// GetAllPlugins 获取所有已注册插件名称
-func GetAllPlugins() []string {
-	return base.GlobalPluginRegistry.GetAll()
-}
+// 已移除未使用的 GetAllPlugins 方法
 
-// GetPluginMetadata 获取插件元数据
-func GetPluginMetadata(name string) *base.PluginMetadata {
-	return base.GlobalPluginRegistry.GetMetadata(name)
-}
+// 已移除未使用的 GetPluginMetadata 方法
 
-// CreatePlugin 创建插件实例
-func CreatePlugin(name string) (base.Plugin, error) {
-	return base.GlobalPluginRegistry.Create(name)
-}
+// 已移除未使用的 CreatePlugin 方法
 
-// GetPluginsByCategory 按类别获取插件
-func GetPluginsByCategory(category string) []string {
-	var plugins []string
-	for _, name := range base.GlobalPluginRegistry.GetAll() {
-		if metadata := base.GlobalPluginRegistry.GetMetadata(name); metadata != nil {
-			if metadata.Category == category {
-				plugins = append(plugins, name)
-			}
-		}
-	}
-	return plugins
-}
+// 已移除未使用的 GetPluginsByCategory 方法
 
-// GetPluginsByPort 按端口获取插件  
-func GetPluginsByPort(port int) []string {
-	var plugins []string
-	for _, name := range base.GlobalPluginRegistry.GetAll() {
-		if metadata := base.GlobalPluginRegistry.GetMetadata(name); metadata != nil {
-			for _, p := range metadata.Ports {
-				if p == port {
-					plugins = append(plugins, name)
-					break
-				}
-			}
-		}
-	}
-	return plugins
-}
+// 已移除未使用的 GetPluginsByPort 方法
 
 // init 自动初始化插件系统
 func init() {

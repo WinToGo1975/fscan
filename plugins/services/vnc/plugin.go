@@ -156,33 +156,7 @@ func (p *VNCPlugin) IsExploitSupported(method base.ExploitType) bool {
 	return p.exploiter.IsExploitSupported(method)
 }
 
-// performServiceIdentification 执行VNC服务识别（-nobr模式）
-func (p *VNCPlugin) performServiceIdentification(ctx context.Context, info *common.HostInfo) (*base.ScanResult, error) {
-	// 尝试连接到VNC服务进行识别
-	conn, err := p.connector.Connect(ctx, info)
-	if err != nil {
-		return &base.ScanResult{
-			Success: false,
-			Service: "Unknown",
-			Banner:  "",
-			Error:   fmt.Errorf("服务不可访问"),
-		}, nil
-	}
-	
-	connectionInfo := conn.(map[string]interface{})
-	version := connectionInfo["version"].(string)
-	
-	return &base.ScanResult{
-		Success: true,
-		Service: "VNC",
-		Banner:  fmt.Sprintf("VNC服务 %s", version),
-		Extra: map[string]interface{}{
-			"version":    version,
-			"identified": true,
-			"protocol":   "VNC",
-		},
-	}, nil
-}
+// 已移除未使用的 performServiceIdentification 方法
 
 // RegisterVNCPlugin 注册VNC插件
 func RegisterVNCPlugin() {

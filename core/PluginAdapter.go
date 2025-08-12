@@ -34,45 +34,11 @@ func (pa *PluginAdapter) PluginExists(name string) bool {
 	return metadata != nil
 }
 
-// GetPluginPorts 获取插件支持的端口
-func (pa *PluginAdapter) GetPluginPorts(name string) []int {
-	metadata := pa.registry.GetMetadata(name)
-	if metadata != nil {
-		return metadata.Ports
-	}
-	return []int{}
-}
+// 已移除未使用的 GetPluginPorts 方法
 
-// GetPluginsByPort 根据端口获取支持的插件
-func (pa *PluginAdapter) GetPluginsByPort(port int) []string {
-	var plugins []string
-	for _, name := range pa.registry.GetAll() {
-		metadata := pa.registry.GetMetadata(name)
-		if metadata != nil {
-			for _, p := range metadata.Ports {
-				if p == port {
-					plugins = append(plugins, name)
-					break
-				}
-			}
-		}
-	}
-	return plugins
-}
+// 已移除未使用的 GetPluginsByPort 方法
 
-// GetPluginsByType 根据类型获取插件
-func (pa *PluginAdapter) GetPluginsByType(pluginType string) []string {
-	var plugins []string
-	for _, name := range pa.registry.GetAll() {
-		metadata := pa.registry.GetMetadata(name)
-		if metadata != nil {
-			if metadata.Category == pluginType {
-				plugins = append(plugins, name)
-			}
-		}
-	}
-	return plugins
-}
+// 已移除未使用的 GetPluginsByType 方法
 
 // ScanWithPlugin 使用插件进行扫描
 func (pa *PluginAdapter) ScanWithPlugin(pluginName string, info *common.HostInfo) error {
@@ -103,38 +69,10 @@ func (pa *PluginAdapter) ScanWithPlugin(pluginName string, info *common.HostInfo
 	return nil
 }
 
-// FilterPluginsByType 按类型过滤插件名称
-func FilterPluginsByType(pluginType string) func(name string) bool {
-	return func(name string) bool {
-		metadata := GlobalPluginAdapter.registry.GetMetadata(name)
-		if metadata == nil {
-			return false
-		}
-		
-		switch pluginType {
-		case common.PluginTypeService:
-			return metadata.Category == "service"
-		case common.PluginTypeWeb:
-			return metadata.Category == "web"
-		case common.PluginTypeLocal:
-			return metadata.Category == "local"
-		default:
-			return true
-		}
-	}
-}
+// 已移除未使用的 FilterPluginsByType 方法
 
-// GetServicePlugins 获取所有服务插件
-func GetServicePlugins() []string {
-	return GlobalPluginAdapter.GetPluginsByType("service")
-}
+// 已移除未使用的 GetServicePlugins 方法
 
-// GetWebPlugins 获取所有Web插件
-func GetWebPlugins() []string {
-	return GlobalPluginAdapter.GetPluginsByType("web")
-}
+// 已移除未使用的 GetWebPlugins 方法
 
-// GetLocalPlugins 获取所有本地插件
-func GetLocalPlugins() []string {
-	return GlobalPluginAdapter.GetPluginsByType("local")
-}
+// 已移除未使用的 GetLocalPlugins 方法

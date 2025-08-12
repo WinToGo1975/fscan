@@ -1,7 +1,6 @@
 package base
 
 import (
-	"fmt"
 	"sync"
 )
 
@@ -126,41 +125,7 @@ func (p *ScanPlugin) GetInfo() map[string]interface{} {
 // 插件管理器方法
 // =============================================================================
 
-// RegisterPlugin 注册插件
-func (pm *PluginManager) RegisterPlugin(plugin *ScanPlugin) error {
-	if plugin == nil {
-		return fmt.Errorf("plugin cannot be nil")
-	}
-	if plugin.Name == "" {
-		return fmt.Errorf("plugin name cannot be empty")
-	}
-	if plugin.ScanFunc == nil {
-		return fmt.Errorf("plugin scan function cannot be nil")
-	}
-
-	pm.mu.Lock()
-	defer pm.mu.Unlock()
-
-	// 检查插件是否已存在
-	if _, exists := pm.plugins[plugin.Name]; exists {
-		return fmt.Errorf("plugin %s already registered", plugin.Name)
-	}
-
-	// 注册插件
-	pm.plugins[plugin.Name] = plugin
-
-	// 按类型索引
-	for _, pluginType := range plugin.Types {
-		pm.types[pluginType] = append(pm.types[pluginType], plugin)
-	}
-
-	// 按端口索引
-	for _, port := range plugin.Ports {
-		pm.ports[port] = append(pm.ports[port], plugin)
-	}
-
-	return nil
-}
+// 已移除未使用的 RegisterPlugin 方法
 
 // ========================================================================================
 // 未使用的插件管理器方法已删除（死代码清理）
@@ -172,89 +137,11 @@ func (pm *PluginManager) RegisterPlugin(plugin *ScanPlugin) error {
 // 全局插件管理函数 (保持向后兼容)
 // =============================================================================
 
-// RegisterPlugin 注册插件到全局管理器
-func RegisterPlugin(name string, plugin ScanPlugin) error {
-	// 转换为新的插件结构
-	newPlugin := &ScanPlugin{
-		Name:     name,
-		Ports:    plugin.Ports,
-		Types:    plugin.Types,
-		Enabled:  true,
-		ScanFunc: plugin.ScanFunc,
-	}
-	
-	// 注册到新的插件管理器
-	err := globalPluginManager.RegisterPlugin(newPlugin)
-	if err != nil {
-		return err
-	}
-	
-	// 同时更新Legacy管理器以保持向后兼容
-	LegacyPluginManager[name] = plugin
-	
-	return nil
-}
+// 已移除未使用的 RegisterPlugin 方法
 
-// Clear 清理所有插件（防止内存泄漏）
-func (pm *PluginManager) Clear() {
-	pm.mu.Lock()
-	defer pm.mu.Unlock()
-	
-	// 清理插件实例
-	for name, plugin := range pm.plugins {
-		// ScanPlugin结构不包含Cleanup方法，直接删除即可
-		_ = plugin // 避免未使用变量警告
-		delete(pm.plugins, name)
-	}
-	
-	// 清理索引
-	for typeKey := range pm.types {
-		delete(pm.types, typeKey)
-	}
-	for portKey := range pm.ports {
-		delete(pm.ports, portKey)
-	}
-	
-	// 清理Legacy管理器
-	for k := range LegacyPluginManager {
-		delete(LegacyPluginManager, k)
-	}
-}
+// 已移除未使用的 Clear 方法
 
-// ClearPluginsByType 清理指定类型的插件
-func (pm *PluginManager) ClearPluginsByType(pluginType string) {
-	pm.mu.Lock()
-	defer pm.mu.Unlock()
-	
-	plugins := pm.types[pluginType]
-	for _, plugin := range plugins {
-		// ScanPlugin结构不包含Cleanup方法，直接删除即可
-		delete(pm.plugins, plugin.Name)
-	}
-	delete(pm.types, pluginType)
-	
-	// 同步清理端口索引
-	for port, portPlugins := range pm.ports {
-		filtered := make([]*ScanPlugin, 0)
-		for _, plugin := range portPlugins {
-			found := false
-			for _, typePlugin := range plugins {
-				if plugin == typePlugin {
-					found = true
-					break
-				}
-			}
-			if !found {
-				filtered = append(filtered, plugin)
-			}
-		}
-		if len(filtered) == 0 {
-			delete(pm.ports, port)
-		} else {
-			pm.ports[port] = filtered
-		}
-	}
-}
+// 已移除未使用的 ClearPluginsByType 方法
 
 // GetGlobalPluginManager 方法已删除（死代码清理）
 

@@ -187,7 +187,4 @@ func executeScanTask(pluginName string, target common.HostInfo, ch *chan struct{
 }
 
 
-// Scan 入口函数，向后兼容旧的调用方式
-func Scan(info common.HostInfo) {
-	RunScan(info)
-}
+// 已移除未使用的 Scan 方法

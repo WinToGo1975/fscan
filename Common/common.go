@@ -45,12 +45,7 @@ var PluginManager = base.LegacyPluginManager
 // 核心功能导出 - 直接调用对应模块
 // =============================================================================
 
-// 插件系统
-func RegisterPlugin(name string, plugin ScanPlugin) {
-	if err := base.RegisterPlugin(name, plugin); err != nil {
-		LogError("Failed to register plugin " + name + ": " + err.Error())
-	}
-}
+// 已移除未使用的 RegisterPlugin 方法
 
 // GetGlobalPluginManager 函数已删除（死代码清理）
 
