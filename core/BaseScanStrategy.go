@@ -3,17 +3,9 @@ package core
 import (
 	"fmt"
 	"github.com/shadow1ng/fscan/common"
-	"github.com/shadow1ng/fscan/common/i18n"
-	"github.com/shadow1ng/fscan/plugins/base"
+	"github.com/shadow1ng/fscan/plugins"
 	"strings"
 )
-
-/*
-BaseScanStrategy.go - 扫描策略基础类
-
-提供所有扫描策略的通用功能，包括插件管理、验证、
-日志输出等，减少代码重复并提升维护性。
-*/
 
 // PluginFilterType 插件过滤类型
 type PluginFilterType int
@@ -39,22 +31,8 @@ func NewBaseScanStrategy(name string, filterType PluginFilterType) *BaseScanStra
 	}
 }
 
-// =============================================================================
-// 插件管理通用方法
-// =============================================================================
-
-// GetPlugins 获取插件列表（通用实现）
+// GetPlugins 获取插件列表（简化版）
 func (b *BaseScanStrategy) GetPlugins() ([]string, bool) {
-	// 本地模式优先使用LocalPlugin参数
-	if b.filterType == FilterLocal && common.LocalPlugin != "" {
-		if GlobalPluginAdapter.PluginExists(common.LocalPlugin) {
-			return []string{common.LocalPlugin}, true
-		} else {
-			common.LogError(fmt.Sprintf("指定的本地插件 '%s' 不存在", common.LocalPlugin))
-			return []string{}, true
-		}
-	}
-
 	// 如果指定了特定插件且不是"all"
 	if common.ScanMode != "" && common.ScanMode != "all" {
 		requestedPlugins := parsePluginList(common.ScanMode)
@@ -62,10 +40,10 @@ func (b *BaseScanStrategy) GetPlugins() ([]string, bool) {
 			requestedPlugins = []string{common.ScanMode}
 		}
 
-		// 验证插件是否存在（使用新插件系统）
+		// 验证插件是否存在
 		var validPlugins []string
 		for _, name := range requestedPlugins {
-			if GlobalPluginAdapter.PluginExists(name) {
+			if plugins.GetPlugin(name) != nil {
 				validPlugins = append(validPlugins, name)
 			}
 		}
@@ -73,52 +51,18 @@ func (b *BaseScanStrategy) GetPlugins() ([]string, bool) {
 		return validPlugins, true
 	}
 
-	// 未指定或使用"all"：获取所有插件，由IsPluginApplicable做类型过滤
-	return GlobalPluginAdapter.GetAllPluginNames(), false
+	// 未指定或使用"all"：获取所有插件
+	return plugins.GetAllPlugins(), false
 }
 
-// GetApplicablePlugins 获取适用的插件列表（用于日志显示）
-func (b *BaseScanStrategy) GetApplicablePlugins(allPlugins []string, isCustomMode bool) []string {
+// IsPluginApplicable 判断插件是否适用（传统接口兼容）
+func (b *BaseScanStrategy) IsPluginApplicable(plugin common.ScanPlugin, targetPort int, isCustomMode bool) bool {
+	// 自定义模式下运行所有明确指定的插件
 	if isCustomMode {
-		return allPlugins
-	}
-
-	var applicablePlugins []string
-	for _, pluginName := range allPlugins {
-		if !GlobalPluginAdapter.PluginExists(pluginName) {
-			continue
-		}
-
-		if b.isPluginTypeMatchedByName(pluginName) {
-			applicablePlugins = append(applicablePlugins, pluginName)
-		}
-	}
-
-	return applicablePlugins
-}
-
-// isPluginTypeMatchedByName 根据插件名称检查类型是否匹配过滤器
-func (b *BaseScanStrategy) isPluginTypeMatchedByName(pluginName string) bool {
-	metadata := GlobalPluginAdapter.registry.GetMetadata(pluginName)
-	if metadata == nil {
-		return false
-	}
-
-	switch b.filterType {
-	case FilterLocal:
-		return metadata.Category == "local"
-	case FilterService:
-		// 服务扫描允许service类型，以及通过智能检测的web类型（在上层逻辑中处理）
-		return metadata.Category == "service" || metadata.Category == "web"
-	case FilterWeb:
-		return metadata.Category == "web"
-	default:
 		return true
 	}
-}
 
-// isPluginTypeMatched 检查插件类型是否匹配过滤器
-func (b *BaseScanStrategy) isPluginTypeMatched(plugin common.ScanPlugin) bool {
+	// 检查插件类型过滤
 	switch b.filterType {
 	case FilterLocal:
 		return plugin.HasType(common.PluginTypeLocal)
@@ -132,201 +76,99 @@ func (b *BaseScanStrategy) isPluginTypeMatched(plugin common.ScanPlugin) bool {
 	}
 }
 
-// IsPluginApplicableByName 根据插件名称判断是否适用（新方法）
+// IsPluginApplicableByName 根据插件名称判断是否适用（新接口）
 func (b *BaseScanStrategy) IsPluginApplicableByName(pluginName string, targetHost string, targetPort int, isCustomMode bool) bool {
 	// 自定义模式下运行所有明确指定的插件
 	if isCustomMode {
 		return true
 	}
 
-	metadata := GlobalPluginAdapter.registry.GetMetadata(pluginName)
-	if metadata == nil {
-		return false
-	}
-
-	// 智能Web插件检测：如果是Web插件且检测到Web服务，则包含Web插件
-	if b.shouldIncludeWebPlugin(metadata, targetHost, targetPort) {
-		return true
-	}
-
-	// 检查类型匹配
-	if !b.isPluginTypeMatchedByName(pluginName) {
+	// 获取插件实例
+	plugin := plugins.GetPlugin(pluginName)
+	if plugin == nil {
 		return false
 	}
 
 	// 检查端口匹配（如果指定了端口）
-	if targetPort > 0 && len(metadata.Ports) > 0 {
-		for _, port := range metadata.Ports {
-			if port == targetPort {
-				return true
+	if targetPort > 0 {
+		pluginPorts := plugin.GetPorts()
+		if len(pluginPorts) > 0 {
+			found := false
+			for _, port := range pluginPorts {
+				if port == targetPort {
+					found = true
+					break
+				}
+			}
+			if !found {
+				return false
 			}
 		}
-		return false
-	}
-
-	// 对于Web插件的特殊处理
-	if metadata.Category == "web" {
-		// Web扫描策略下直接允许Web插件执行（用户明确指定了Web目标）
-		if b.filterType == FilterWeb {
-			return true
-		}
-		// 其他策略下必须通过智能检测才能执行
-		return false
 	}
 
 	return true
 }
 
-// shouldIncludeWebPlugin 判断是否应该包含Web插件（智能检测）
-func (b *BaseScanStrategy) shouldIncludeWebPlugin(metadata *base.PluginMetadata, targetHost string, targetPort int) bool {
-	// 只对服务扫描策略启用Web插件智能检测
-	if b.filterType != FilterService {
-		return false
-	}
-
-	// 只对Web类别的插件进行检测
-	if metadata.Category != "web" {
-		return false
-	}
-
-	// 如果没有指定端口，跳过检测
-	if targetPort <= 0 {
-		return false
-	}
-
-	// 获取Web检测器实例（延迟初始化）
-	if globalWebDetector == nil {
-		globalWebDetector = NewWebPortDetector()
-	}
-
-	// 检测是否为Web服务（使用完整的智能检测，包括HTTP协议探测）
-	return globalWebDetector.IsWebService(targetHost, targetPort)
-}
-
-// globalWebDetector Web检测器全局实例
-var globalWebDetector *WebPortDetector
-
-// IsPluginApplicable 判断插件是否适用（通用实现，传统插件系统）
-func (b *BaseScanStrategy) IsPluginApplicable(plugin common.ScanPlugin, targetPort int, isCustomMode bool) bool {
-	// 自定义模式下运行所有明确指定的插件
-	if isCustomMode {
-		return true
-	}
-
-	// 检查插件类型过滤
-	if !b.isPluginTypeMatched(plugin) {
-		return false
-	}
-
-	// 对于服务扫描中的Web插件，需要进行智能检测（传统插件系统）
-	if b.filterType == FilterService && plugin.HasType(common.PluginTypeWeb) {
-		// 获取Web检测器实例（延迟初始化）
-		if globalWebDetector == nil {
-			globalWebDetector = NewWebPortDetector()
-		}
-		
-		// 注意：传统插件系统无法传递host参数，使用空字符串
-		// 这是传统插件系统的限制，新插件系统已经解决了这个问题
-		if targetPort > 0 {
-			return globalWebDetector.IsWebService("", targetPort)
-		}
-		return false
-	}
-
-	// 对于服务扫描，还需检查端口匹配
-	if b.filterType == FilterService {
-		// 无端口限制的插件适用于所有端口
-		if len(plugin.Ports) == 0 {
-			return true
-		}
-		// 有端口限制的插件：检查端口是否匹配
-		if targetPort > 0 {
-			return plugin.HasPort(targetPort)
-		}
-		// 如果没有提供目标端口，则不执行有端口限制的插件
-		return false
-	}
-
-	return true
-}
-
-// =============================================================================
-// 日志输出通用方法
-// =============================================================================
-
-// LogPluginInfo 输出插件信息（通用实现）
+// LogPluginInfo 输出插件信息（简化版）
 func (b *BaseScanStrategy) LogPluginInfo() {
 	allPlugins, isCustomMode := b.GetPlugins()
-	applicablePlugins := b.GetApplicablePlugins(allPlugins, isCustomMode)
 
-	// 生成日志消息
-	var messageKey, prefix string
+	var prefix string
 	switch b.filterType {
 	case FilterLocal:
-		messageKey = "scan_plugins_local"
-		prefix = i18n.GetText("scan_mode_local_prefix")
+		prefix = "本地插件"
 	case FilterService:
-		messageKey = "scan_plugins_service" 
-		prefix = i18n.GetText("scan_mode_service_prefix")
+		prefix = "服务插件"
 	case FilterWeb:
-		messageKey = "scan_plugins_web"
-		prefix = i18n.GetText("scan_mode_web_prefix")
+		prefix = "Web插件"
 	default:
-		messageKey = "scan_plugins_custom"
-		prefix = ""
+		prefix = "插件"
 	}
 
-	if len(applicablePlugins) > 0 {
+	if len(allPlugins) > 0 {
 		if isCustomMode {
-			common.LogBase(fmt.Sprintf("%s: %s", prefix, 
-				i18n.GetText("scan_plugins_custom_specified", strings.Join(applicablePlugins, ", "))))
+			common.LogBase(fmt.Sprintf("%s: 自定义指定 (%s)", prefix, strings.Join(allPlugins, ", ")))
 		} else {
-			common.LogBase(fmt.Sprintf("%s: %s", prefix,
-				i18n.GetText(messageKey, strings.Join(applicablePlugins, ", "))))
+			common.LogBase(fmt.Sprintf("%s: %s", prefix, strings.Join(allPlugins, ", ")))
 		}
 	} else {
-		noPluginsKey := fmt.Sprintf("scan_no_%s_plugins", b.getFilterTypeName())
-		common.LogBase(fmt.Sprintf("%s: %s", prefix, i18n.GetText(noPluginsKey)))
+		common.LogBase(fmt.Sprintf("%s: 无可用插件", prefix))
 	}
 }
 
-// getFilterTypeName 获取过滤器类型名称
-func (b *BaseScanStrategy) getFilterTypeName() string {
-	switch b.filterType {
-	case FilterLocal:
-		return "local"
-	case FilterService:
-		return "service"
-	case FilterWeb:
-		return "web"
-	default:
-		return "general"
-	}
-}
-
-// =============================================================================
-// 验证通用方法
-// =============================================================================
-
-// ValidateConfiguration 验证扫描配置（通用实现）
+// ValidateConfiguration 验证扫描配置
 func (b *BaseScanStrategy) ValidateConfiguration() error {
-	return validateScanPlugins()
+	return nil
 }
-
-// =============================================================================
-// 通用辅助方法
-// =============================================================================
 
 // LogScanStart 输出扫描开始信息
 func (b *BaseScanStrategy) LogScanStart() {
 	switch b.filterType {
 	case FilterLocal:
-		common.LogBase(i18n.GetText("scan_local_start"))
+		common.LogBase("开始本地扫描")
 	case FilterService:
-		common.LogBase(i18n.GetText("scan_service_start"))
+		common.LogBase("开始服务扫描")
 	case FilterWeb:
-		common.LogBase(i18n.GetText("scan_web_start"))
+		common.LogBase("开始Web扫描")
 	default:
-		common.LogBase(i18n.GetText("scan_general_start"))
+		common.LogBase("开始扫描")
 	}
+}
+
+// parsePluginList 解析插件列表字符串
+func parsePluginList(pluginStr string) []string {
+	if pluginStr == "" {
+		return []string{}
+	}
+	
+	// 支持逗号分隔的插件列表
+	plugins := strings.Split(pluginStr, ",")
+	var result []string
+	for _, plugin := range plugins {
+		plugin = strings.TrimSpace(plugin)
+		if plugin != "" {
+			result = append(result, plugin)
+		}
+	}
+	return result
 }

@@ -4,7 +4,7 @@ import (
 	"sort"
 
 	"github.com/shadow1ng/fscan/common"
-	"github.com/shadow1ng/fscan/plugins/base"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 // Initializer 初始化器接口
@@ -24,13 +24,12 @@ func (p *PluginInitializer) Initialize() error {
 	var localPlugins []string
 	
 	// 获取所有注册的插件
-	allPlugins := base.GlobalPluginRegistry.GetAll()
+	allPlugins := plugins.GetAllPlugins()
 	
 	for _, pluginName := range allPlugins {
-		metadata := base.GlobalPluginRegistry.GetMetadata(pluginName)
-		if metadata != nil && metadata.Category == "local" {
-			localPlugins = append(localPlugins, pluginName)
-		}
+		// 新插件系统中local插件在plugins/local目录中，暂时跳过分类
+		// 后续可以通过插件名或其他方式区分
+		localPlugins = append(localPlugins, pluginName)
 	}
 	
 	// 排序以保持一致性

@@ -3,7 +3,7 @@ package core
 import (
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/common/i18n"
-	"github.com/shadow1ng/fscan/plugins/base"
+	"github.com/shadow1ng/fscan/plugins"
 	"strconv"
 	"strings"
 	"sync"
@@ -108,10 +108,9 @@ func (s *ServiceScanStrategy) LogVulnerabilityPluginInfo(targets []common.HostIn
 	// 检查新插件架构
 	for _, pluginName := range allPlugins {
 		// 首先检查新插件架构
-		if factory := base.GlobalPluginRegistry.GetFactory(pluginName); factory != nil {
-			// 获取插件元数据检查端口匹配
-			metadata := factory.GetMetadata()
-			if s.isNewPluginApplicableToAnyPort(metadata, portSet, isCustomMode) {
+		if plugin := plugins.GetPlugin(pluginName); plugin != nil {
+			// 检查端口匹配
+			if s.isNewPluginApplicableToAnyPort(plugin, portSet, isCustomMode) {
 				servicePlugins = append(servicePlugins, pluginName)
 			}
 			continue
@@ -165,25 +164,23 @@ func (s *ServiceScanStrategy) isPluginApplicableToAnyPort(plugin common.ScanPlug
 }
 
 // isNewPluginApplicableToAnyPort 检查新插件架构的插件是否对任何端口适用
-func (s *ServiceScanStrategy) isNewPluginApplicableToAnyPort(metadata *base.PluginMetadata, portSet map[int]bool, isCustomMode bool) bool {
-	// 服务扫描排除本地插件，但保留service和web类型（web有智能检测）
-	if metadata.Category == "local" {
-		return false
-	}
-
+func (s *ServiceScanStrategy) isNewPluginApplicableToAnyPort(plugin plugins.Plugin, portSet map[int]bool, isCustomMode bool) bool {
 	// 自定义模式下运行所有明确指定的插件
 	if isCustomMode {
 		return true
 	}
 
+	// 获取插件支持的端口
+	pluginPorts := plugin.GetPorts()
+	
 	// 无端口限制的插件适用于所有端口
-	if len(metadata.Ports) == 0 {
+	if len(pluginPorts) == 0 {
 		return true
 	}
 
 	// 有端口限制的插件：检查是否匹配任何目标端口
 	for port := range portSet {
-		for _, pluginPort := range metadata.Ports {
+		for _, pluginPort := range pluginPorts {
 			if pluginPort == port {
 				return true
 			}
