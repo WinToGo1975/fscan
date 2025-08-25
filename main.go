@@ -8,8 +8,8 @@ import (
 	"github.com/shadow1ng/fscan/app"
 	"github.com/shadow1ng/fscan/common"
 	
-	// 导入新的单文件插件架构
-	_ "github.com/shadow1ng/fscan/plugins"
+	// 导入服务插件
+	_ "github.com/shadow1ng/fscan/plugins/services"
 )
 
 func main() {
