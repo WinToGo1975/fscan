@@ -28,6 +28,10 @@
 - `ldap.go` - LDAP目录服务扫描
 - `rsync.go` - Rsync文件同步服务扫描
 
+### Windows服务
+- `findnet.go` - Windows网络发现插件 (RPC端点映射)
+- `smbinfo.go` - SMB协议信息收集插件
+
 ### 其他服务
 - `vnc.go` - VNC远程桌面服务扫描
 - `cassandra.go` - Apache Cassandra数据库扫描
