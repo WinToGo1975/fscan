@@ -1,10 +1,12 @@
 package core
 
 import (
+	"context"
 	"fmt"
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/common/i18n"
 	"github.com/shadow1ng/fscan/webscan/lib"
+	"github.com/shadow1ng/fscan/plugins"
 	"strconv"
 	"sync"
 	"sync/atomic"
@@ -120,7 +122,7 @@ func ExecuteScanTasks(targets []common.HostInfo, strategy ScanStrategy, ch *chan
 		}
 
 		for _, pluginName := range pluginsToRun {
-			if !GlobalPluginAdapter.PluginExists(pluginName) {
+			if plugins.Get(pluginName) == nil {
 				continue
 			}
 
@@ -142,7 +144,7 @@ func countApplicableTasks(targets []common.HostInfo, pluginsToRun []string, isCu
 		}
 
 		for _, pluginName := range pluginsToRun {
-			if GlobalPluginAdapter.PluginExists(pluginName) && 
+			if plugins.Get(pluginName) != nil && 
 			   strategy.IsPluginApplicableByName(pluginName, target.Host, targetPort, isCustomMode) {
 				count++
 			}
@@ -179,9 +181,13 @@ func executeScanTask(pluginName string, target common.HostInfo, ch *chan struct{
 		atomic.AddInt64(&common.Num, 1)
 		common.UpdateProgressBar(1)
 
-		// 执行扫描（使用新插件系统）
-		if err := GlobalPluginAdapter.ScanWithPlugin(pluginName, &target); err != nil {
-			common.LogError(fmt.Sprintf(i18n.GetText("scan_plugin_error"), target.Host, target.Ports, err))
+		// 执行扫描（使用统一插件系统）
+		plugin := plugins.Get(pluginName)
+		if plugin != nil {
+			result := plugin.Scan(context.Background(), &target)
+			if result != nil && result.Error != nil {
+				common.LogError(fmt.Sprintf(i18n.GetText("scan_plugin_error"), target.Host, target.Ports, result.Error))
+			}
 		}
 	}()
 }
