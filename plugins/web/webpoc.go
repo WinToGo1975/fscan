@@ -21,14 +21,10 @@ func NewWebPocPlugin() *WebPocPlugin {
 }
 
 // GetName 实现Plugin接口
-func (p *WebPocPlugin) GetName() string {
+func (p *WebPocPlugin) Name() string {
 	return p.name
 }
 
-// GetPorts 实现Plugin接口 - Web插件不需要预定义端口，依赖全局检测器
-func (p *WebPocPlugin) GetPorts() []int {
-	return []int{}
-}
 
 // Scan 执行Web POC扫描
 func (p *WebPocPlugin) Scan(ctx context.Context, info *common.HostInfo) *WebScanResult {

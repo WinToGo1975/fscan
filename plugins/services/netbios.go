@@ -26,7 +26,7 @@ func NewNetBIOSPlugin() *NetBIOSPlugin {
 }
 
 // GetName 实现Plugin接口
-func (p *NetBIOSPlugin) GetName() string {
+func (p *NetBIOSPlugin) Name() string {
 	return p.name
 }
 

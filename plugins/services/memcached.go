@@ -22,7 +22,7 @@ func NewMemcachedPlugin() *MemcachedPlugin {
 	}
 }
 
-func (p *MemcachedPlugin) GetName() string {
+func (p *MemcachedPlugin) Name() string {
 	return p.name
 }
 

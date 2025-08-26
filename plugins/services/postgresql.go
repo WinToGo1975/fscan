@@ -23,7 +23,7 @@ func NewPostgreSQLPlugin() *PostgreSQLPlugin {
 	}
 }
 
-func (p *PostgreSQLPlugin) GetName() string {
+func (p *PostgreSQLPlugin) Name() string {
 	return p.name
 }
 

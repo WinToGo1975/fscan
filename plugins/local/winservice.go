@@ -38,14 +38,10 @@ func NewWinServicePlugin() *WinServicePlugin {
 }
 
 // GetName 实现Plugin接口
-func (p *WinServicePlugin) GetName() string {
+func (p *WinServicePlugin) Name() string {
 	return p.name
 }
 
-// GetPorts 实现Plugin接口 - local插件不需要端口
-func (p *WinServicePlugin) GetPorts() []int {
-	return []int{}
-}
 
 // Scan 执行Windows服务持久化 - 直接实现
 func (p *WinServicePlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {

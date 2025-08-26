@@ -38,14 +38,10 @@ func NewWinStartupPlugin() *WinStartupPlugin {
 }
 
 // GetName 实现Plugin接口
-func (p *WinStartupPlugin) GetName() string {
+func (p *WinStartupPlugin) Name() string {
 	return p.name
 }
 
-// GetPorts 实现Plugin接口 - local插件不需要端口
-func (p *WinStartupPlugin) GetPorts() []int {
-	return []int{}
-}
 
 // Scan 执行Windows启动文件夹持久化 - 直接实现
 func (p *WinStartupPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {

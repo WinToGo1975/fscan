@@ -22,7 +22,7 @@ func NewMongoDBPlugin() *MongoDBPlugin {
 	}
 }
 
-func (p *MongoDBPlugin) GetName() string {
+func (p *MongoDBPlugin) Name() string {
 	return p.name
 }
 

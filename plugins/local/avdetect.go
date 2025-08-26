@@ -50,14 +50,10 @@ func NewAVDetectPlugin() *AVDetectPlugin {
 }
 
 // GetName 实现Plugin接口
-func (p *AVDetectPlugin) GetName() string {
+func (p *AVDetectPlugin) Name() string {
 	return p.name
 }
 
-// GetPorts 实现Plugin接口 - local插件不需要端口
-func (p *AVDetectPlugin) GetPorts() []int {
-	return []int{}
-}
 
 // Scan 执行AV/EDR检测 - 直接、有效
 func (p *AVDetectPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {

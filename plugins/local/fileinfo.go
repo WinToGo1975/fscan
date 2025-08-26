@@ -30,14 +30,10 @@ func NewFileInfoPlugin() *FileInfoPlugin {
 }
 
 // GetName 实现Plugin接口
-func (p *FileInfoPlugin) GetName() string {
+func (p *FileInfoPlugin) Name() string {
 	return p.name
 }
 
-// GetPorts 实现Plugin接口 - local插件不需要端口
-func (p *FileInfoPlugin) GetPorts() []int {
-	return []int{}
-}
 
 // Scan 执行本地文件扫描 - 直接、简单、有效
 func (p *FileInfoPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {

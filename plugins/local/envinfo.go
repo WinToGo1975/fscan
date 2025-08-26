@@ -28,14 +28,10 @@ func NewEnvInfoPlugin() *EnvInfoPlugin {
 }
 
 // GetName 实现Plugin接口
-func (p *EnvInfoPlugin) GetName() string {
+func (p *EnvInfoPlugin) Name() string {
 	return p.name
 }
 
-// GetPorts 实现Plugin接口 - local插件不需要端口
-func (p *EnvInfoPlugin) GetPorts() []int {
-	return []int{}
-}
 
 // Scan 执行环境变量收集 - 直接、有效
 func (p *EnvInfoPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {

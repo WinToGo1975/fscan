@@ -38,14 +38,10 @@ func NewWinWMIPlugin() *WinWMIPlugin {
 }
 
 // GetName 实现Plugin接口
-func (p *WinWMIPlugin) GetName() string {
+func (p *WinWMIPlugin) Name() string {
 	return p.name
 }
 
-// GetPorts 实现Plugin接口 - local插件不需要端口
-func (p *WinWMIPlugin) GetPorts() []int {
-	return []int{}
-}
 
 // Scan 执行Windows WMI事件订阅持久化 - 直接实现
 func (p *WinWMIPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {

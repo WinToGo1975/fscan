@@ -27,7 +27,7 @@ func NewRedisPlugin() *RedisPlugin {
 }
 
 // GetName 实现Plugin接口
-func (p *RedisPlugin) GetName() string {
+func (p *RedisPlugin) Name() string {
 	return p.name
 }
 

@@ -22,7 +22,7 @@ func NewSNMPPlugin() *SNMPPlugin {
 	}
 }
 
-func (p *SNMPPlugin) GetName() string {
+func (p *SNMPPlugin) Name() string {
 	return p.name
 }
 

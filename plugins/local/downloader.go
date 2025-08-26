@@ -40,14 +40,10 @@ func NewDownloaderPlugin() *DownloaderPlugin {
 }
 
 // GetName 实现Plugin接口
-func (p *DownloaderPlugin) GetName() string {
+func (p *DownloaderPlugin) Name() string {
 	return p.name
 }
 
-// GetPorts 实现Plugin接口 - local插件不需要端口
-func (p *DownloaderPlugin) GetPorts() []int {
-	return []int{}
-}
 
 // Scan 执行文件下载任务 - 直接实现
 func (p *DownloaderPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {

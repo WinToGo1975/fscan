@@ -23,7 +23,7 @@ func NewNeo4jPlugin() *Neo4jPlugin {
 	}
 }
 
-func (p *Neo4jPlugin) GetName() string {
+func (p *Neo4jPlugin) Name() string {
 	return p.name
 }
 

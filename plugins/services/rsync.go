@@ -23,7 +23,7 @@ func NewRsyncPlugin() *RsyncPlugin {
 	}
 }
 
-func (p *RsyncPlugin) GetName() string {
+func (p *RsyncPlugin) Name() string {
 	return p.name
 }
 

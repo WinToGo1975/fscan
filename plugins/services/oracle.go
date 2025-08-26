@@ -19,7 +19,7 @@ func NewOraclePlugin() *OraclePlugin {
 	}
 }
 
-func (p *OraclePlugin) GetName() string {
+func (p *OraclePlugin) Name() string {
 	return p.name
 }
 

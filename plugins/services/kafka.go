@@ -21,7 +21,7 @@ func NewKafkaPlugin() *KafkaPlugin {
 	}
 }
 
-func (p *KafkaPlugin) GetName() string {
+func (p *KafkaPlugin) Name() string {
 	return p.name
 }
 

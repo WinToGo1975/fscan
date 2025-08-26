@@ -110,7 +110,7 @@ func NewSmbGhostPlugin() *SmbGhostPlugin {
 }
 
 // GetName 实现Plugin接口
-func (p *SmbGhostPlugin) GetName() string {
+func (p *SmbGhostPlugin) Name() string {
 	return p.name
 }
 

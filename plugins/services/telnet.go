@@ -22,7 +22,7 @@ func NewTelnetPlugin() *TelnetPlugin {
 	}
 }
 
-func (p *TelnetPlugin) GetName() string {
+func (p *TelnetPlugin) Name() string {
 	return p.name
 }
 

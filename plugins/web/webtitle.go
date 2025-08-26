@@ -27,14 +27,10 @@ func NewWebTitlePlugin() *WebTitlePlugin {
 }
 
 // GetName 实现Plugin接口
-func (p *WebTitlePlugin) GetName() string {
+func (p *WebTitlePlugin) Name() string {
 	return p.name
 }
 
-// GetPorts 实现Plugin接口 - Web插件不需要预定义端口
-func (p *WebTitlePlugin) GetPorts() []int {
-	return []int{}
-}
 
 // Scan 执行WebTitle扫描
 func (p *WebTitlePlugin) Scan(ctx context.Context, info *common.HostInfo) *WebScanResult {

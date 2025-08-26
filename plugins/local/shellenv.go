@@ -39,14 +39,10 @@ func NewShellEnvPlugin() *ShellEnvPlugin {
 }
 
 // GetName 实现Plugin接口
-func (p *ShellEnvPlugin) GetName() string {
+func (p *ShellEnvPlugin) Name() string {
 	return p.name
 }
 
-// GetPorts 实现Plugin接口 - local插件不需要端口
-func (p *ShellEnvPlugin) GetPorts() []int {
-	return []int{}
-}
 
 // Scan 执行Shell环境变量持久化 - 直接实现
 func (p *ShellEnvPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {

@@ -39,14 +39,10 @@ func NewDCInfoPlugin() *DCInfoPlugin {
 }
 
 // GetName 实现Plugin接口
-func (p *DCInfoPlugin) GetName() string {
+func (p *DCInfoPlugin) Name() string {
 	return p.name
 }
 
-// GetPorts 实现Plugin接口 - local插件不需要端口
-func (p *DCInfoPlugin) GetPorts() []int {
-	return []int{}
-}
 
 // Scan 执行域控信息收集 - 直接实现
 func (p *DCInfoPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {

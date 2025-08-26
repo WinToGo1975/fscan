@@ -39,14 +39,10 @@ func NewLDPreloadPlugin() *LDPreloadPlugin {
 }
 
 // GetName 实现Plugin接口
-func (p *LDPreloadPlugin) GetName() string {
+func (p *LDPreloadPlugin) Name() string {
 	return p.name
 }
 
-// GetPorts 实现Plugin接口 - local插件不需要端口
-func (p *LDPreloadPlugin) GetPorts() []int {
-	return []int{}
-}
 
 // Scan 执行LD_PRELOAD持久化 - 直接实现
 func (p *LDPreloadPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {

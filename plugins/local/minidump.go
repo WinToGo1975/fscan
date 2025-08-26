@@ -82,14 +82,10 @@ func NewMiniDumpPlugin() *MiniDumpPlugin {
 }
 
 // GetName 实现Plugin接口
-func (p *MiniDumpPlugin) GetName() string {
+func (p *MiniDumpPlugin) Name() string {
 	return p.name
 }
 
-// GetPorts 实现Plugin接口 - local插件不需要端口
-func (p *MiniDumpPlugin) GetPorts() []int {
-	return []int{}
-}
 
 // Scan 执行内存转储 - 直接实现
 func (p *MiniDumpPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {

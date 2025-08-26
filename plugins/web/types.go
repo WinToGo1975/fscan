@@ -7,10 +7,9 @@ import (
 	"github.com/shadow1ng/fscan/plugins"
 )
 
-// 向后兼容的类型别名
+// Web插件接口 - 使用智能HTTP检测，不需要预定义端口
 type WebPlugin interface {
-	GetName() string
-	GetPorts() []int
+	Name() string
 	Scan(ctx context.Context, info *common.HostInfo) *WebScanResult
 }
 
@@ -33,7 +32,7 @@ type webPluginAdapter struct {
 }
 
 func (a *webPluginAdapter) Name() string {
-	return a.webPlugin.GetName()
+	return a.webPlugin.Name()
 }
 
 func (a *webPluginAdapter) Scan(ctx context.Context, info *common.HostInfo) *plugins.Result {

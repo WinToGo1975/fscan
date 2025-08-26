@@ -23,7 +23,7 @@ func NewMSSQLPlugin() *MSSQLPlugin {
 	}
 }
 
-func (p *MSSQLPlugin) GetName() string {
+func (p *MSSQLPlugin) Name() string {
 	return p.name
 }
 

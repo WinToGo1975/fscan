@@ -31,7 +31,7 @@ func NewMS17010Plugin() *MS17010Plugin {
 }
 
 // GetName 实现Plugin接口
-func (p *MS17010Plugin) GetName() string {
+func (p *MS17010Plugin) Name() string {
 	return p.name
 }
 

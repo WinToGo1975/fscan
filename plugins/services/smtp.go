@@ -24,7 +24,7 @@ func NewSMTPPlugin() *SMTPPlugin {
 	}
 }
 
-func (p *SMTPPlugin) GetName() string {
+func (p *SMTPPlugin) Name() string {
 	return p.name
 }
 

@@ -22,7 +22,7 @@ func NewActiveMQPlugin() *ActiveMQPlugin {
 	}
 }
 
-func (p *ActiveMQPlugin) GetName() string {
+func (p *ActiveMQPlugin) Name() string {
 	return p.name
 }
 

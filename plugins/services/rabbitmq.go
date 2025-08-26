@@ -23,7 +23,7 @@ func NewRabbitMQPlugin() *RabbitMQPlugin {
 	}
 }
 
-func (p *RabbitMQPlugin) GetName() string {
+func (p *RabbitMQPlugin) Name() string {
 	return p.name
 }
 

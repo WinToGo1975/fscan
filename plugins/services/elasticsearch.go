@@ -25,7 +25,7 @@ func NewElasticsearchPlugin() *ElasticsearchPlugin {
 	}
 }
 
-func (p *ElasticsearchPlugin) GetName() string {
+func (p *ElasticsearchPlugin) Name() string {
 	return p.name
 }
 

@@ -39,14 +39,10 @@ func NewSystemdServicePlugin() *SystemdServicePlugin {
 }
 
 // GetName 实现Plugin接口
-func (p *SystemdServicePlugin) GetName() string {
+func (p *SystemdServicePlugin) Name() string {
 	return p.name
 }
 
-// GetPorts 实现Plugin接口 - local插件不需要端口
-func (p *SystemdServicePlugin) GetPorts() []int {
-	return []int{}
-}
 
 // Scan 执行系统服务持久化 - 直接实现
 func (p *SystemdServicePlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {

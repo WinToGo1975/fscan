@@ -56,14 +56,10 @@ func NewReverseShellPlugin() *ReverseShellPlugin {
 }
 
 // GetName 实现Plugin接口
-func (p *ReverseShellPlugin) GetName() string {
+func (p *ReverseShellPlugin) Name() string {
 	return p.name
 }
 
-// GetPorts 实现Plugin接口 - local插件不需要端口
-func (p *ReverseShellPlugin) GetPorts() []int {
-	return []int{}
-}
 
 // Scan 执行反弹Shell - 直接实现
 func (p *ReverseShellPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {

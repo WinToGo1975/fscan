@@ -25,7 +25,7 @@ func NewRDPPlugin() *RDPPlugin {
 }
 
 // GetName 实现Plugin接口
-func (p *RDPPlugin) GetName() string {
+func (p *RDPPlugin) Name() string {
 	return p.name
 }
 

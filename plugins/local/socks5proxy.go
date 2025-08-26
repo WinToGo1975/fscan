@@ -39,14 +39,10 @@ func NewSocks5ProxyPlugin() *Socks5ProxyPlugin {
 }
 
 // GetName 实现Plugin接口
-func (p *Socks5ProxyPlugin) GetName() string {
+func (p *Socks5ProxyPlugin) Name() string {
 	return p.name
 }
 
-// GetPorts 实现Plugin接口 - local插件不需要端口
-func (p *Socks5ProxyPlugin) GetPorts() []int {
-	return []int{}
-}
 
 // Scan 执行SOCKS5代理扫描 - 直接实现
 func (p *Socks5ProxyPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {

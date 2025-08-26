@@ -29,14 +29,10 @@ func NewCleanerPlugin() *CleanerPlugin {
 }
 
 // GetName 实现Plugin接口
-func (p *CleanerPlugin) GetName() string {
+func (p *CleanerPlugin) Name() string {
 	return p.name
 }
 
-// GetPorts 实现Plugin接口 - local插件不需要端口
-func (p *CleanerPlugin) GetPorts() []int {
-	return []int{}
-}
 
 // Scan 执行系统痕迹清理 - 直接、简单
 func (p *CleanerPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {

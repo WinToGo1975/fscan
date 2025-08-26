@@ -21,7 +21,7 @@ func NewFTPPlugin() *FTPPlugin {
 	}
 }
 
-func (p *FTPPlugin) GetName() string {
+func (p *FTPPlugin) Name() string {
 	return p.name
 }
 

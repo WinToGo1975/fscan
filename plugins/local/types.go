@@ -9,10 +9,9 @@ import (
 	"github.com/shadow1ng/fscan/plugins"
 )
 
-// 向后兼容的类型别名
+// 本地插件接口 - 不需要端口概念
 type Plugin interface {
-	GetName() string
-	GetPorts() []int
+	Name() string
 	Scan(ctx context.Context, info *common.HostInfo) *ScanResult
 }
 
@@ -40,7 +39,7 @@ type localPluginAdapter struct {
 }
 
 func (a *localPluginAdapter) Name() string {
-	return a.localPlugin.GetName()
+	return a.localPlugin.Name()
 }
 
 func (a *localPluginAdapter) Scan(ctx context.Context, info *common.HostInfo) *plugins.Result {

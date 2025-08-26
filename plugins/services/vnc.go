@@ -24,7 +24,7 @@ func NewVNCPlugin() *VNCPlugin {
 	}
 }
 
-func (p *VNCPlugin) GetName() string {
+func (p *VNCPlugin) Name() string {
 	return p.name
 }
 

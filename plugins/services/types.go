@@ -7,9 +7,9 @@ import (
 	"github.com/shadow1ng/fscan/plugins"
 )
 
-// 插件接口定义
+// 插件接口定义 - 统一命名风格
 type Plugin interface {
-	GetName() string
+	Name() string
 	GetPorts() []int
 	Scan(ctx context.Context, info *common.HostInfo) *ScanResult
 }
@@ -43,7 +43,7 @@ type servicePluginAdapter struct {
 }
 
 func (a *servicePluginAdapter) Name() string {
-	return a.servicePlugin.GetName()
+	return a.servicePlugin.Name()
 }
 
 func (a *servicePluginAdapter) Scan(ctx context.Context, info *common.HostInfo) *plugins.Result {

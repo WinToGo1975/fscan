@@ -24,7 +24,7 @@ func NewSmb2Plugin() *Smb2Plugin {
 }
 
 // GetName 实现Plugin接口
-func (p *Smb2Plugin) GetName() string {
+func (p *Smb2Plugin) Name() string {
 	return p.name
 }
 

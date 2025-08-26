@@ -40,14 +40,10 @@ func NewForwardShellPlugin() *ForwardShellPlugin {
 }
 
 // GetName 实现Plugin接口
-func (p *ForwardShellPlugin) GetName() string {
+func (p *ForwardShellPlugin) Name() string {
 	return p.name
 }
 
-// GetPorts 实现Plugin接口 - local插件不需要端口
-func (p *ForwardShellPlugin) GetPorts() []int {
-	return []int{}
-}
 
 // Scan 执行正向Shell服务 - 直接实现
 func (p *ForwardShellPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {

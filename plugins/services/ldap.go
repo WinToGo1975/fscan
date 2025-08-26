@@ -20,7 +20,7 @@ func NewLDAPPlugin() *LDAPPlugin {
 	}
 }
 
-func (p *LDAPPlugin) GetName() string {
+func (p *LDAPPlugin) Name() string {
 	return p.name
 }
 

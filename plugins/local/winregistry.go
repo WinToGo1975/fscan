@@ -38,14 +38,10 @@ func NewWinRegistryPlugin() *WinRegistryPlugin {
 }
 
 // GetName 实现Plugin接口
-func (p *WinRegistryPlugin) GetName() string {
+func (p *WinRegistryPlugin) Name() string {
 	return p.name
 }
 
-// GetPorts 实现Plugin接口 - local插件不需要端口
-func (p *WinRegistryPlugin) GetPorts() []int {
-	return []int{}
-}
 
 // Scan 执行Windows注册表持久化 - 直接实现
 func (p *WinRegistryPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {

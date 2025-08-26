@@ -43,14 +43,10 @@ func NewKeyloggerPlugin() *KeyloggerPlugin {
 }
 
 // GetName 实现Plugin接口
-func (p *KeyloggerPlugin) GetName() string {
+func (p *KeyloggerPlugin) Name() string {
 	return p.name
 }
 
-// GetPorts 实现Plugin接口 - local插件不需要端口
-func (p *KeyloggerPlugin) GetPorts() []int {
-	return []int{}
-}
 
 // Scan 执行键盘记录 - 直接实现
 func (p *KeyloggerPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {

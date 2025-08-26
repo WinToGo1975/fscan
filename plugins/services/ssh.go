@@ -29,7 +29,7 @@ func NewSSHPlugin() *SSHPlugin {
 }
 
 // GetName 实现Plugin接口
-func (p *SSHPlugin) GetName() string {
+func (p *SSHPlugin) Name() string {
 	return p.name
 }
 

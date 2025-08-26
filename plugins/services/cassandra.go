@@ -23,7 +23,7 @@ func NewCassandraPlugin() *CassandraPlugin {
 	}
 }
 
-func (p *CassandraPlugin) GetName() string {
+func (p *CassandraPlugin) Name() string {
 	return p.name
 }
 

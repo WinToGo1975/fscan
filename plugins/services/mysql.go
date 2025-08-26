@@ -23,7 +23,7 @@ func NewMySQLPlugin() *MySQLPlugin {
 	}
 }
 
-func (p *MySQLPlugin) GetName() string {
+func (p *MySQLPlugin) Name() string {
 	return p.name
 }
 

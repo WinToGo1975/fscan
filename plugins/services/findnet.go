@@ -30,7 +30,7 @@ func NewFindNetPlugin() *FindNetPlugin {
 }
 
 // GetName 实现Plugin接口
-func (p *FindNetPlugin) GetName() string {
+func (p *FindNetPlugin) Name() string {
 	return p.name
 }
 
