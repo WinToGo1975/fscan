@@ -122,7 +122,8 @@ func ExecuteScanTasks(targets []common.HostInfo, strategy ScanStrategy, ch *chan
 		}
 
 		for _, pluginName := range pluginsToRun {
-			if plugins.Get(pluginName) == nil {
+			// 使用Exists检查避免不必要的插件实例创建
+			if !plugins.Exists(pluginName) {
 				continue
 			}
 
@@ -144,7 +145,8 @@ func countApplicableTasks(targets []common.HostInfo, pluginsToRun []string, isCu
 		}
 
 		for _, pluginName := range pluginsToRun {
-			if plugins.Get(pluginName) != nil && 
+			// 使用Exists检查避免不必要的插件实例创建
+			if plugins.Exists(pluginName) && 
 			   strategy.IsPluginApplicableByName(pluginName, target.Host, targetPort, isCustomMode) {
 				count++
 			}

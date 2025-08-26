@@ -122,14 +122,8 @@ func (b *BaseScanStrategy) IsPluginApplicableByName(pluginName string, targetHos
 
 // pluginExists 检查插件是否存在，不创建实例
 func (b *BaseScanStrategy) pluginExists(pluginName string) bool {
-	// 使用All()获取所有注册插件名称，避免调用Get()创建实例
-	allPlugins := plugins.All()
-	for _, name := range allPlugins {
-		if name == pluginName {
-			return true
-		}
-	}
-	return false
+	// 使用统一插件系统的Exists方法，避免创建实例和遍历
+	return plugins.Exists(pluginName)
 }
 
 // getPluginPorts 获取插件端口列表
