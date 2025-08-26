@@ -21,9 +21,13 @@ type Credential = plugins.Credential
 
 // 注册函数：适配旧插件到新系统
 func RegisterPlugin(name string, factory func() Plugin) {
-	plugins.Register(name, func() plugins.Plugin {
+	// 获取插件端口信息
+	plugin := factory()
+	ports := plugin.GetPorts()
+	
+	plugins.RegisterWithPorts(name, func() plugins.Plugin {
 		return &servicePluginAdapter{factory()}
-	})
+	}, ports)
 }
 
 // 获取函数

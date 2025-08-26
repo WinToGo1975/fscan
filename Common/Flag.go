@@ -297,6 +297,10 @@ func parseCommandLineArgs() {
 	
 	// 检查参数冲突
 	checkParameterConflicts()
+	
+	// 额外的本地插件互斥检查
+	// 需要在解析后检查，因为Host是通过Info.Host设置的
+	// 这个检查在app/initializer.go中进行
 }
 
 // parseEnvironmentArgs 安全地解析环境变量中的参数
@@ -386,7 +390,7 @@ func shouldShowHelp(Info *HostInfo) bool {
 	return false
 }
 
-// checkParameterConflicts 检查参数冲突和兼容性
+// checkParameterConflicts 检查参数冲突和兼容性  
 func checkParameterConflicts() {
 	// 检查 -ao 和 -m icmp 同时指定的情况（向后兼容提示）
 	if AliveOnly && ScanMode == "icmp" {
@@ -395,24 +399,21 @@ func checkParameterConflicts() {
 	
 	// 检查本地插件参数
 	if LocalPlugin != "" {
+		// 检查是否包含分隔符（确保只能指定单个插件）
+		invalidChars := []string{",", ";", " ", "|", "&"}
+		for _, char := range invalidChars {
+			if strings.Contains(LocalPlugin, char) {
+				fmt.Printf("错误: 本地插件只能指定单个插件，不支持使用 '%s' 分隔的多个插件\n", char)
+				LogError(fmt.Sprintf("本地插件只能指定单个插件，不支持使用 '%s' 分隔的多个插件", char))
+				os.Exit(1)
+			}
+		}
+		
+		
 		// 自动启用本地模式
 		LocalMode = true
 		
-		// 验证本地插件名称
-		isValid := false
-		for _, valid := range LocalPluginsList {
-			if LocalPlugin == valid {
-				isValid = true
-				break
-			}
-		}
-		
-		if !isValid {
-			fmt.Printf("错误: 无效的本地插件 '%s'\n", LocalPlugin)
-			if len(LocalPluginsList) > 0 {
-				fmt.Printf("可用的本地插件: %s\n", strings.Join(LocalPluginsList, ", "))
-			}
-			os.Exit(1)
-		}
+		// 验证本地插件名称 - 使用统一插件系统验证
+		// 这里不进行验证，让运行时的插件系统来处理不存在的插件
 	}
 }

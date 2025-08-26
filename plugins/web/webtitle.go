@@ -70,11 +70,8 @@ func (p *WebTitlePlugin) Scan(ctx context.Context, info *common.HostInfo) *WebSc
 
 
 func (p *WebTitlePlugin) getWebTitle(ctx context.Context, info *common.HostInfo) (string, int, string, error) {
-	protocol := "http"
-	if info.Ports == "443" || info.Ports == "8443" {
-		protocol = "https"
-	}
-
+	// 智能协议检测
+	protocol := p.detectProtocol(info)
 	url := fmt.Sprintf("%s://%s:%s", protocol, info.Host, info.Ports)
 
 	client := &http.Client{
@@ -105,6 +102,30 @@ func (p *WebTitlePlugin) getWebTitle(ctx context.Context, info *common.HostInfo)
 
 	title := p.extractTitle(string(body))
 	return title, resp.StatusCode, resp.Header.Get("Server"), nil
+}
+
+// detectProtocol 智能检测HTTP/HTTPS协议
+func (p *WebTitlePlugin) detectProtocol(info *common.HostInfo) string {
+	port := info.Ports
+	
+	// 已知的HTTPS端口
+	httpsPorts := []string{"443", "8443", "9443"}
+	for _, httpsPort := range httpsPorts {
+		if port == httpsPort {
+			return "https"
+		}
+	}
+	
+	// 常见HTTP端口优先使用HTTP
+	httpPorts := []string{"80", "8080", "8000", "8888", "8090", "3000", "5000", "9000"}
+	for _, httpPort := range httpPorts {
+		if port == httpPort {
+			return "http"
+		}
+	}
+	
+	// 对于其他端口，优先尝试HTTP
+	return "http"
 }
 
 func (p *WebTitlePlugin) extractTitle(html string) string {

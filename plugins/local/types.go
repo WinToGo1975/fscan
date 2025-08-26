@@ -21,7 +21,8 @@ type ScanResult = plugins.Result
 // 向后兼容的函数
 func RegisterLocalPlugin(name string, creator func() Plugin) {
 	plugins.Register(name, func() plugins.Plugin {
-		return &localPluginAdapter{creator()}
+		localPlugin := creator()
+		return &localPluginAdapter{localPlugin}
 	})
 }
 

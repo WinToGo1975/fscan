@@ -1,6 +1,7 @@
 package core
 
 import (
+	"fmt"
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/common/i18n"
 	"sync"
@@ -15,6 +16,15 @@ type LocalScanStrategy struct {
 func NewLocalScanStrategy() *LocalScanStrategy {
 	return &LocalScanStrategy{
 		BaseScanStrategy: NewBaseScanStrategy("本地扫描", FilterLocal),
+	}
+}
+
+// LogPluginInfo 重写以只显示通过-local指定的插件
+func (s *LocalScanStrategy) LogPluginInfo() {
+	if common.LocalPlugin != "" {
+		common.LogBase(fmt.Sprintf("本地插件: %s", common.LocalPlugin))
+	} else {
+		common.LogBase("本地插件: 未指定")
 	}
 }
 

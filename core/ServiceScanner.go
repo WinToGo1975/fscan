@@ -1,9 +1,9 @@
 package core
 
 import (
+	"fmt"
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/common/i18n"
-	"github.com/shadow1ng/fscan/plugins/services"
 	"strconv"
 	"strings"
 	"sync"
@@ -21,6 +21,77 @@ func NewServiceScanStrategy() *ServiceScanStrategy {
 		BaseScanStrategy: NewBaseScanStrategy("服务扫描", FilterService),
 		portDiscovery:    NewPortDiscoveryService(),
 	}
+}
+
+// LogPluginInfo 重写以提供基于端口的插件过滤
+func (s *ServiceScanStrategy) LogPluginInfo() {
+	// 需要从命令行参数获取端口信息来进行过滤
+	// 如果没有指定端口，使用默认端口进行过滤显示
+	if common.Ports == "" || common.Ports == "all" {
+		// 默认端口扫描：显示所有插件
+		s.BaseScanStrategy.LogPluginInfo()
+	} else {
+		// 指定端口扫描：只显示匹配的插件
+		s.showPluginsForSpecifiedPorts()
+	}
+}
+
+// showPluginsForSpecifiedPorts 显示指定端口的匹配插件
+func (s *ServiceScanStrategy) showPluginsForSpecifiedPorts() {
+	allPlugins, isCustomMode := s.GetPlugins()
+	
+	// 解析端口
+	ports := s.parsePortList(common.Ports)
+	if len(ports) == 0 {
+		s.BaseScanStrategy.LogPluginInfo()
+		return
+	}
+	
+	// 收集所有匹配的插件（去重）
+	pluginSet := make(map[string]bool)
+	for _, port := range ports {
+		for _, pluginName := range allPlugins {
+			if s.pluginExists(pluginName) {
+				if s.IsPluginApplicableByName(pluginName, "127.0.0.1", port, isCustomMode) {
+					pluginSet[pluginName] = true
+				}
+			}
+		}
+	}
+	
+	// 转换为列表
+	var applicablePlugins []string
+	for pluginName := range pluginSet {
+		applicablePlugins = append(applicablePlugins, pluginName)
+	}
+	
+	// 输出结果
+	if len(applicablePlugins) > 0 {
+		if isCustomMode {
+			common.LogBase(fmt.Sprintf("服务插件: 自定义指定 (%s)", strings.Join(applicablePlugins, ", ")))
+		} else {
+			common.LogBase(fmt.Sprintf("服务插件: %s", strings.Join(applicablePlugins, ", ")))
+		}
+	} else {
+		common.LogBase("服务插件: 无可用插件")
+	}
+}
+
+// parsePortList 解析端口列表
+func (s *ServiceScanStrategy) parsePortList(portStr string) []int {
+	if portStr == "" || portStr == "all" {
+		return []int{}
+	}
+	
+	var ports []int
+	parts := strings.Split(portStr, ",")
+	for _, part := range parts {
+		part = strings.TrimSpace(part)
+		if port, err := strconv.Atoi(part); err == nil {
+			ports = append(ports, port)
+		}
+	}
+	return ports
 }
 
 // Name 返回策略名称
@@ -52,7 +123,7 @@ func (s *ServiceScanStrategy) Execute(info common.HostInfo, ch *chan struct{}, w
 
 	common.LogBase(i18n.GetText("scan_host_start"))
 
-	// 输出插件信息
+	// 输出插件信息（重写以提供端口过滤）
 	s.LogPluginInfo()
 
 	// 执行主机扫描流程
@@ -102,29 +173,22 @@ func (s *ServiceScanStrategy) LogVulnerabilityPluginInfo(targets []common.HostIn
 		}
 	}
 
-	// 获取实际会被使用的插件列表（包括新插件架构和传统插件）
+	// 获取实际会被使用的插件列表（考虑端口匹配）
 	var servicePlugins []string
 	
-	// 检查新插件架构
+	// 提取第一个目标端口用于匹配检查
+	var firstTargetPort int
+	if len(targets) > 0 && targets[0].Ports != "" {
+		firstTargetPort, _ = strconv.Atoi(targets[0].Ports)
+	}
+	
 	for _, pluginName := range allPlugins {
-		// 首先检查新插件架构
-		if plugin := services.GetPlugin(pluginName); plugin != nil {
-			// 检查端口匹配
-			if s.isNewPluginApplicableToAnyPort(plugin, portSet, isCustomMode) {
+		// 使用统一插件系统检查插件存在性
+		if s.pluginExists(pluginName) {
+			// 检查插件是否适用于目标端口
+			if s.IsPluginApplicableByName(pluginName, "127.0.0.1", firstTargetPort, isCustomMode) {
 				servicePlugins = append(servicePlugins, pluginName)
 			}
-			continue
-		}
-		
-		// 然后检查传统插件系统
-		plugin, exists := common.PluginManager[pluginName]
-		if !exists {
-			continue
-		}
-
-		// 检查传统插件是否对任何目标端口适用
-		if s.isPluginApplicableToAnyPort(plugin, portSet, isCustomMode) {
-			servicePlugins = append(servicePlugins, pluginName)
 		}
 	}
 
@@ -136,56 +200,3 @@ func (s *ServiceScanStrategy) LogVulnerabilityPluginInfo(targets []common.HostIn
 	}
 }
 
-// isPluginApplicableToAnyPort 检查插件是否对任何端口适用（性能优化）
-func (s *ServiceScanStrategy) isPluginApplicableToAnyPort(plugin common.ScanPlugin, portSet map[int]bool, isCustomMode bool) bool {
-	// 自定义模式下运行所有明确指定的插件
-	if isCustomMode {
-		return true
-	}
-
-	// 服务扫描排除本地插件，但保留Web插件（有智能检测）
-	if plugin.HasType(common.PluginTypeLocal) {
-		return false
-	}
-
-	// 无端口限制的插件适用于所有端口
-	if len(plugin.Ports) == 0 {
-		return true
-	}
-
-	// 有端口限制的插件：检查是否匹配任何目标端口
-	for port := range portSet {
-		if plugin.HasPort(port) {
-			return true
-		}
-	}
-
-	return false
-}
-
-// isNewPluginApplicableToAnyPort 检查新插件架构的插件是否对任何端口适用
-func (s *ServiceScanStrategy) isNewPluginApplicableToAnyPort(plugin services.Plugin, portSet map[int]bool, isCustomMode bool) bool {
-	// 自定义模式下运行所有明确指定的插件
-	if isCustomMode {
-		return true
-	}
-
-	// 获取插件支持的端口
-	pluginPorts := plugin.GetPorts()
-	
-	// 无端口限制的插件适用于所有端口
-	if len(pluginPorts) == 0 {
-		return true
-	}
-
-	// 有端口限制的插件：检查是否匹配任何目标端口
-	for port := range portSet {
-		for _, pluginPort := range pluginPorts {
-			if pluginPort == port {
-				return true
-			}
-		}
-	}
-
-	return false
-}

@@ -58,6 +58,7 @@ type Credential struct {
 // 全局插件注册表 - 一个数据结构解决所有问题
 var (
 	plugins = make(map[string]func() Plugin)
+	pluginPorts = make(map[string][]int) // 存储插件端口信息
 	mutex   sync.RWMutex
 )
 
@@ -66,6 +67,14 @@ func Register(name string, factory func() Plugin) {
 	mutex.Lock()
 	defer mutex.Unlock()
 	plugins[name] = factory
+}
+
+// RegisterWithPorts 注册带端口信息的插件
+func RegisterWithPorts(name string, factory func() Plugin, ports []int) {
+	mutex.Lock()
+	defer mutex.Unlock()
+	plugins[name] = factory
+	pluginPorts[name] = ports
 }
 
 // Get 获取插件实例
@@ -89,6 +98,17 @@ func All() []string {
 		names = append(names, name)
 	}
 	return names
+}
+
+// GetPluginPorts 获取插件端口列表
+func GetPluginPorts(name string) []int {
+	mutex.RLock()
+	defer mutex.RUnlock()
+	
+	if ports, exists := pluginPorts[name]; exists {
+		return ports
+	}
+	return []int{} // 返回空列表表示适用于所有端口
 }
 
 // GenerateCredentials 生成测试凭据 - 从services包移到这里统一管理

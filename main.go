@@ -18,6 +18,16 @@ func main() {
 	var info common.HostInfo
 	common.Flag(&info)
 	
+	// 检查-local与-h -u的互斥性
+	if common.LocalPlugin != "" && info.Host != "" {
+		fmt.Printf("错误: -local参数与-h参数互斥，本地插件只能在本机运行\n")
+		os.Exit(1)
+	}
+	if common.LocalPlugin != "" && common.TargetURL != "" {
+		fmt.Printf("错误: -local参数与-u参数互斥，本地插件不需要URL目标\n")
+		os.Exit(1)
+	}
+	
 	// 初始化日志
 	common.InitLogger()
 	
