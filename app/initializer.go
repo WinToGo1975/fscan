@@ -1,10 +1,13 @@
 package app
 
 import (
+	"fmt"
 	"sort"
 
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/plugins/services"
+	"github.com/shadow1ng/fscan/plugins/web"
+	"github.com/shadow1ng/fscan/plugins/local"
 )
 
 // Initializer 初始化器接口
@@ -21,22 +24,29 @@ func (p *PluginInitializer) Name() string {
 }
 
 func (p *PluginInitializer) Initialize() error {
-	var localPlugins []string
+	// 直接调用三个包的函数
+	servicePlugins := services.GetAllPlugins()
+	webPlugins := web.GetAllWebPlugins()
+	localPlugins := local.GetAllLocalPlugins()
 	
-	// 获取所有注册的插件
-	allPlugins := services.GetAllPlugins()
-	
-	for _, pluginName := range allPlugins {
-		// 新插件系统中local插件在plugins/local目录中，暂时跳过分类
-		// 后续可以通过插件名或其他方式区分
-		localPlugins = append(localPlugins, pluginName)
-	}
-	
-	// 排序以保持一致性
+	// 排序
+	sort.Strings(servicePlugins)
+	sort.Strings(webPlugins)
 	sort.Strings(localPlugins)
+	
+	// 合并所有插件
+	var allPlugins []string
+	allPlugins = append(allPlugins, servicePlugins...)
+	allPlugins = append(allPlugins, webPlugins...)
+	allPlugins = append(allPlugins, localPlugins...)
+	sort.Strings(allPlugins)
 	
 	// 设置全局变量
 	common.LocalPluginsList = localPlugins
+	
+	// 记录插件统计
+	common.LogInfo(fmt.Sprintf("插件系统初始化完成: Service(%d) Web(%d) Local(%d) Total(%d)", 
+		len(servicePlugins), len(webPlugins), len(localPlugins), len(allPlugins)))
 	
 	return nil
 }
