@@ -264,7 +264,8 @@ func (p *SSHPlugin) readSSHBanner(conn net.Conn) string {
 
 // init 自动注册插件
 func init() {
-	RegisterPlugin("ssh", func() Plugin {
+	// 使用高效注册方式：直接传递端口信息，避免实例创建
+	RegisterPluginWithPorts("ssh", func() Plugin {
 		return NewSSHPlugin()
-	})
+	}, []int{22, 2222, 2200, 22222})
 }

@@ -416,7 +416,8 @@ func (p *RedisPlugin) identifyService(ctx context.Context, info *common.HostInfo
 
 // init 自动注册插件
 func init() {
-	RegisterPlugin("redis", func() Plugin {
+	// 使用高效注册方式：直接传递端口信息，避免实例创建
+	RegisterPluginWithPorts("redis", func() Plugin {
 		return NewRedisPlugin()
-	})
+	}, []int{6379, 6380, 6381, 16379, 26379})
 }

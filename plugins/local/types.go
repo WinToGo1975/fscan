@@ -26,18 +26,13 @@ func RegisterLocalPlugin(name string, creator func() Plugin) {
 	})
 }
 
-func GetLocalPlugin(name string) Plugin {
-	p := plugins.Get(name)
-	if p == nil {
-		return nil
-	}
-	// 这里需要反向适配，但为了简化，返回nil
-	return nil
-}
-
+// GetAllLocalPlugins 获取所有本地插件名称
 func GetAllLocalPlugins() []string {
 	return plugins.All()
 }
+
+// 注意：GetLocalPlugin函数已移除，因为它总是返回nil没有任何意义
+// 如需获取插件实例，请直接使用 plugins.Get(name)
 
 // 适配器：将Local插件转换为统一插件接口
 type localPluginAdapter struct {

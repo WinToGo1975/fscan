@@ -144,7 +144,8 @@ func (p *MySQLPlugin) readMySQLBanner(conn net.Conn) string {
 
 
 func init() {
-	RegisterPlugin("mysql", func() Plugin {
+	// 使用高效注册方式：直接传递端口信息，避免实例创建
+	RegisterPluginWithPorts("mysql", func() Plugin {
 		return NewMySQLPlugin()
-	})
+	}, []int{3306, 3307, 33060})
 }

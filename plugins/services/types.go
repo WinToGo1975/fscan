@@ -19,30 +19,29 @@ type ExploitResult = plugins.ExploitResult
 type Exploiter = plugins.Exploiter
 type Credential = plugins.Credential
 
-// 注册函数：适配旧插件到新系统
-func RegisterPlugin(name string, factory func() Plugin) {
-	// 获取插件端口信息
-	plugin := factory()
-	ports := plugin.GetPorts()
-	
+// RegisterPluginWithPorts 高效注册：直接传递端口信息，避免实例创建
+func RegisterPluginWithPorts(name string, factory func() Plugin, ports []int) {
 	plugins.RegisterWithPorts(name, func() plugins.Plugin {
 		return &servicePluginAdapter{factory()}
 	}, ports)
 }
 
-// 获取函数
-func GetPlugin(name string) Plugin {
-	p := plugins.Get(name)
-	if p == nil {
-		return nil
-	}
-	// 为简化实现，这里不做反向适配
-	return nil
+// RegisterPlugin 向后兼容的注册函数（性能较低，但保持兼容性）
+func RegisterPlugin(name string, factory func() Plugin) {
+	// 获取插件端口信息 - 仍需实例化，但保持向后兼容
+	plugin := factory()
+	ports := plugin.GetPorts()
+	
+	RegisterPluginWithPorts(name, factory, ports)
 }
 
+// GetAllPlugins 获取所有插件名称
 func GetAllPlugins() []string {
 	return plugins.All()
 }
+
+// 注意：GetPlugin函数已移除，因为它总是返回nil没有任何意义
+// 如需获取插件实例，请直接使用 plugins.Get(name)
 
 var GenerateCredentials = plugins.GenerateCredentials
 
