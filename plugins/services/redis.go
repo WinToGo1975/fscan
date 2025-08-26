@@ -22,7 +22,7 @@ type RedisPlugin struct {
 func NewRedisPlugin() *RedisPlugin {
 	return &RedisPlugin{
 		name:  "redis",
-		ports: []int{6379, 6380, 6381, 16379, 26379}, // Redis端口
+		ports: []int{6379, 6380, 6381, 16379, 26379},
 	}
 }
 

@@ -148,7 +148,8 @@ func (p *CassandraPlugin) identifyService(ctx context.Context, info *common.Host
 
 
 func init() {
-	RegisterPlugin("cassandra", func() Plugin {
+	// 使用高效注册方式：直接传递端口信息，避免实例创建
+	RegisterPluginWithPorts("cassandra", func() Plugin {
 		return NewCassandraPlugin()
-	})
+	}, []int{9042, 9160, 7000, 7001})
 }

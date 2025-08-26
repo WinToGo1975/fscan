@@ -144,7 +144,8 @@ func (p *PostgreSQLPlugin) identifyService(ctx context.Context, info *common.Hos
 }
 
 func init() {
-	RegisterPlugin("postgresql", func() Plugin {
+	// 使用高效注册方式：直接传递端口信息，避免实例创建
+	RegisterPluginWithPorts("postgresql", func() Plugin {
 		return NewPostgreSQLPlugin()
-	})
+	}, []int{5432, 5433, 5434})
 }

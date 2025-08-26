@@ -135,7 +135,8 @@ func (p *ElasticsearchPlugin) identifyService(ctx context.Context, info *common.
 }
 
 func init() {
-	RegisterPlugin("elasticsearch", func() Plugin {
+	// 使用高效注册方式：直接传递端口信息，避免实例创建
+	RegisterPluginWithPorts("elasticsearch", func() Plugin {
 		return NewElasticsearchPlugin()
-	})
+	}, []int{9200, 9300})
 }

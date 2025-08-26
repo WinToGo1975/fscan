@@ -148,7 +148,8 @@ func (p *SNMPPlugin) identifyService(ctx context.Context, info *common.HostInfo)
 }
 
 func init() {
-	RegisterPlugin("snmp", func() Plugin {
+	// 使用高效注册方式：直接传递端口信息，避免实例创建
+	RegisterPluginWithPorts("snmp", func() Plugin {
 		return NewSNMPPlugin()
-	})
+	}, []int{161, 162})
 }

@@ -208,7 +208,8 @@ func (p *RsyncPlugin) identifyService(ctx context.Context, info *common.HostInfo
 }
 
 func init() {
-	RegisterPlugin("rsync", func() Plugin {
+	// 使用高效注册方式：直接传递端口信息，避免实例创建
+	RegisterPluginWithPorts("rsync", func() Plugin {
 		return NewRsyncPlugin()
-	})
+	}, []int{873})
 }

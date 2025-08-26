@@ -178,7 +178,8 @@ func (p *RabbitMQPlugin) identifyService(ctx context.Context, info *common.HostI
 
 // init 自动注册插件
 func init() {
-	RegisterPlugin("rabbitmq", func() Plugin {
+	// 使用高效注册方式：直接传递端口信息，避免实例创建
+	RegisterPluginWithPorts("rabbitmq", func() Plugin {
 		return NewRabbitMQPlugin()
-	})
+	}, []int{5672, 15672, 5671})
 }

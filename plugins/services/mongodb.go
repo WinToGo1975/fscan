@@ -172,7 +172,8 @@ func (p *MongoDBPlugin) identifyService(ctx context.Context, info *common.HostIn
 }
 
 func init() {
-	RegisterPlugin("mongodb", func() Plugin {
+	// 使用高效注册方式：直接传递端口信息，避免实例创建
+	RegisterPluginWithPorts("mongodb", func() Plugin {
 		return NewMongoDBPlugin()
-	})
+	}, []int{27017, 27018, 27019})
 }

@@ -234,7 +234,8 @@ func (p *TelnetPlugin) identifyService(ctx context.Context, info *common.HostInf
 }
 
 func init() {
-	RegisterPlugin("telnet", func() Plugin {
+	// 使用高效注册方式：直接传递端口信息，避免实例创建
+	RegisterPluginWithPorts("telnet", func() Plugin {
 		return NewTelnetPlugin()
-	})
+	}, []int{23, 2323})
 }

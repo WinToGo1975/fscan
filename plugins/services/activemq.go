@@ -167,7 +167,8 @@ func (p *ActiveMQPlugin) identifyService(info *common.HostInfo) *ScanResult {
 
 
 func init() {
-	RegisterPlugin("activemq", func() Plugin {
+	// 使用高效注册方式：直接传递端口信息，避免实例创建
+	RegisterPluginWithPorts("activemq", func() Plugin {
 		return NewActiveMQPlugin()
-	})
+	}, []int{61616, 61617, 61618, 8161})
 }

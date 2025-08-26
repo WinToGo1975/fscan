@@ -250,7 +250,8 @@ func (p *Smb2Plugin) identifyService(ctx context.Context, info *common.HostInfo)
 
 // init 自动注册插件
 func init() {
-	RegisterPlugin("smb2", func() Plugin {
+	// 使用高效注册方式：直接传递端口信息，避免实例创建
+	RegisterPluginWithPorts("smb2", func() Plugin {
 		return NewSmb2Plugin()
-	})
+	}, []int{445})
 }

@@ -305,7 +305,8 @@ func (p *FindNetPlugin) cleanAndValidateAddress(data []byte) string {
 
 // init 自动注册插件
 func init() {
-	RegisterPlugin("findnet", func() Plugin {
+	// 使用高效注册方式：直接传递端口信息，避免实例创建
+	RegisterPluginWithPorts("findnet", func() Plugin {
 		return NewFindNetPlugin()
-	})
+	}, []int{135})
 }

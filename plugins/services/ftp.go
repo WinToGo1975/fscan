@@ -110,7 +110,8 @@ func (p *FTPPlugin) identifyService(info *common.HostInfo) *ScanResult {
 }
 
 func init() {
-	RegisterPlugin("ftp", func() Plugin {
+	// 使用高效注册方式：直接传递端口信息，避免实例创建
+	RegisterPluginWithPorts("ftp", func() Plugin {
 		return NewFTPPlugin()
-	})
+	}, []int{21, 2121, 990})
 }

@@ -196,7 +196,8 @@ func (p *SMTPPlugin) identifyService(ctx context.Context, info *common.HostInfo)
 }
 
 func init() {
-	RegisterPlugin("smtp", func() Plugin {
+	// 使用高效注册方式：直接传递端口信息，避免实例创建
+	RegisterPluginWithPorts("smtp", func() Plugin {
 		return NewSMTPPlugin()
-	})
+	}, []int{25, 465, 587, 2525})
 }

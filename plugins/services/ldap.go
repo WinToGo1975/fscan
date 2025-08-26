@@ -115,7 +115,8 @@ func (p *LDAPPlugin) identifyService(ctx context.Context, info *common.HostInfo)
 }
 
 func init() {
-	RegisterPlugin("ldap", func() Plugin {
+	// 使用高效注册方式：直接传递端口信息，避免实例创建
+	RegisterPluginWithPorts("ldap", func() Plugin {
 		return NewLDAPPlugin()
-	})
+	}, []int{389, 636, 3268, 3269})
 }

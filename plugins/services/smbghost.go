@@ -258,7 +258,8 @@ func (p *SmbGhostPlugin) gatherSystemInfo(ctx context.Context, info *common.Host
 
 // init 自动注册插件
 func init() {
-	RegisterPlugin("smbghost", func() Plugin {
+	// 使用高效注册方式：直接传递端口信息，避免实例创建
+	RegisterPluginWithPorts("smbghost", func() Plugin {
 		return NewSmbGhostPlugin()
-	})
+	}, []int{445})
 }

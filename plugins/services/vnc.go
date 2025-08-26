@@ -268,7 +268,8 @@ func (p *VNCPlugin) identifyService(ctx context.Context, info *common.HostInfo) 
 }
 
 func init() {
-	RegisterPlugin("vnc", func() Plugin {
+	// 使用高效注册方式：直接传递端口信息，避免实例创建
+	RegisterPluginWithPorts("vnc", func() Plugin {
 		return NewVNCPlugin()
-	})
+	}, []int{5900, 5901, 5902, 5903, 5904, 5905, 5906, 5907, 5908, 5909})
 }

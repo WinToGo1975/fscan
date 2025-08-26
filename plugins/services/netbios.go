@@ -459,7 +459,8 @@ func (p *NetBIOSPlugin) byteToInt(b byte) int {
 
 // init 自动注册插件
 func init() {
-	RegisterPlugin("netbios", func() Plugin {
+	// 使用高效注册方式：直接传递端口信息，避免实例创建
+	RegisterPluginWithPorts("netbios", func() Plugin {
 		return NewNetBIOSPlugin()
-	})
+	}, []int{137, 139})
 }

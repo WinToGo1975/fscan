@@ -187,7 +187,8 @@ func (p *Neo4jPlugin) identifyService(ctx context.Context, info *common.HostInfo
 }
 
 func init() {
-	RegisterPlugin("neo4j", func() Plugin {
+	// 使用高效注册方式：直接传递端口信息，避免实例创建
+	RegisterPluginWithPorts("neo4j", func() Plugin {
 		return NewNeo4jPlugin()
-	})
+	}, []int{7474, 7687, 7473})
 }

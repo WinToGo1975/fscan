@@ -7,7 +7,7 @@ import (
 	"github.com/shadow1ng/fscan/plugins"
 )
 
-// 保持旧接口定义不变
+// 插件接口定义
 type Plugin interface {
 	GetName() string
 	GetPorts() []int
@@ -26,14 +26,6 @@ func RegisterPluginWithPorts(name string, factory func() Plugin, ports []int) {
 	}, ports)
 }
 
-// RegisterPlugin 向后兼容的注册函数（性能较低，但保持兼容性）
-func RegisterPlugin(name string, factory func() Plugin) {
-	// 获取插件端口信息 - 仍需实例化，但保持向后兼容
-	plugin := factory()
-	ports := plugin.GetPorts()
-	
-	RegisterPluginWithPorts(name, factory, ports)
-}
 
 // GetAllPlugins 获取所有插件名称
 func GetAllPlugins() []string {

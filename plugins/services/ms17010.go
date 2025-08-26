@@ -494,7 +494,8 @@ func (p *MS17010Plugin) executeMS17010Exploit(info *common.HostInfo) error {
 
 // init 自动注册插件
 func init() {
-	RegisterPlugin("ms17010", func() Plugin {
+	// 使用高效注册方式：直接传递端口信息，避免实例创建
+	RegisterPluginWithPorts("ms17010", func() Plugin {
 		return NewMS17010Plugin()
-	})
+	}, []int{445})
 }

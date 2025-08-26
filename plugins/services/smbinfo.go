@@ -602,7 +602,8 @@ func (p *SMBInfoPlugin) getNTLMSSPData(flags []byte) []byte {
 
 // init 自动注册插件
 func init() {
-	RegisterPlugin("smbinfo", func() Plugin {
+	// 使用高效注册方式：直接传递端口信息，避免实例创建
+	RegisterPluginWithPorts("smbinfo", func() Plugin {
 		return NewSMBInfoPlugin()
-	})
+	}, []int{139, 445})
 }
