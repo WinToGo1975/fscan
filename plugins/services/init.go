@@ -37,7 +37,7 @@ type ExploitResult struct {
 	Error   error
 }
 
-// Credential 认证凭据
+// Credential 认证凭据（使用全局凭据系统）
 type Credential struct {
 	Username string
 	Password string
@@ -81,27 +81,26 @@ func GetAllPlugins() []string {
 	return plugins
 }
 
-// GenerateCredentials 生成默认测试凭据
+// GenerateCredentials 生成测试凭据（统一使用全局凭据系统）
+// 
+// 重构说明：消除了插件各自定义凭据的过度设计
+// 现在统一使用 common.Userdict 和 common.Passwords 全局配置
 func GenerateCredentials(service string) []Credential {
-	var credentials []Credential
-	
-	// 从common包中获取用户字典和密码列表
+	// 使用全局用户字典（按服务分类）
 	users := common.Userdict[service]
 	if len(users) == 0 {
-		// 使用通用用户名
 		users = []string{"admin", "root", "administrator", "user", "guest", ""}
 	}
 	
+	// 使用全局密码列表
 	passwords := common.Passwords
 	if len(passwords) == 0 {
-		// 使用通用密码
-		passwords = []string{"", "admin", "root", "password", "123456", "12345", "1234"}
+		passwords = []string{"", "admin", "root", "password", "123456"}
 	}
 	
-	// 生成用户名和密码的组合
+	var credentials []Credential
 	for _, user := range users {
 		for _, pass := range passwords {
-			// 替换密码中的占位符
 			actualPass := strings.Replace(pass, "{user}", user, -1)
 			credentials = append(credentials, Credential{
 				Username: user,
@@ -109,6 +108,5 @@ func GenerateCredentials(service string) []Credential {
 			})
 		}
 	}
-	
 	return credentials
 }

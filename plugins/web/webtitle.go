@@ -1,4 +1,4 @@
-package services
+package web
 
 import (
 	"context"
@@ -39,7 +39,7 @@ func (p *WebTitlePlugin) GetPorts() []int {
 }
 
 // Scan 执行WebTitle扫描 - Web服务识别和指纹获取
-func (p *WebTitlePlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
+func (p *WebTitlePlugin) Scan(ctx context.Context, info *common.HostInfo) *WebScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
 
 	// 检查是否为Web端口
@@ -51,9 +51,8 @@ func (p *WebTitlePlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanR
 	}
 
 	if !webPorts[info.Ports] {
-		return &ScanResult{
+		return &WebScanResult{
 			Success: false,
-			Service: "webtitle",
 			Error:   fmt.Errorf("非Web端口"),
 		}
 	}
@@ -61,17 +60,15 @@ func (p *WebTitlePlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanR
 	// 获取Web信息
 	webInfo, err := p.getWebInfo(ctx, info)
 	if err != nil {
-		return &ScanResult{
+		return &WebScanResult{
 			Success: false,
-			Service: "webtitle",
 			Error:   err,
 		}
 	}
 
 	if !webInfo.Valid {
-		return &ScanResult{
+		return &WebScanResult{
 			Success: false,
-			Service: "webtitle",
 			Error:   fmt.Errorf("未发现有效的Web服务"),
 		}
 	}
@@ -89,10 +86,12 @@ func (p *WebTitlePlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanR
 	}
 	common.LogSuccess(msg)
 
-	return &ScanResult{
+	return &WebScanResult{
 		Success: true,
-		Service: "webtitle",
-		Banner:  webInfo.Summary(),
+		Title:   webInfo.Title,
+		Status:  webInfo.StatusCode,
+		Server:  webInfo.Server,
+		Length:  int(webInfo.ContentLength),
 	}
 }
 
@@ -312,9 +311,9 @@ func (p *WebTitlePlugin) detectTechnologies(resp *http.Response, body string, we
 	}
 }
 
-// init 自动注册插件
+// init 自动注册Web插件
 func init() {
-	RegisterPlugin("webtitle", func() Plugin {
+	RegisterWebPlugin("webtitle", func() WebPlugin {
 		return NewWebTitlePlugin()
 	})
 }

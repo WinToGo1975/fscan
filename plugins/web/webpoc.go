@@ -1,4 +1,4 @@
-package services
+package web
 
 import (
 	"context"
@@ -33,23 +33,21 @@ func (p *WebPocPlugin) GetPorts() []int {
 }
 
 // Scan 执行Web POC扫描
-func (p *WebPocPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
+func (p *WebPocPlugin) Scan(ctx context.Context, info *common.HostInfo) *WebScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
 
 	// 检查是否禁用POC扫描
 	if common.DisablePocScan {
-		return &ScanResult{
+		return &WebScanResult{
 			Success: false,
-			Service: "webpoc",
 			Error:   fmt.Errorf("POC扫描已禁用"),
 		}
 	}
 
 	// 检查是否为Web端口
 	if !p.isWebPort(info.Ports) {
-		return &ScanResult{
+		return &WebScanResult{
 			Success: false,
-			Service: "webpoc",
 			Error:   fmt.Errorf("端口 %s 不是常见Web端口", info.Ports),
 		}
 	}
@@ -60,16 +58,14 @@ func (p *WebPocPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanRes
 	results := p.runWebScan(ctx, info)
 	if len(results) > 0 {
 		common.LogSuccess(fmt.Sprintf("WebPOC %s 发现 %d 个漏洞", target, len(results)))
-		return &ScanResult{
+		return &WebScanResult{
 			Success: true,
-			Service: "webpoc",
-			Banner:  fmt.Sprintf("发现 %d 个Web漏洞", len(results)),
+			VulInfo: fmt.Sprintf("发现 %d 个Web漏洞", len(results)),
 		}
 	}
 
-	return &ScanResult{
+	return &WebScanResult{
 		Success: false,
-		Service: "webpoc",
 		Error:   fmt.Errorf("未发现Web漏洞"),
 	}
 }
@@ -103,21 +99,20 @@ func (p *WebPocPlugin) runWebScan(ctx context.Context, info *common.HostInfo) []
 }
 
 // identifyService 服务识别 - Web服务检测
-func (p *WebPocPlugin) identifyService(ctx context.Context, info *common.HostInfo) *ScanResult {
+func (p *WebPocPlugin) identifyService(ctx context.Context, info *common.HostInfo) *WebScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
 	banner := "Web应用程序"
 	common.LogSuccess(fmt.Sprintf("WebPOC %s %s", target, banner))
 
-	return &ScanResult{
+	return &WebScanResult{
 		Success: true,
-		Service: "webpoc",
-		Banner:  banner,
+		VulInfo: banner,
 	}
 }
 
 // init 自动注册插件
 func init() {
-	RegisterPlugin("webpoc", func() Plugin {
+	RegisterWebPlugin("webpoc", func() WebPlugin {
 		return NewWebPocPlugin()
 	})
 }

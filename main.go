@@ -8,8 +8,10 @@ import (
 	"github.com/shadow1ng/fscan/app"
 	"github.com/shadow1ng/fscan/common"
 	
-	// 导入服务插件
-	_ "github.com/shadow1ng/fscan/plugins/services"
+	// 导入插件
+	_ "github.com/shadow1ng/fscan/plugins/services" // 服务扫描插件
+	_ "github.com/shadow1ng/fscan/plugins/web"      // Web扫描插件
+	_ "github.com/shadow1ng/fscan/plugins/local"    // 本地扫描插件
 )
 
 func main() {
