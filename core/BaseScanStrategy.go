@@ -3,7 +3,7 @@ package core
 import (
 	"fmt"
 	"github.com/shadow1ng/fscan/common"
-	"github.com/shadow1ng/fscan/plugins"
+	"github.com/shadow1ng/fscan/plugins/services"
 	"strings"
 )
 
@@ -43,7 +43,7 @@ func (b *BaseScanStrategy) GetPlugins() ([]string, bool) {
 		// 验证插件是否存在
 		var validPlugins []string
 		for _, name := range requestedPlugins {
-			if plugins.GetPlugin(name) != nil {
+			if services.GetPlugin(name) != nil {
 				validPlugins = append(validPlugins, name)
 			}
 		}
@@ -52,7 +52,7 @@ func (b *BaseScanStrategy) GetPlugins() ([]string, bool) {
 	}
 
 	// 未指定或使用"all"：获取所有插件
-	return plugins.GetAllPlugins(), false
+	return services.GetAllPlugins(), false
 }
 
 // IsPluginApplicable 判断插件是否适用（传统接口兼容）
@@ -84,7 +84,7 @@ func (b *BaseScanStrategy) IsPluginApplicableByName(pluginName string, targetHos
 	}
 
 	// 获取插件实例
-	plugin := plugins.GetPlugin(pluginName)
+	plugin := services.GetPlugin(pluginName)
 	if plugin == nil {
 		return false
 	}

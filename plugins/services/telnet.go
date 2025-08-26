@@ -101,64 +101,6 @@ func (p *TelnetPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanRes
 	}
 }
 
-// Exploit 执行Telnet利用操作 - 实现命令执行功能
-func (p *TelnetPlugin) Exploit(ctx context.Context, info *common.HostInfo, creds Credential) *ExploitResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
-	common.LogSuccess(fmt.Sprintf("Telnet利用开始: %s", target))
-
-	var output strings.Builder
-	output.WriteString(fmt.Sprintf("=== Telnet利用结果 - %s ===\n", target))
-	output.WriteString(fmt.Sprintf("认证凭据: %s/%s\n", creds.Username, creds.Password))
-
-	// 建立Telnet连接
-	conn, err := p.connectTelnet(ctx, info, creds)
-	if err != nil {
-		output.WriteString(fmt.Sprintf("\n[连接失败] %v\n", err))
-		return &ExploitResult{
-			Success: false,
-			Output:  output.String(),
-			Error:   err,
-		}
-	}
-	defer conn.Close()
-
-	output.WriteString("\n[连接状态] ✅ 成功建立Telnet连接\n")
-
-	// 执行系统信息收集命令
-	commands := []string{
-		"whoami",
-		"pwd",
-		"uname -a",
-		"id",
-		"ps aux | head -10",
-		"netstat -an | head -10",
-		"ls -la /",
-	}
-
-	output.WriteString("\n[命令执行结果]\n")
-	for _, cmd := range commands {
-		result, err := p.executeCommand(conn, cmd)
-		if err != nil {
-			output.WriteString(fmt.Sprintf("❌ %s: 执行失败 (%v)\n", cmd, err))
-			continue
-		}
-		
-		// 清理结果
-		result = p.cleanCommandOutput(result)
-		if result != "" {
-			output.WriteString(fmt.Sprintf("✅ %s:\n%s\n\n", cmd, result))
-		} else {
-			output.WriteString(fmt.Sprintf("⚠️  %s: 无输出\n", cmd))
-		}
-	}
-
-	common.LogSuccess(fmt.Sprintf("Telnet利用完成: %s", target))
-
-	return &ExploitResult{
-		Success: true,
-		Output:  output.String(),
-	}
-}
 
 // testUnauthAccess 测试未授权访问
 func (p *TelnetPlugin) testUnauthAccess(ctx context.Context, info *common.HostInfo) *ScanResult {

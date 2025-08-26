@@ -65,66 +65,6 @@ func (p *RsyncPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResu
 	}
 }
 
-// Exploit 执行Rsync利用操作 - 实现文件列表功能
-func (p *RsyncPlugin) Exploit(ctx context.Context, info *common.HostInfo, creds Credential) *ExploitResult {
-	// 建立Rsync连接
-	conn := p.connectToRsync(ctx, info)
-	if conn == nil {
-		return &ExploitResult{
-			Success: false,
-			Error:   fmt.Errorf("Rsync连接失败"),
-		}
-	}
-	defer conn.Close()
-
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
-	common.LogSuccess(fmt.Sprintf("Rsync利用开始: %s", target))
-
-	var output strings.Builder
-	output.WriteString(fmt.Sprintf("=== Rsync利用结果 - %s ===\n", target))
-
-	// 获取模块列表
-	modules := p.getModules(conn)
-	if len(modules) > 0 {
-		output.WriteString(fmt.Sprintf("\n[可用模块] (共%d个)\n", len(modules)))
-		for _, module := range modules {
-			output.WriteString(fmt.Sprintf("  %s\n", module))
-		}
-
-		// 尝试列出每个模块的内容
-		for i, module := range modules {
-			if i >= 3 { // 限制最多列出3个模块内容
-				break
-			}
-			
-			moduleName := strings.Fields(module)[0] // 获取模块名
-			if files := p.getModuleFiles(ctx, info, moduleName); len(files) > 0 {
-				output.WriteString(fmt.Sprintf("\n[模块 %s 文件列表] (共%d个)\n", moduleName, len(files)))
-				for j, file := range files {
-					if j >= 20 { // 每个模块最多显示20个文件
-						output.WriteString("... (更多文件)\n")
-						break
-					}
-					output.WriteString(fmt.Sprintf("  %s\n", file))
-				}
-			}
-		}
-	} else {
-		output.WriteString("\n[模块列表] 无可访问模块或服务受限\n")
-	}
-
-	// 测试写权限
-	if writeTest := p.testWritePermission(ctx, info); writeTest != "" {
-		output.WriteString(fmt.Sprintf("\n[写权限测试]\n%s\n", writeTest))
-	}
-
-	common.LogSuccess(fmt.Sprintf("Rsync利用完成: %s", target))
-
-	return &ExploitResult{
-		Success: true,
-		Output:  output.String(),
-	}
-}
 
 // testUnauthorizedAccess 测试未授权访问
 func (p *RsyncPlugin) testUnauthorizedAccess(ctx context.Context, info *common.HostInfo) *ScanResult {

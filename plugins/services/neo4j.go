@@ -101,67 +101,6 @@ func (p *Neo4jPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResu
 	}
 }
 
-// Exploit 执行Neo4j利用操作 - 实现图数据查询功能
-func (p *Neo4jPlugin) Exploit(ctx context.Context, info *common.HostInfo, creds Credential) *ExploitResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
-	common.LogSuccess(fmt.Sprintf("Neo4j利用开始: %s (用户: %s)", target, creds.Username))
-
-	var output strings.Builder
-	output.WriteString(fmt.Sprintf("=== Neo4j利用结果 - %s ===\n", target))
-
-	// 获取服务器信息
-	if serverInfo := p.getServerInfo(ctx, info, creds); serverInfo != "" {
-		output.WriteString(fmt.Sprintf("\n[服务器信息]\n%s\n", serverInfo))
-	}
-
-	// 获取数据库统计信息
-	if dbStats := p.getDatabaseStats(ctx, info, creds); dbStats != "" {
-		output.WriteString(fmt.Sprintf("\n[数据库统计]\n%s\n", dbStats))
-	}
-
-	// 获取节点标签
-	if labels := p.getNodeLabels(ctx, info, creds); len(labels) > 0 {
-		output.WriteString(fmt.Sprintf("\n[节点标签] (共%d个)\n", len(labels)))
-		for i, label := range labels {
-			if i >= 10 { // 限制显示前10个
-				output.WriteString("... (更多标签)\n")
-				break
-			}
-			output.WriteString(fmt.Sprintf("  %s\n", label))
-		}
-	}
-
-	// 获取关系类型
-	if relationships := p.getRelationshipTypes(ctx, info, creds); len(relationships) > 0 {
-		output.WriteString(fmt.Sprintf("\n[关系类型] (共%d个)\n", len(relationships)))
-		for i, rel := range relationships {
-			if i >= 10 { // 限制显示前10个
-				output.WriteString("... (更多关系)\n")
-				break
-			}
-			output.WriteString(fmt.Sprintf("  %s\n", rel))
-		}
-	}
-
-	// 获取存储过程
-	if procedures := p.getProcedures(ctx, info, creds); len(procedures) > 0 {
-		output.WriteString(fmt.Sprintf("\n[存储过程] (共%d个)\n", len(procedures)))
-		for i, proc := range procedures {
-			if i >= 5 { // 限制显示前5个
-				output.WriteString("... (更多存储过程)\n")
-				break
-			}
-			output.WriteString(fmt.Sprintf("  %s\n", proc))
-		}
-	}
-
-	common.LogSuccess(fmt.Sprintf("Neo4j利用完成: %s", target))
-
-	return &ExploitResult{
-		Success: true,
-		Output:  output.String(),
-	}
-}
 
 // testUnauthorizedAccess 测试未授权访问
 func (p *Neo4jPlugin) testUnauthorizedAccess(ctx context.Context, info *common.HostInfo) *ScanResult {

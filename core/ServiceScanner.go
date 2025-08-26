@@ -3,7 +3,7 @@ package core
 import (
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/common/i18n"
-	"github.com/shadow1ng/fscan/plugins"
+	"github.com/shadow1ng/fscan/plugins/services"
 	"strconv"
 	"strings"
 	"sync"
@@ -108,7 +108,7 @@ func (s *ServiceScanStrategy) LogVulnerabilityPluginInfo(targets []common.HostIn
 	// 检查新插件架构
 	for _, pluginName := range allPlugins {
 		// 首先检查新插件架构
-		if plugin := plugins.GetPlugin(pluginName); plugin != nil {
+		if plugin := services.GetPlugin(pluginName); plugin != nil {
 			// 检查端口匹配
 			if s.isNewPluginApplicableToAnyPort(plugin, portSet, isCustomMode) {
 				servicePlugins = append(servicePlugins, pluginName)
@@ -164,7 +164,7 @@ func (s *ServiceScanStrategy) isPluginApplicableToAnyPort(plugin common.ScanPlug
 }
 
 // isNewPluginApplicableToAnyPort 检查新插件架构的插件是否对任何端口适用
-func (s *ServiceScanStrategy) isNewPluginApplicableToAnyPort(plugin plugins.Plugin, portSet map[int]bool, isCustomMode bool) bool {
+func (s *ServiceScanStrategy) isNewPluginApplicableToAnyPort(plugin services.Plugin, portSet map[int]bool, isCustomMode bool) bool {
 	// 自定义模式下运行所有明确指定的插件
 	if isCustomMode {
 		return true

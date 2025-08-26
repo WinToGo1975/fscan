@@ -101,59 +101,6 @@ func (p *RedisPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResu
 	}
 }
 
-// Exploit 执行Redis利用操作 - 实现文件写入功能
-func (p *RedisPlugin) Exploit(ctx context.Context, info *common.HostInfo, creds Credential) *ExploitResult {
-	// 建立Redis连接
-	conn := p.testCredential(ctx, info, creds)
-	if conn == nil {
-		return &ExploitResult{
-			Success: false,
-			Error:   fmt.Errorf("Redis连接失败"),
-		}
-	}
-	defer conn.Close()
-
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
-	common.LogSuccess(fmt.Sprintf("Redis利用开始: %s", target))
-
-	var output strings.Builder
-	output.WriteString(fmt.Sprintf("=== Redis利用结果 - %s ===\n", target))
-
-	// 获取Redis基本信息
-	if info := p.getRedisInfo(conn); info != "" {
-		output.WriteString(fmt.Sprintf("\n[Redis信息]\n%s\n", info))
-	}
-
-	// 获取键值信息
-	if keys := p.getRedisKeys(conn); len(keys) > 0 {
-		output.WriteString(fmt.Sprintf("\n[数据库键] (共%d个)\n", len(keys)))
-		for i, key := range keys {
-			if i >= 10 { // 限制显示前10个
-				output.WriteString("... (更多键值)\n")
-				break
-			}
-			value := p.getKeyValue(conn, key)
-			output.WriteString(fmt.Sprintf("  %s: %s\n", key, value))
-		}
-	}
-
-	// 获取配置信息
-	if config := p.getRedisConfig(conn); config != "" {
-		output.WriteString(fmt.Sprintf("\n[配置信息]\n%s\n", config))
-	}
-
-	// 尝试文件写入测试（如果有写权限）
-	if testResult := p.testFileWrite(conn); testResult != "" {
-		output.WriteString(fmt.Sprintf("\n[文件写入测试]\n%s\n", testResult))
-	}
-
-	common.LogSuccess(fmt.Sprintf("Redis利用完成: %s", target))
-
-	return &ExploitResult{
-		Success: true,
-		Output:  output.String(),
-	}
-}
 
 // testUnauthorizedAccess 测试未授权访问
 func (p *RedisPlugin) testUnauthorizedAccess(ctx context.Context, info *common.HostInfo) *ScanResult {

@@ -102,47 +102,6 @@ func (p *SMTPPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResul
 	}
 }
 
-// Exploit 执行SMTP利用操作 - 实现用户枚举功能
-func (p *SMTPPlugin) Exploit(ctx context.Context, info *common.HostInfo, creds Credential) *ExploitResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
-	common.LogSuccess(fmt.Sprintf("SMTP利用开始: %s", target))
-
-	var output strings.Builder
-	output.WriteString(fmt.Sprintf("=== SMTP利用结果 - %s ===\n", target))
-
-	// 获取服务器信息
-	if serverInfo := p.getServerInfo(ctx, info); serverInfo != "" {
-		output.WriteString(fmt.Sprintf("\n[服务器信息]\n%s\n", serverInfo))
-	}
-
-	// 获取支持的扩展
-	if extensions := p.getExtensions(ctx, info); len(extensions) > 0 {
-		output.WriteString(fmt.Sprintf("\n[支持的扩展] (共%d个)\n", len(extensions)))
-		for _, ext := range extensions {
-			output.WriteString(fmt.Sprintf("  %s\n", ext))
-		}
-	}
-
-	// 用户枚举
-	if users := p.enumerateUsers(ctx, info); len(users) > 0 {
-		output.WriteString(fmt.Sprintf("\n[用户枚举结果] (共%d个)\n", len(users)))
-		for _, user := range users {
-			output.WriteString(fmt.Sprintf("  %s\n", user))
-		}
-	}
-
-	// 检查开放中继
-	if relayTest := p.checkOpenRelay(ctx, info); relayTest != "" {
-		output.WriteString(fmt.Sprintf("\n[开放中继检测]\n%s\n", relayTest))
-	}
-
-	common.LogSuccess(fmt.Sprintf("SMTP利用完成: %s", target))
-
-	return &ExploitResult{
-		Success: true,
-		Output:  output.String(),
-	}
-}
 
 // testOpenRelay 测试开放中继
 func (p *SMTPPlugin) testOpenRelay(ctx context.Context, info *common.HostInfo) *ScanResult {

@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 	"github.com/shadow1ng/fscan/common"
-	"github.com/shadow1ng/fscan/plugins"
+	"github.com/shadow1ng/fscan/plugins/services"
 )
 
 // PluginAdapter 插件适配器
@@ -21,12 +21,12 @@ var GlobalPluginAdapter = NewPluginAdapter()
 
 // GetAllPluginNames 获取所有插件名称
 func (pa *PluginAdapter) GetAllPluginNames() []string {
-	return plugins.GetAllPlugins()
+	return services.GetAllPlugins()
 }
 
 // PluginExists 检查插件是否存在
 func (pa *PluginAdapter) PluginExists(name string) bool {
-	plugin := plugins.GetPlugin(name)
+	plugin := services.GetPlugin(name)
 	return plugin != nil
 }
 
@@ -41,7 +41,7 @@ func (pa *PluginAdapter) ScanWithPlugin(pluginName string, info *common.HostInfo
 	common.LogDebug(fmt.Sprintf("使用新插件架构扫描: %s", pluginName))
 	
 	// 获取插件实例
-	plugin := plugins.GetPlugin(pluginName)
+	plugin := services.GetPlugin(pluginName)
 	if plugin == nil {
 		return fmt.Errorf("插件 %s 不存在", pluginName)
 	}
@@ -56,8 +56,8 @@ func (pa *PluginAdapter) ScanWithPlugin(pluginName string, info *common.HostInfo
 		common.LogDebug(fmt.Sprintf("插件 %s 扫描成功", pluginName))
 		
 		// 如果插件支持利用功能且发现了弱密码，执行利用
-		if exploiter, ok := plugin.(plugins.Exploiter); ok && result.Username != "" {
-			creds := plugins.Credential{
+		if exploiter, ok := plugin.(services.Exploiter); ok && result.Username != "" {
+			creds := services.Credential{
 				Username: result.Username,
 				Password: result.Password,
 			}

@@ -83,61 +83,6 @@ func (p *SNMPPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResul
 	}
 }
 
-// Exploit 执行SNMP利用操作 - 实现系统信息收集功能
-func (p *SNMPPlugin) Exploit(ctx context.Context, info *common.HostInfo, creds Credential) *ExploitResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
-	community := creds.Username // 团体字符串存储在Username中
-	
-	common.LogSuccess(fmt.Sprintf("SNMP利用开始: %s (团体: %s)", target, community))
-
-	var output strings.Builder
-	output.WriteString(fmt.Sprintf("=== SNMP利用结果 - %s ===\n", target))
-	output.WriteString(fmt.Sprintf("团体字符串: %s\n", community))
-
-	// 获取系统信息
-	if sysInfo := p.getSystemInfo(ctx, info, community); sysInfo != "" {
-		output.WriteString(fmt.Sprintf("\n[系统信息]\n%s\n", sysInfo))
-	}
-
-	// 获取网络接口信息
-	if interfaces := p.getNetworkInterfaces(ctx, info, community); len(interfaces) > 0 {
-		output.WriteString(fmt.Sprintf("\n[网络接口] (共%d个)\n", len(interfaces)))
-		for i, iface := range interfaces {
-			if i >= 10 { // 限制显示前10个接口
-				output.WriteString("... (更多接口)\n")
-				break
-			}
-			output.WriteString(fmt.Sprintf("  %s\n", iface))
-		}
-	}
-
-	// 获取进程信息
-	if processes := p.getProcesses(ctx, info, community); len(processes) > 0 {
-		output.WriteString(fmt.Sprintf("\n[运行进程] (共%d个)\n", len(processes)))
-		for i, process := range processes {
-			if i >= 15 { // 限制显示前15个进程
-				output.WriteString("... (更多进程)\n")
-				break
-			}
-			output.WriteString(fmt.Sprintf("  %s\n", process))
-		}
-	}
-
-	// 获取用户信息
-	if users := p.getUsers(ctx, info, community); len(users) > 0 {
-		output.WriteString(fmt.Sprintf("\n[系统用户] (共%d个)\n", len(users)))
-		for _, user := range users {
-			output.WriteString(fmt.Sprintf("  %s\n", user))
-		}
-	}
-
-	common.LogSuccess(fmt.Sprintf("SNMP利用完成: %s", target))
-
-	return &ExploitResult{
-		Success: true,
-		Output:  output.String(),
-	}
-}
 
 // generateCommunities 生成测试团体字符串
 func (p *SNMPPlugin) generateCommunities() []string {

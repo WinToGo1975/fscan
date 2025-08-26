@@ -4,7 +4,7 @@ import (
 	"sort"
 
 	"github.com/shadow1ng/fscan/common"
-	"github.com/shadow1ng/fscan/plugins"
+	"github.com/shadow1ng/fscan/plugins/services"
 )
 
 // Initializer 初始化器接口
@@ -24,7 +24,7 @@ func (p *PluginInitializer) Initialize() error {
 	var localPlugins []string
 	
 	// 获取所有注册的插件
-	allPlugins := plugins.GetAllPlugins()
+	allPlugins := services.GetAllPlugins()
 	
 	for _, pluginName := range allPlugins {
 		// 新插件系统中local插件在plugins/local目录中，暂时跳过分类

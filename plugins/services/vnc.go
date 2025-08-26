@@ -90,62 +90,6 @@ func (p *VNCPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult
 	}
 }
 
-// Exploit 执行VNC利用操作 - 实现屏幕信息收集功能
-func (p *VNCPlugin) Exploit(ctx context.Context, info *common.HostInfo, creds Credential) *ExploitResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
-	common.LogSuccess(fmt.Sprintf("VNC利用开始: %s", target))
-
-	var output strings.Builder
-	output.WriteString(fmt.Sprintf("=== VNC利用结果 - %s ===\n", target))
-	
-	if creds.Password != "" {
-		output.WriteString(fmt.Sprintf("认证密码: %s\n", creds.Password))
-	} else {
-		output.WriteString("认证方式: 无密码访问\n")
-	}
-
-	// 建立VNC连接
-	conn, version, err := p.connectVNC(ctx, info, creds.Password)
-	if err != nil {
-		output.WriteString(fmt.Sprintf("\n[连接失败] %v\n", err))
-		return &ExploitResult{
-			Success: false,
-			Output:  output.String(),
-			Error:   err,
-		}
-	}
-	defer conn.Close()
-
-	output.WriteString(fmt.Sprintf("\n[VNC版本] %s\n", version))
-	output.WriteString("[连接状态] ✅ 成功建立VNC连接\n")
-
-	// 获取服务器信息
-	if serverInfo := p.getServerInfo(conn); serverInfo != "" {
-		output.WriteString(fmt.Sprintf("\n[服务器信息]\n%s\n", serverInfo))
-	}
-
-	// 获取桌面信息
-	if desktopInfo := p.getDesktopInfo(conn); desktopInfo != "" {
-		output.WriteString(fmt.Sprintf("\n[桌面信息]\n%s\n", desktopInfo))
-	}
-
-	// 获取像素格式信息
-	if pixelFormat := p.getPixelFormat(conn); pixelFormat != "" {
-		output.WriteString(fmt.Sprintf("\n[像素格式]\n%s\n", pixelFormat))
-	}
-
-	// 尝试获取屏幕截图信息（不实际截图，只是获取能力信息）
-	output.WriteString("\n[屏幕访问]\n")
-	output.WriteString("✅ 可以访问远程桌面画面\n")
-	output.WriteString("⚠️  完整屏幕截图需要VNC客户端支持\n")
-
-	common.LogSuccess(fmt.Sprintf("VNC利用完成: %s", target))
-
-	return &ExploitResult{
-		Success: true,
-		Output:  output.String(),
-	}
-}
 
 // testUnauthAccess 测试未授权访问
 func (p *VNCPlugin) testUnauthAccess(ctx context.Context, info *common.HostInfo) *ScanResult {

@@ -3,7 +3,6 @@ package services
 import (
 	"context"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/IBM/sarama"
@@ -100,85 +99,6 @@ func (p *KafkaPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResu
 	}
 }
 
-// Exploit 执行Kafka利用操作 - 实现信息收集功能
-func (p *KafkaPlugin) Exploit(ctx context.Context, info *common.HostInfo, creds Credential) *ExploitResult {
-	// 建立Kafka连接
-	client := p.testCredential(ctx, info, creds)
-	if client == nil {
-		return &ExploitResult{
-			Success: false,
-			Error:   fmt.Errorf("Kafka连接失败"),
-		}
-	}
-	defer client.Close()
-
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
-	common.LogSuccess(fmt.Sprintf("Kafka利用开始: %s (用户: %s)", target, creds.Username))
-
-	var output strings.Builder
-	output.WriteString(fmt.Sprintf("=== Kafka利用结果 - %s ===\n", target))
-
-	// 获取集群元数据
-	if err := client.RefreshMetadata(); err == nil {
-		// 获取刷新后的元数据
-		brokers := client.Brokers()
-		topics, _ := client.Topics()
-		
-		output.WriteString(fmt.Sprintf("\n[集群信息]\n"))
-		output.WriteString(fmt.Sprintf("  Broker数量: %d\n", len(brokers)))
-		
-		// 显示Broker信息
-		for i, broker := range brokers {
-			if i >= 5 { // 限制显示前5个broker
-				output.WriteString("  ... (更多broker)\n")
-				break
-			}
-			output.WriteString(fmt.Sprintf("  Broker %d: %s\n", broker.ID(), broker.Addr()))
-		}
-
-		// 显示Topic列表
-		output.WriteString(fmt.Sprintf("\n[Topic列表] (共%d个)\n", len(topics)))
-		for i, topic := range topics {
-			if i >= 10 { // 限制显示前10个topic
-				output.WriteString("  ... (更多topic)\n")
-				break
-			}
-			
-			// 获取topic分区数
-			if partitions, err := client.Partitions(topic); err == nil {
-				output.WriteString(fmt.Sprintf("  %s (分区数: %d)\n", topic, len(partitions)))
-			} else {
-				output.WriteString(fmt.Sprintf("  %s\n", topic))
-			}
-		}
-	}
-
-	// 获取消费者组信息
-	if groups, err := p.getConsumerGroups(client); err == nil && len(groups) > 0 {
-		output.WriteString(fmt.Sprintf("\n[消费者组] (共%d个)\n", len(groups)))
-		for i, group := range groups {
-			if i >= 5 { // 限制显示前5个组
-				output.WriteString("  ... (更多消费者组)\n")
-				break
-			}
-			output.WriteString(fmt.Sprintf("  %s\n", group))
-		}
-	}
-
-	// 尝试生产消息测试（如果有写权限）
-	if err := p.testProduceMessage(client, "fscan-test-topic"); err == nil {
-		output.WriteString(fmt.Sprintf("\n[权限测试] ✅ 成功发送测试消息\n"))
-	} else {
-		output.WriteString(fmt.Sprintf("\n[权限测试] ❌ 无生产者权限: %v\n", err))
-	}
-
-	common.LogSuccess(fmt.Sprintf("Kafka利用完成: %s", target))
-
-	return &ExploitResult{
-		Success: true,
-		Output:  output.String(),
-	}
-}
 
 // testUnauthorizedAccess 测试未授权访问
 func (p *KafkaPlugin) testUnauthorizedAccess(ctx context.Context, info *common.HostInfo) *ScanResult {
