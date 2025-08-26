@@ -10,88 +10,70 @@ import (
 	"time"
 
 	"github.com/shadow1ng/fscan/common"
-	"github.com/shadow1ng/fscan/common/i18n"
 )
 
-// VNCPlugin VNC远程桌面服务扫描和利用插件 - 包含屏幕信息收集利用功能
 type VNCPlugin struct {
 	name  string
 	ports []int
 }
 
-// NewVNCPlugin 创建VNC插件
 func NewVNCPlugin() *VNCPlugin {
 	return &VNCPlugin{
 		name:  "vnc",
-		ports: []int{5900, 5901, 5902, 5903, 5904, 5905, 5906, 5907, 5908, 5909}, // VNC端口
+		ports: []int{5900, 5901, 5902, 5903, 5904, 5905, 5906, 5907, 5908, 5909},
 	}
 }
 
-// GetName 实现Plugin接口
 func (p *VNCPlugin) GetName() string {
 	return p.name
 }
 
-// GetPorts 实现Plugin接口
 func (p *VNCPlugin) GetPorts() []int {
 	return p.ports
 }
 
-// Scan 执行VNC扫描 - 弱密码检测和未授权访问检测
 func (p *VNCPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
 
-	// 如果禁用暴力破解，只做服务识别
 	if common.DisableBrute {
 		return p.identifyService(ctx, info)
 	}
 
-	// 首先测试未授权访问
 	if result := p.testUnauthAccess(ctx, info); result != nil && result.Success {
-		common.LogSuccess(i18n.GetText("vnc_unauth_success", target))
+		common.LogSuccess(fmt.Sprintf("VNC %s 未授权访问", target))
 		return result
 	}
 
-	// 生成测试密码（VNC通常只有密码，没有用户名）
-	passwords := p.generatePasswords()
-
-	// 逐个测试密码
-	for _, password := range passwords {
-		// 检查Context是否被取消
-		select {
-		case <-ctx.Done():
-			return &ScanResult{
-				Success: false,
-				Service: "vnc",
-				Error:   ctx.Err(),
-			}
-		default:
+	credentials := GenerateCredentials("vnc")
+	if len(credentials) == 0 {
+		return &ScanResult{
+			Success: false,
+			Service: "vnc",
+			Error:   fmt.Errorf("没有可用的测试凭据"),
 		}
+	}
 
-		// 测试密码
-		if p.testPassword(ctx, info, password) {
-			// VNC认证成功
-			common.LogSuccess(i18n.GetText("vnc_scan_success", target, password))
+	for _, cred := range credentials {
+		if p.testCredential(ctx, info, cred) {
+			common.LogSuccess(fmt.Sprintf("VNC %s %s", target, cred.Password))
 
 			return &ScanResult{
 				Success:  true,
 				Service:  "vnc",
-				Username: "", // VNC没有用户名概念
-				Password: password,
+				Username: "",
+				Password: cred.Password,
 			}
 		}
 	}
 
-	// 所有密码都失败
 	return &ScanResult{
 		Success: false,
 		Service: "vnc",
-		Error:   fmt.Errorf("未发现弱密码或未授权访问"),
+		Error:   fmt.Errorf("未发现弱密码"),
 	}
 }
 
 
-// testUnauthAccess 测试未授权访问
 func (p *VNCPlugin) testUnauthAccess(ctx context.Context, info *common.HostInfo) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
 	
@@ -103,21 +85,18 @@ func (p *VNCPlugin) testUnauthAccess(ctx context.Context, info *common.HostInfo)
 
 	conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
 
-	// VNC握手
 	_, err = p.performHandshake(conn)
 	if err != nil {
 		return nil
 	}
 
-	// 读取认证类型
 	authTypes, err := p.readAuthTypes(conn)
 	if err != nil {
 		return nil
 	}
 
-	// 检查是否支持无认证
 	for _, authType := range authTypes {
-		if authType == 1 { // None authentication
+		if authType == 1 {
 			return &ScanResult{
 				Success: true,
 				Service: "vnc",
@@ -129,30 +108,8 @@ func (p *VNCPlugin) testUnauthAccess(ctx context.Context, info *common.HostInfo)
 	return nil
 }
 
-// generatePasswords 生成VNC测试密码
-func (p *VNCPlugin) generatePasswords() []string {
-	// VNC常见弱密码
-	return []string{
-		"",
-		"123456",
-		"password",
-		"admin",
-		"vnc",
-		"123",
-		"1234",
-		"12345",
-		"root",
-		"test",
-		"guest",
-		"user",
-		"welcome",
-		"qwerty",
-		"abc123",
-	}
-}
 
-// testPassword 测试单个密码
-func (p *VNCPlugin) testPassword(ctx context.Context, info *common.HostInfo, password string) bool {
+func (p *VNCPlugin) testCredential(ctx context.Context, info *common.HostInfo, cred Credential) bool {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
 	
 	conn, err := net.DialTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
@@ -163,22 +120,19 @@ func (p *VNCPlugin) testPassword(ctx context.Context, info *common.HostInfo, pas
 
 	conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
 
-	// VNC握手
 	_, err = p.performHandshake(conn)
 	if err != nil {
 		return false
 	}
 
-	// 读取认证类型
 	authTypes, err := p.readAuthTypes(conn)
 	if err != nil {
 		return false
 	}
 
-	// 查找VNC认证类型
 	var hasVNCAuth bool
 	for _, authType := range authTypes {
-		if authType == 2 { // VNC authentication
+		if authType == 2 {
 			hasVNCAuth = true
 			break
 		}
@@ -188,116 +142,37 @@ func (p *VNCPlugin) testPassword(ctx context.Context, info *common.HostInfo, pas
 		return false
 	}
 
-	// 选择VNC认证
 	if _, err := conn.Write([]byte{2}); err != nil {
 		return false
 	}
 
-	// 读取挑战
 	challenge := make([]byte, 16)
 	if _, err := conn.Read(challenge); err != nil {
 		return false
 	}
 
-	// 准备密码（最多8字节，不足补零）
 	key := make([]byte, 8)
-	copy(key, []byte(password))
+	copy(key, []byte(cred.Password))
 
-	// DES加密挑战
 	response, err := p.encryptChallenge(challenge, key)
 	if err != nil {
 		return false
 	}
 
-	// 发送响应
 	if _, err := conn.Write(response); err != nil {
 		return false
 	}
 
-	// 读取认证结果
 	result := make([]byte, 4)
 	if _, err := conn.Read(result); err != nil {
 		return false
 	}
 
-	// 检查认证结果 (0表示成功)
 	return binary.BigEndian.Uint32(result) == 0
 }
 
-// connectVNC 建立认证后的VNC连接
-func (p *VNCPlugin) connectVNC(ctx context.Context, info *common.HostInfo, password string) (net.Conn, string, error) {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
-	
-	conn, err := net.DialTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
-	if err != nil {
-		return nil, "", err
-	}
 
-	conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
-
-	// VNC握手
-	version, err := p.performHandshake(conn)
-	if err != nil {
-		conn.Close()
-		return nil, "", err
-	}
-
-	// 读取认证类型
-	authTypes, err := p.readAuthTypes(conn)
-	if err != nil {
-		conn.Close()
-		return nil, "", err
-	}
-
-	// 处理认证
-	authenticated := false
-	for _, authType := range authTypes {
-		if authType == 1 && password == "" { // None authentication
-			conn.Write([]byte{1})
-			authenticated = true
-			break
-		} else if authType == 2 && password != "" { // VNC authentication
-			conn.Write([]byte{2})
-			
-			// 读取挑战
-			challenge := make([]byte, 16)
-			conn.Read(challenge)
-			
-			// 准备密码
-			key := make([]byte, 8)
-			copy(key, []byte(password))
-			
-			// 加密挑战
-			response, err := p.encryptChallenge(challenge, key)
-			if err != nil {
-				continue
-			}
-			
-			// 发送响应
-			conn.Write(response)
-			
-			// 读取认证结果
-			result := make([]byte, 4)
-			conn.Read(result)
-			
-			if binary.BigEndian.Uint32(result) == 0 {
-				authenticated = true
-				break
-			}
-		}
-	}
-
-	if !authenticated {
-		conn.Close()
-		return nil, "", fmt.Errorf("认证失败")
-	}
-
-	return conn, version, nil
-}
-
-// performHandshake 执行VNC握手
 func (p *VNCPlugin) performHandshake(conn net.Conn) (string, error) {
-	// 读取服务器版本
 	versionBuf := make([]byte, 12)
 	if _, err := conn.Read(versionBuf); err != nil {
 		return "", err
@@ -305,7 +180,6 @@ func (p *VNCPlugin) performHandshake(conn net.Conn) (string, error) {
 
 	version := strings.TrimSpace(string(versionBuf))
 	
-	// 发送客户端版本（使用相同版本）
 	if _, err := conn.Write(versionBuf); err != nil {
 		return "", err
 	}
@@ -313,9 +187,7 @@ func (p *VNCPlugin) performHandshake(conn net.Conn) (string, error) {
 	return version, nil
 }
 
-// readAuthTypes 读取认证类型
 func (p *VNCPlugin) readAuthTypes(conn net.Conn) ([]byte, error) {
-	// 读取认证类型数量
 	countBuf := make([]byte, 1)
 	if _, err := conn.Read(countBuf); err != nil {
 		return nil, err
@@ -326,7 +198,6 @@ func (p *VNCPlugin) readAuthTypes(conn net.Conn) ([]byte, error) {
 		return nil, fmt.Errorf("无可用认证类型")
 	}
 
-	// 读取认证类型列表
 	authTypes := make([]byte, count)
 	if _, err := conn.Read(authTypes); err != nil {
 		return nil, err
@@ -335,9 +206,7 @@ func (p *VNCPlugin) readAuthTypes(conn net.Conn) ([]byte, error) {
 	return authTypes, nil
 }
 
-// encryptChallenge 使用DES加密挑战
 func (p *VNCPlugin) encryptChallenge(challenge, key []byte) ([]byte, error) {
-	// VNC使用反向位序的DES
 	reversedKey := make([]byte, 8)
 	for i := 0; i < 8; i++ {
 		reversedKey[i] = p.reverseBits(key[i])
@@ -355,7 +224,6 @@ func (p *VNCPlugin) encryptChallenge(challenge, key []byte) ([]byte, error) {
 	return response, nil
 }
 
-// reverseBits 反转字节的位序
 func (p *VNCPlugin) reverseBits(b byte) byte {
 	var result byte
 	for i := 0; i < 8; i++ {
@@ -364,49 +232,7 @@ func (p *VNCPlugin) reverseBits(b byte) byte {
 	return result
 }
 
-// getServerInfo 获取服务器信息
-func (p *VNCPlugin) getServerInfo(conn net.Conn) string {
-	var info strings.Builder
-	
-	// 发送客户端初始化消息
-	conn.Write([]byte{1}) // 共享桌面
-	
-	// 读取服务器初始化消息
-	serverInit := make([]byte, 24)
-	n, err := conn.Read(serverInit)
-	if err != nil || n < 20 {
-		return "无法获取服务器信息"
-	}
-	
-	width := binary.BigEndian.Uint16(serverInit[0:2])
-	height := binary.BigEndian.Uint16(serverInit[2:4])
-	
-	info.WriteString(fmt.Sprintf("桌面分辨率: %dx%d\n", width, height))
-	
-	// 读取桌面名称长度
-	nameLength := binary.BigEndian.Uint32(serverInit[20:24])
-	if nameLength > 0 && nameLength < 1024 {
-		nameBuf := make([]byte, nameLength)
-		if n, err := conn.Read(nameBuf); err == nil && n == int(nameLength) {
-			info.WriteString(fmt.Sprintf("桌面名称: %s\n", string(nameBuf)))
-		}
-	}
-	
-	return info.String()
-}
 
-// getDesktopInfo 获取桌面信息
-func (p *VNCPlugin) getDesktopInfo(conn net.Conn) string {
-	// 简化实现，实际需要完整的RFB协议支持
-	return "桌面信息获取需要完整VNC客户端支持"
-}
-
-// getPixelFormat 获取像素格式信息
-func (p *VNCPlugin) getPixelFormat(conn net.Conn) string {
-	return "像素格式信息获取需要完整VNC客户端支持"
-}
-
-// identifyService 服务识别 - 检测VNC服务
 func (p *VNCPlugin) identifyService(ctx context.Context, info *common.HostInfo) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
 
@@ -422,7 +248,6 @@ func (p *VNCPlugin) identifyService(ctx context.Context, info *common.HostInfo) 
 
 	conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
 
-	// 尝试VNC握手
 	version, err := p.performHandshake(conn)
 	if err != nil {
 		return &ScanResult{
@@ -433,7 +258,7 @@ func (p *VNCPlugin) identifyService(ctx context.Context, info *common.HostInfo) 
 	}
 
 	banner := fmt.Sprintf("VNC远程桌面服务 (%s)", version)
-	common.LogSuccess(i18n.GetText("vnc_service_identified", target, banner))
+	common.LogSuccess(fmt.Sprintf("VNC %s %s", target, banner))
 
 	return &ScanResult{
 		Success: true,
@@ -442,7 +267,6 @@ func (p *VNCPlugin) identifyService(ctx context.Context, info *common.HostInfo) 
 	}
 }
 
-// init 自动注册插件
 func init() {
 	RegisterPlugin("vnc", func() Plugin {
 		return NewVNCPlugin()
