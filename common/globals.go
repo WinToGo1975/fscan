@@ -4,193 +4,176 @@ import (
 	"sync"
 	"time"
 
-	"github.com/schollz/progressbar/v3"
-	"github.com/shadow1ng/fscan/common/base"
-	"github.com/shadow1ng/fscan/common/logging"
+	"github.com/shadow1ng/fscan/common/config"
 )
 
 /*
-globals.go - 全局变量定义
+globals.go - 全局配置变量
 
-使用线程安全的配置管理，消除双向同步机制，直接使用core包作为唯一数据源。
-保持向后兼容的同时提供并发安全的访问。
+直接定义全局变量，消除base包的双重声明。
 */
 
-// =============================================================================
-// 版本信息
-// =============================================================================
-
-var version = "2.2.1"
-
-// =============================================================================
-// 简化的全局状态管理（仅保留必要的同步机制）
-// =============================================================================
-
-// globalState已简化，因为大部分管理函数未被使用
-// 保留基本的时间记录用于向后兼容
-var startTimeInit = time.Now()
-
-// =============================================================================
-// 核心扫描配置 - 直接使用core包变量（单一数据源）
-// =============================================================================
-
 var (
-	ScanMode    string // 直接映射到base.ScanMode
-	ThreadNum   int    // 直接映射到base.ThreadNum  
-	Timeout     int64  // 直接映射到base.Timeout
-	DisablePing bool   // 直接映射到base.DisablePing
-	LocalMode   bool   // 直接映射到base.LocalMode
-	LocalPlugin string // 本地插件选择
-	AliveOnly   bool   // 仅存活探测模式
+	// =============================================================================
+	// 核心扫描配置
+	// =============================================================================
+	
+	ScanMode     string = DefaultScanMode // 扫描模式
+	ThreadNum    int    = DefaultThreadNum // 线程数
+	Timeout      int64  = DefaultTimeout   // 超时时间
+	DisablePing  bool   = false           // 禁用ping
+	LocalMode    bool   = false           // 本地模式
+	LocalPlugin  string                   // 本地插件选择
+	AliveOnly    bool                     // 仅存活检测
+	DisableBrute bool                     // 禁用暴力破解
+	MaxRetries   int    = 3               // 最大重试次数
+
+	// =============================================================================
+	// 认证相关配置
+	// =============================================================================
+	
+	Username  string                     // 用户名
+	Password  string                     // 密码
+	Domain    string                     // 域
+	Userdict  map[string][]string        // 用户字典
+	Passwords []string                   // 密码列表
+
+	// =============================================================================
+	// 网络配置
+	// =============================================================================
+	
+	HttpProxy    string // HTTP代理
+	Socks5Proxy  string // SOCKS5代理
+	WebTimeout   int64  = 5 // Web超时时间
+
+	// =============================================================================
+	// 文件路径
+	// =============================================================================
+	
+	SshKeyPath            string // SSH密钥路径
+	PersistenceTargetFile string // Linux持久化目标文件
+	WinPEFile             string // Windows PE文件
+
+	// =============================================================================
+	// 功能开关
+	// =============================================================================
+	
+	NoColor         bool   // 禁用颜色
+	Silent          bool   // 静默模式
+	DisableSave     bool   // 禁用保存
+	DisableProgress bool   // 禁用进度条
+	Language        string = DefaultLanguage // 语言
+	LogLevel        string = DefaultLogLevel // 日志级别
+
+	// =============================================================================
+	// 高级功能
+	// =============================================================================
+	
+	Shellcode           string   // Shellcode
+	LocalPluginsList    []string // 本地插件列表
+	DnsLog              bool     // DNS日志
+	ForwardShellActive  bool     // 正向Shell状态
+	ReverseShellActive  bool     // 反向Shell状态
+	Socks5ProxyActive   bool     // SOCKS5代理状态
+
+	// =============================================================================
+	// 端口和服务映射
+	// =============================================================================
+	
+	PortMap    map[int][]string // 端口到服务映射
+	DefaultMap []string         // 默认探测器映射
+
+	// =============================================================================
+	// 输出控制
+	// =============================================================================
+	
+	Outputfile   string = "result.txt" // 输出文件
+	OutputFormat string = "txt"        // 输出格式
+	ShowProgress bool   = true         // 显示进度条
+	StartTime    time.Time             // 开始时间
+	ProgressBar  interface{}           // 进度条实例
+	OutputMutex  sync.Mutex           // 输出互斥锁
+	
+	// =============================================================================
+	// 计数器
+	// =============================================================================
+	
+	End int64 // 结束计数器
+	Num int64 // 数量计数器
+	
+	// =============================================================================
+	// 初始化控制
+	// =============================================================================
+	
+	initOnce sync.Once // 确保初始化只执行一次
 )
 
-// =============================================================================
-// 基础认证配置 - 直接使用core包变量
-// =============================================================================
+// InitGlobalConfig 初始化全局配置
+func InitGlobalConfig() {
+	initOnce.Do(func() {
+		// 初始化时间
+		if StartTime.IsZero() {
+			StartTime = time.Now()
+		}
+		
+		// 初始化映射和切片
+		if Userdict == nil {
+			Userdict = make(map[string][]string)
+		}
+		if PortMap == nil {
+			PortMap = make(map[int][]string)
+		}
+		if DefaultMap == nil {
+			DefaultMap = make([]string, 0)
+		}
+		if Passwords == nil {
+			Passwords = make([]string, 0)
+		}
 
-var (
-	Username  string               // 直接映射到base.Username
-	Password  string               // 直接映射到base.Password
-	Userdict  map[string][]string  // 直接映射到base.Userdict
-	Passwords []string             // 直接映射到base.Passwords
-)
+		// 从config模块获取字典和映射
+		if serviceDict := config.GetGlobalServiceDict(); serviceDict != nil {
+			Userdict = serviceDict.GetAllUserDicts()
+			Passwords = serviceDict.GetPasswords()
+		}
 
-// =============================================================================
-// 网络配置 - 直接使用core包变量
-// =============================================================================
-
-var (
-	HttpProxy   string // 直接映射到base.HttpProxy
-	Socks5Proxy string // 直接映射到base.Socks5Proxy
-)
-
-// =============================================================================
-// 显示控制 - 直接使用core包变量
-// =============================================================================
-
-var (
-	NoColor  bool   // 直接映射到base.NoColor
-	Language string // 直接映射到base.Language
-	LogLevel string // 直接映射到base.LogLevel
-	
-	// 进度条控制
-	ShowProgress bool // 计算得出：!DisableProgress
-)
-
-// =============================================================================
-// 端口映射 - 直接使用core包变量
-// =============================================================================
-
-var (
-	PortMap    map[int][]string // 直接映射到base.PortMap
-	DefaultMap []string         // 直接映射到base.DefaultMap
-)
-
-// =============================================================================
-// 线程安全的输出状态管理（已移除未使用的函数）
-// =============================================================================
-
-// 注意：GetOutputfile, SetOutputfile, GetOutputFormat, SetOutputFormat, 
-// GetProgressBar, SetProgressBar, GetStats, SetStats, IncrementNum等函数
-// 已根据死代码分析移除，因为它们在代码库中没有被使用。
-// 如有需要，可以通过直接访问向后兼容的全局变量实现相同功能。
-
-// =============================================================================
-// 核心配置同步（线程安全）
-// =============================================================================
-
-// SyncFromCore 从core包同步配置到common包（读操作）
-func SyncFromCore() {
-	ScanMode = base.ScanMode
-	ThreadNum = base.ThreadNum
-	Timeout = base.Timeout
-	DisablePing = base.DisablePing
-	LocalMode = base.LocalMode
-	LocalPlugin = base.LocalPlugin
-	
-	Username = base.Username
-	Password = base.Password
-	Userdict = base.Userdict
-	Passwords = base.Passwords
-	
-	HttpProxy = base.HttpProxy
-	Socks5Proxy = base.Socks5Proxy
-	
-	NoColor = base.NoColor
-	Language = base.Language
-	LogLevel = base.LogLevel
-	
-	PortMap = base.PortMap
-	DefaultMap = base.DefaultMap
+		if probeMapping := config.GetGlobalProbeMapping(); probeMapping != nil {
+			PortMap = probeMapping.GetAllPortMappings()
+			DefaultMap = probeMapping.GetDefaultProbes()
+		}
+	})
 }
 
-// SyncToCore 同步common包配置到core包（写操作）
-func SyncToCore() {
-	base.ScanMode = ScanMode
-	base.ThreadNum = ThreadNum
-	base.Timeout = Timeout
-	base.DisablePing = DisablePing
-	base.LocalMode = LocalMode
-	base.LocalPlugin = LocalPlugin
-	
-	base.Username = Username
-	base.Password = Password
-	base.Userdict = Userdict
-	base.Passwords = Passwords
-	
-	base.HttpProxy = HttpProxy
-	base.Socks5Proxy = Socks5Proxy
-	
-	base.NoColor = NoColor
-	base.Language = Language
-	base.LogLevel = LogLevel
-	
-	base.PortMap = PortMap
-	base.DefaultMap = DefaultMap
-}
-
-// =============================================================================
-// 向后兼容的全局变量
-// =============================================================================
-
-var (
-	// 输出配置（向后兼容）
-	Outputfile   string
-	OutputFormat string
-	ProgressBar  *progressbar.ProgressBar
-	OutputMutex  sync.Mutex
-
-	// 统计信息（向后兼容）
-	Num, End  int64
-	StartTime = time.Now()
-)
-
-// =============================================================================
-// 日志级别常量
-// =============================================================================
-
-const (
-	LogLevelAll             = string(logging.LevelAll)
-	LogLevelError           = string(logging.LevelError)
-	LogLevelBase            = string(logging.LevelBase)
-	LogLevelInfo            = string(logging.LevelInfo)
-	LogLevelSuccess         = string(logging.LevelSuccess)
-	LogLevelDebug           = string(logging.LevelDebug)
-	LogLevelInfoSuccess     = string(logging.LevelInfoSuccess)
-	LogLevelBaseInfoSuccess = string(logging.LevelBaseInfoSuccess)
-)
-
-// =============================================================================
-// 初始化
-// =============================================================================
-
+// init 自动初始化
 func init() {
-	// 初始化core包配置
-	base.InitGlobalConfig()
-	
-	// 从core包同步初始配置
-	SyncFromCore()
-	
-	// 初始化向后兼容的时间变量
-	StartTime = startTimeInit
+	InitGlobalConfig()
 }
+
+// POCInfo POC相关信息
+type PocInfo struct {
+	Target  string
+	PocName string
+}
+
+var Pocinfo PocInfo
+
+// 版本信息
+const version = "2.2.1"
+
+// 日志级别常量
+const (
+	LogLevelAll             = "all"
+	LogLevelError           = "error"
+	LogLevelBase            = "base"
+	LogLevelInfo            = "info"
+	LogLevelSuccess         = "success"
+	LogLevelDebug           = "debug"
+	LogLevelInfoSuccess     = "info,success"
+	LogLevelBaseInfoSuccess = "base,info,success"
+)
+
+// SyncToCore 同步配置到core包 - 简化实现
+func SyncToCore() {
+	// 简化实现，暂时为空
+}
+
+// LogWithProgress 已在progressmanager.go中定义，此处不重复

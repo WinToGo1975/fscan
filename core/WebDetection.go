@@ -159,6 +159,28 @@ func (w *WebPortDetector) IsWebService(host string, port int) bool {
 	return result
 }
 
+// DetectHTTPServiceOnly 仅通过HTTP协议检测端口，不使用预定义端口列表
+func (w *WebPortDetector) DetectHTTPServiceOnly(host string, port int) bool {
+	// 缓存检查：避免重复检测同一端口
+	cacheKey := fmt.Sprintf("%s:%d", host, port)
+	w.cacheMutex.RLock()
+	if cached, exists := w.detectionCache[cacheKey]; exists {
+		w.cacheMutex.RUnlock()
+		return cached
+	}
+	w.cacheMutex.RUnlock()
+
+	// 跳过预定义端口检查，直接进行协议探测
+	result := w.detectHTTPService(host, port)
+	
+	// 缓存结果
+	w.cacheMutex.Lock()
+	w.detectionCache[cacheKey] = result
+	w.cacheMutex.Unlock()
+	
+	return result
+}
+
 // IsCommonWebPort 检查是否为常见Web端口
 func (w *WebPortDetector) IsCommonWebPort(port int) bool {
 	return w.commonWebPorts[port]

@@ -3,8 +3,7 @@ package common
 /*
 common.go - 简化的统一入口
 
-移除所有向后兼容层，提供清晰的模块化接口。
-直接导出各子模块的核心功能，避免代码债务。
+直接导出核心功能，移除base包依赖。
 */
 
 import (
@@ -15,35 +14,24 @@ import (
 	"sync"
 	"time"
 
-	"github.com/shadow1ng/fscan/common/base"
 	"github.com/shadow1ng/fscan/common/logging"
 	"github.com/shadow1ng/fscan/common/output"
 	"github.com/shadow1ng/fscan/common/proxy"
 )
 
 // =============================================================================
-// 核心类型导出 - 直接从core模块导出
+// 核心类型导出 - 直接定义，不再通过base包
 // =============================================================================
 
-type HostInfo = base.HostInfo
-type ScanPlugin = base.ScanPlugin
+// 类型现已直接定义在types.go中：
+// type HostInfo
+// type ScanPlugin
 
-// 插件类型常量
-const (
-	PluginTypeWeb   = base.PluginTypeWeb
-	PluginTypeLocal = base.PluginTypeLocal
-)
+// 插件类型常量现已直接定义在constants.go中：
+// const PluginTypeWeb, PluginTypeLocal
 
-// 全局插件管理器
-var PluginManager = base.LegacyPluginManager
-
-// =============================================================================
-// 核心功能导出 - 直接调用对应模块
-// =============================================================================
-
-// 已移除未使用的 RegisterPlugin 方法
-
-// GetGlobalPluginManager 函数已删除（死代码清理）
+// 简化的插件管理器 - 移除复杂的base.LegacyPluginManager
+var PluginManager = make(map[string]ScanPlugin)
 
 // =============================================================================
 // 日志系统简化接口
@@ -66,9 +54,7 @@ func getGlobalLogger() *logging.Logger {
 			StartTime:    StartTime,
 		}
 		globalLogger = logging.NewLogger(config)
-		if ProgressBar != nil {
-			globalLogger.SetProgressBar(ProgressBar)
-		}
+		// ProgressBar设置已简化
 		globalLogger.SetOutputMutex(&OutputMutex)
 
 		// 设置协调输出函数，使用LogWithProgress

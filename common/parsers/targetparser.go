@@ -136,7 +136,14 @@ func (tp *TargetParser) Parse(input *TargetInput, options *ParserOptions) (*Pars
 	// 更新配置
 	result.Config.Targets.Hosts = hosts
 	result.Config.Targets.URLs = urls
-	result.Config.Targets.Ports = ports
+	
+	// 如果存在明确的host:port组合，则清空端口列表避免双重扫描
+	if len(hostPorts) > 0 {
+		result.Config.Targets.Ports = nil  // 清空默认端口，只扫描指定的host:port
+	} else {
+		result.Config.Targets.Ports = ports
+	}
+	
 	result.Config.Targets.ExcludePorts = excludePorts
 	result.Config.Targets.HostPorts = hostPorts
 
@@ -162,11 +169,41 @@ func (tp *TargetParser) parseHosts(input *TargetInput) ([]string, []error, []str
 
 	// 解析命令行主机
 	if input.Host != "" {
-		hostList, err := tp.parseHostList(input.Host)
-		if err != nil {
-			errors = append(errors, NewParseError(ErrorTypeHostError, err.Error(), "command line", 0, err))
+		// 检查是否为host:port格式，直接添加到HostPort避免双重处理
+		if strings.Contains(input.Host, ":") {
+			if _, portStr, err := net.SplitHostPort(input.Host); err == nil {
+				if port, portErr := strconv.Atoi(portStr); portErr == nil && port >= MinPort && port <= MaxPort {
+					// 这是有效的host:port格式，直接添加到HostPort
+					input.HostPort = append(input.HostPort, input.Host)
+					// 清空Ports字段，避免解析默认端口
+					input.Ports = ""
+					// 不添加到hosts，避免双重处理
+				} else {
+					// 端口无效，作为普通主机处理
+					hostList, parseErr := tp.parseHostList(input.Host)
+					if parseErr != nil {
+						errors = append(errors, NewParseError(ErrorTypeHostError, parseErr.Error(), "command line", 0, parseErr))
+					} else {
+						hosts = append(hosts, hostList...)
+					}
+				}
+			} else {
+				// 不是有效的host:port格式，作为普通主机处理
+				hostList, parseErr := tp.parseHostList(input.Host)
+				if parseErr != nil {
+					errors = append(errors, NewParseError(ErrorTypeHostError, parseErr.Error(), "command line", 0, parseErr))
+				} else {
+					hosts = append(hosts, hostList...)
+				}
+			}
 		} else {
-			hosts = append(hosts, hostList...)
+			// 普通主机，正常处理
+			hostList, err := tp.parseHostList(input.Host)
+			if err != nil {
+				errors = append(errors, NewParseError(ErrorTypeHostError, err.Error(), "command line", 0, err))
+			} else {
+				hosts = append(hosts, hostList...)
+			}
 		}
 	}
 

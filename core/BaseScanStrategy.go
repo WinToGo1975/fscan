@@ -51,8 +51,8 @@ func (b *BaseScanStrategy) GetPlugins() ([]string, bool) {
 		return validPlugins, true
 	}
 
-	// 未指定或使用"all"：获取所有插件
-	return plugins.All(), false
+	// 未指定或使用"all"：根据策略类型获取对应插件
+	return b.getPluginsByFilterType(), false
 }
 
 // IsPluginApplicable 判断插件是否适用（传统接口兼容）
@@ -88,19 +88,50 @@ func (b *BaseScanStrategy) IsPluginApplicableByName(pluginName string, targetHos
 		return true
 	}
 
-	// 本地插件特殊处理：优先检查，避免不必要的端口获取
-	if b.isLocalPlugin(pluginName) {
-		result := b.isLocalPluginExplicitlySpecified(pluginName)
-		common.LogDebug(fmt.Sprintf("本地插件 %s 检查结果: %v (LocalPlugin='%s')", pluginName, result, common.LocalPlugin))
-		return result
+	// 应用过滤器类型检查，确保与传统接口逻辑一致
+	switch b.filterType {
+	case FilterLocal:
+		// 本地扫描策略：只允许本地插件且必须通过-local参数明确指定
+		if b.isLocalPlugin(pluginName) {
+			result := b.isLocalPluginExplicitlySpecified(pluginName)
+			common.LogDebug(fmt.Sprintf("本地插件 %s 检查结果: %v (LocalPlugin='%s')", pluginName, result, common.LocalPlugin))
+			return result
+		}
+		return false
+	case FilterService:
+		// 服务扫描策略：排除本地插件，本地插件不应在端口扫描中被调用
+		if b.isLocalPlugin(pluginName) {
+			common.LogDebug(fmt.Sprintf("本地插件 %s 被服务扫描策略过滤（本地插件不应与端口关联）", pluginName))
+			return false
+		}
+	case FilterWeb:
+		// Web扫描策略：只允许Web插件
+		if !b.isWebPlugin(pluginName) {
+			return false
+		}
+	default:
+		// 无过滤器：允许所有插件类型
+		if b.isLocalPlugin(pluginName) {
+			result := b.isLocalPluginExplicitlySpecified(pluginName)
+			common.LogDebug(fmt.Sprintf("本地插件 %s 检查结果: %v (LocalPlugin='%s')", pluginName, result, common.LocalPlugin))
+			return result
+		}
 	}
 	
 	// 检查插件端口匹配（特殊端口自动调用具体插件）
 	pluginPorts := b.getPluginPorts(pluginName)
 	
-	// Web插件特殊处理：使用智能HTTP检测
+	// Web插件特殊处理：仅在用户未指定端口范围时才进行智能检测
+	// 如果用户明确指定了端口（如 -p 3306），则只对该端口进行检测，不使用预定义端口列表
 	if len(pluginPorts) == 0 && b.isWebPlugin(pluginName) {
-		return b.isWebServicePort(targetHost, targetPort)
+		// 检查用户是否指定了具体端口范围
+		if common.Ports != "" && common.Ports != "all" {
+			// 用户指定了端口，进行实际HTTP协议检测而不是预定义端口匹配
+			return b.isWebServicePortByProtocol(targetHost, targetPort)
+		} else {
+			// 用户未指定端口，使用智能检测（包含预定义端口）
+			return b.isWebServicePort(targetHost, targetPort)
+		}
 	}
 	
 	// 无端口限制的其他插件适用于所有端口
@@ -161,11 +192,19 @@ func (b *BaseScanStrategy) isLocalPlugin(pluginName string) bool {
 	return false
 }
 
-// isWebServicePort 使用智能检测判断端口是否运行Web服务
+// isWebServicePort 使用智能检测判断端口是否运行Web服务（含预定义端口）
 func (b *BaseScanStrategy) isWebServicePort(host string, port int) bool {
 	// 创建Web端口检测器实例
 	detector := NewWebPortDetector()
 	return detector.IsWebService(host, port)
+}
+
+// isWebServicePortByProtocol 仅通过HTTP协议检测判断端口是否运行Web服务（不使用预定义端口列表）
+func (b *BaseScanStrategy) isWebServicePortByProtocol(host string, port int) bool {
+	// 创建Web端口检测器实例
+	detector := NewWebPortDetector()
+	// 直接调用协议检测，跳过预定义端口检查
+	return detector.DetectHTTPServiceOnly(host, port)
 }
 
 // isLocalPluginExplicitlySpecified 检查本地插件是否明确通过-local参数指定
@@ -257,6 +296,41 @@ func (b *BaseScanStrategy) LogScanStart() {
 	default:
 		common.LogBase("开始扫描")
 	}
+}
+
+// getPluginsByFilterType 根据过滤器类型获取插件列表
+func (b *BaseScanStrategy) getPluginsByFilterType() []string {
+	allPlugins := plugins.All()
+	var filteredPlugins []string
+	
+	switch b.filterType {
+	case FilterLocal:
+		// 本地扫描策略：只返回本地插件
+		for _, pluginName := range allPlugins {
+			if b.isLocalPlugin(pluginName) {
+				filteredPlugins = append(filteredPlugins, pluginName)
+			}
+		}
+	case FilterService:
+		// 服务扫描策略：排除本地插件和纯Web插件，保留服务插件
+		for _, pluginName := range allPlugins {
+			if !b.isLocalPlugin(pluginName) {
+				filteredPlugins = append(filteredPlugins, pluginName)
+			}
+		}
+	case FilterWeb:
+		// Web扫描策略：只返回Web插件
+		for _, pluginName := range allPlugins {
+			if b.isWebPlugin(pluginName) {
+				filteredPlugins = append(filteredPlugins, pluginName)
+			}
+		}
+	default:
+		// 无过滤器：返回所有插件
+		filteredPlugins = allPlugins
+	}
+	
+	return filteredPlugins
 }
 
 // parsePluginList 解析插件列表字符串

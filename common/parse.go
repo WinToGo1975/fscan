@@ -2,6 +2,9 @@ package common
 
 import (
 	"fmt"
+	"net"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -56,11 +59,11 @@ func NewParser(options *parsers.ParserOptions) *Parser {
 
 // 全局解析器实例
 var globalParser *Parser
-var initOnce sync.Once
+var parseOnce sync.Once
 
 // getGlobalParser 获取全局解析器实例
 func getGlobalParser() *Parser {
-	initOnce.Do(func() {
+	parseOnce.Do(func() {
 		globalParser = NewParser(nil)
 	})
 	return globalParser
@@ -72,6 +75,18 @@ func Parse(Info *HostInfo) error {
 	applyLogLevel()
 
 	parser := getGlobalParser()
+
+	// 检查是否为host:port格式，如果是则清空端口字段避免双重扫描
+	ports := Ports
+	if Info.Host != "" && strings.Contains(Info.Host, ":") {
+		if _, portStr, err := net.SplitHostPort(Info.Host); err == nil {
+			if port, portErr := strconv.Atoi(portStr); portErr == nil && port >= 1 && port <= 65535 {
+				// 这是有效的host:port格式，清空端口字段和全局变量
+				ports = ""
+				Ports = ""  // 也清空全局变量，避免插件适用性检查使用默认端口
+			}
+		}
+	}
 
 	// 构建输入参数
 	input := &AllInputs{
@@ -91,7 +106,7 @@ func Parse(Info *HostInfo) error {
 			Host:         Info.Host,
 			HostsFile:    HostsFile,
 			ExcludeHosts: ExcludeHosts,
-			Ports:        Ports,
+			Ports:        ports,
 			PortsFile:    PortsFile,
 			AddPorts:     AddPorts,
 			ExcludePorts: ExcludePorts,
@@ -488,9 +503,7 @@ func applyLogLevel() {
 		}
 
 		newLogger := logging.NewLogger(config)
-		if ProgressBar != nil {
-			newLogger.SetProgressBar(ProgressBar)
-		}
+		// ProgressBar设置已简化
 		newLogger.SetOutputMutex(&OutputMutex)
 		
 		// 设置协调输出函数，使用LogWithProgress

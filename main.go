@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"time"
 
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/core"
@@ -15,6 +16,9 @@ import (
 
 func main() {
 	// Linus式简化：直接执行，删除过度工程
+	// 首先设置开始时间
+	common.StartTime = time.Now()
+	
 	var info common.HostInfo
 	common.Flag(&info)
 	

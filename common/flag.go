@@ -7,11 +7,10 @@ import (
 	"strings"
 
 	"github.com/fatih/color"
-	"github.com/shadow1ng/fscan/common/config"
 	"github.com/shadow1ng/fscan/common/i18n"
 )
 
-// Flag专用变量 (只在Flag.go中使用的变量直接定义在这里)
+// Flag专用变量 (只在flag.go中使用的变量，globals.go中已定义的不重复声明)
 var (
 	ExcludeHosts string
 	Ports        string
@@ -19,9 +18,6 @@ var (
 	AddPorts     string
 	HostsFile    string
 	PortsFile    string
-	
-	// 本地插件列表（由外部初始化）
-	LocalPluginsList []string
 	
 	ModuleThreadNum   int
 	GlobalTimeout     int64
@@ -33,19 +29,15 @@ var (
 	PasswordsFile string
 	HashFile      string
 	HashValue     string
-	Domain        string
-	SshKeyPath    string
 	
 	TargetURL    string
 	URLsFile     string
 	Cookie       string
-	WebTimeout   int64
 	UserAgent    string
 	Accept       string
 	
 	PocPath        string
 	PocFull        bool
-	DnsLog         bool
 	PocNum         int
 	DisablePocScan bool
 	
@@ -55,32 +47,14 @@ var (
 	RedisWriteContent string
 	RedisWriteFile    string
 	
-	DisableBrute bool
-	MaxRetries   int
-	
-	DisableSave   bool
-	Silent        bool
-	DisableProgress bool
-	
-	Shellcode string
-	
 	// 反弹Shell相关变量
 	ReverseShellTarget string
-	ReverseShellActive bool // 反弹Shell是否处于活跃状态
 	
 	// SOCKS5代理相关变量
 	Socks5ProxyPort   int    // SOCKS5代理监听端口
-	Socks5ProxyActive bool   // SOCKS5代理是否处于活跃状态
 	
 	// 正向Shell相关变量
 	ForwardShellPort   int  // 正向Shell监听端口
-	ForwardShellActive bool // 正向Shell是否处于活跃状态
-	
-	// Linux持久化相关变量
-	PersistenceTargetFile string // 持久化目标文件路径
-	
-	// Windows持久化相关变量
-	WinPEFile string // Windows PE文件路径
 	
 	// 键盘记录相关变量
 	KeyloggerOutputFile string // 键盘记录输出文件
@@ -96,8 +70,7 @@ var (
 	HashBytes  [][]byte
 )
 
-// Pocinfo POC信息变量
-var Pocinfo config.PocInfo
+// POC信息变量已在globals.go中定义，此处不重复声明
 
 func Banner() {
 	// 定义暗绿色系

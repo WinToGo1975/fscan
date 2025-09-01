@@ -1,13 +1,13 @@
-package base
+package common
 
 /*
-Constants.go - 核心常量定义
+constants.go - 核心常量定义
 
-整合Ports.go等常量文件，统一管理所有核心常量。
+直接定义所有常量，消除base包的间接层。
 */
 
 // =============================================================================
-// 端口常量 (从Ports.go迁移)
+// 端口常量
 // =============================================================================
 
 // 预定义端口组常量
@@ -38,4 +38,17 @@ const (
 	DefaultScanMode  = ScanModeAll // 默认扫描模式
 	DefaultLanguage  = "zh"        // 默认语言
 	DefaultLogLevel  = "base"      // 默认日志级别
+)
+
+// =============================================================================
+// 插件类型常量
+// =============================================================================
+
+const (
+	PluginTypeService = "service" // 服务类型插件
+	PluginTypeWeb     = "web"     // Web类型插件
+	PluginTypeLocal   = "local"   // 本地类型插件
+	PluginTypeBrute   = "brute"   // 暴力破解插件
+	PluginTypePoc     = "poc"     // POC验证插件
+	PluginTypeScan    = "scan"    // 扫描探测插件
 )
