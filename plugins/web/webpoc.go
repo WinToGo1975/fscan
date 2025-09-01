@@ -5,24 +5,20 @@ import (
 	"fmt"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 	"github.com/shadow1ng/fscan/webscan"
 )
 
 // WebPocPlugin Web漏洞扫描插件
 type WebPocPlugin struct {
-	name string
+	plugins.BasePlugin
 }
 
 // NewWebPocPlugin 创建Web POC插件
 func NewWebPocPlugin() *WebPocPlugin {
 	return &WebPocPlugin{
-		name: "webpoc",
+		BasePlugin: plugins.NewBasePlugin("webpoc"),
 	}
-}
-
-// GetName 实现Plugin接口
-func (p *WebPocPlugin) Name() string {
-	return p.name
 }
 
 

@@ -9,31 +9,23 @@ import (
 	"time"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 // NetBIOSPlugin NetBIOS名称服务扫描插件 - 收集Windows主机名和域信息
 type NetBIOSPlugin struct {
-	name  string
-	ports []int
+	plugins.BasePlugin
 }
 
 // NewNetBIOSPlugin 创建NetBIOS插件
 func NewNetBIOSPlugin() *NetBIOSPlugin {
 	return &NetBIOSPlugin{
-		name:  "netbios",
-		ports: []int{137, 139}, // NetBIOS名称服务和会话服务端口
+		BasePlugin: plugins.NewBasePlugin("netbios"),
 	}
 }
 
-// GetName 实现Plugin接口
-func (p *NetBIOSPlugin) Name() string {
-	return p.name
-}
 
 // GetPorts 实现Plugin接口
-func (p *NetBIOSPlugin) GetPorts() []int {
-	return p.ports
-}
 
 // Scan 执行NetBIOS扫描 - 收集Windows主机和域信息
 func (p *NetBIOSPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {

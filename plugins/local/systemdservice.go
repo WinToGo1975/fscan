@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 // SystemdServicePlugin 系统服务持久化插件 - Linus式简化版本
@@ -21,7 +22,7 @@ import (
 // - 直接实现系统服务持久化功能
 // - 保持原有功能逻辑
 type SystemdServicePlugin struct {
-	name       string
+	plugins.BasePlugin
 	targetFile string
 }
 
@@ -33,15 +34,11 @@ func NewSystemdServicePlugin() *SystemdServicePlugin {
 	}
 
 	return &SystemdServicePlugin{
-		name:       "systemdservice",
+		BasePlugin: plugins.NewBasePlugin("systemdservice"),
 		targetFile: targetFile,
 	}
 }
 
-// GetName 实现Plugin接口
-func (p *SystemdServicePlugin) Name() string {
-	return p.name
-}
 
 
 // Scan 执行系统服务持久化 - 直接实现

@@ -8,27 +8,20 @@ import (
 	"time"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 type MemcachedPlugin struct {
-	name  string
-	ports []int
+	plugins.BasePlugin
 }
 
 func NewMemcachedPlugin() *MemcachedPlugin {
 	return &MemcachedPlugin{
-		name:  "memcached",
-		ports: []int{11211, 11212, 11213},
+		BasePlugin: plugins.NewBasePlugin("memcached"),
 	}
 }
 
-func (p *MemcachedPlugin) Name() string {
-	return p.name
-}
 
-func (p *MemcachedPlugin) GetPorts() []int {
-	return p.ports
-}
 
 func (p *MemcachedPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)

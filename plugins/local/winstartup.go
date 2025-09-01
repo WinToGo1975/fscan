@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 // WinStartupPlugin Windows启动文件夹持久化插件 - Linus式简化版本
@@ -20,7 +21,7 @@ import (
 // - 直接实现启动文件夹持久化功能
 // - 保持原有功能逻辑
 type WinStartupPlugin struct {
-	name   string
+	plugins.BasePlugin
 	pePath string
 }
 
@@ -32,15 +33,11 @@ func NewWinStartupPlugin() *WinStartupPlugin {
 	}
 
 	return &WinStartupPlugin{
-		name:   "winstartup",
+		BasePlugin: plugins.NewBasePlugin("winstartup"),
 		pePath: pePath,
 	}
 }
 
-// GetName 实现Plugin接口
-func (p *WinStartupPlugin) Name() string {
-	return p.name
-}
 
 
 // Scan 执行Windows启动文件夹持久化 - 直接实现

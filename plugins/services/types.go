@@ -10,7 +10,6 @@ import (
 // 插件接口定义 - 统一命名风格
 type Plugin interface {
 	Name() string
-	GetPorts() []int
 	Scan(ctx context.Context, info *common.HostInfo) *ScanResult
 }
 

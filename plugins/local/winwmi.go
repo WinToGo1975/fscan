@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 // WinWMIPlugin Windows WMI事件订阅持久化插件 - Linus式简化版本
@@ -20,7 +21,7 @@ import (
 // - 直接实现WMI事件订阅持久化功能
 // - 保持原有功能逻辑
 type WinWMIPlugin struct {
-	name   string
+	plugins.BasePlugin
 	pePath string
 }
 
@@ -32,15 +33,11 @@ func NewWinWMIPlugin() *WinWMIPlugin {
 	}
 
 	return &WinWMIPlugin{
-		name:   "winwmi",
+		BasePlugin: plugins.NewBasePlugin("winwmi"),
 		pePath: pePath,
 	}
 }
 
-// GetName 实现Plugin接口
-func (p *WinWMIPlugin) Name() string {
-	return p.name
-}
 
 
 // Scan 执行Windows WMI事件订阅持久化 - 直接实现

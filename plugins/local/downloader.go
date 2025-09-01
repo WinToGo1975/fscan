@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 // DownloaderPlugin 文件下载插件 - Linus式简化版本
@@ -21,7 +22,7 @@ import (
 // - 直接实现文件下载功能
 // - 保持原有功能逻辑
 type DownloaderPlugin struct {
-	name            string
+	plugins.BasePlugin
 	downloadURL     string
 	savePath        string
 	downloadTimeout time.Duration
@@ -31,7 +32,7 @@ type DownloaderPlugin struct {
 // NewDownloaderPlugin 创建文件下载插件
 func NewDownloaderPlugin() *DownloaderPlugin {
 	return &DownloaderPlugin{
-		name:            "downloader",
+		BasePlugin:      plugins.NewBasePlugin("downloader"),
 		downloadURL:     common.DownloadURL,
 		savePath:        common.DownloadSavePath,
 		downloadTimeout: 30 * time.Second,
@@ -39,10 +40,6 @@ func NewDownloaderPlugin() *DownloaderPlugin {
 	}
 }
 
-// GetName 实现Plugin接口
-func (p *DownloaderPlugin) Name() string {
-	return p.name
-}
 
 
 // Scan 执行文件下载任务 - 直接实现

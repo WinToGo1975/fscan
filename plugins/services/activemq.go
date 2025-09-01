@@ -8,27 +8,20 @@ import (
 	"time"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 type ActiveMQPlugin struct {
-	name  string
-	ports []int
+	plugins.BasePlugin
 }
 
 func NewActiveMQPlugin() *ActiveMQPlugin {
 	return &ActiveMQPlugin{
-		name:  "activemq",
-		ports: []int{61616, 61617, 61618, 8161},
+		BasePlugin: plugins.NewBasePlugin("activemq"),
 	}
 }
 
-func (p *ActiveMQPlugin) Name() string {
-	return p.name
-}
 
-func (p *ActiveMQPlugin) GetPorts() []int {
-	return p.ports
-}
 
 func (p *ActiveMQPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)

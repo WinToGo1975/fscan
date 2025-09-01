@@ -9,27 +9,20 @@ import (
 
 	"github.com/gocql/gocql"
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 type CassandraPlugin struct {
-	name  string
-	ports []int
+	plugins.BasePlugin
 }
 
 func NewCassandraPlugin() *CassandraPlugin {
 	return &CassandraPlugin{
-		name:  "cassandra",
-		ports: []int{9042, 9160, 7000, 7001},
+		BasePlugin: plugins.NewBasePlugin("cassandra"),
 	}
 }
 
-func (p *CassandraPlugin) Name() string {
-	return p.name
-}
 
-func (p *CassandraPlugin) GetPorts() []int {
-	return p.ports
-}
 
 func (p *CassandraPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)

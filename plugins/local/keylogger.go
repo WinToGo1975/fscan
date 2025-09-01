@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 // KeyloggerPlugin 键盘记录插件 - Linus式简化版本
@@ -19,7 +20,7 @@ import (
 // - 直接实现键盘记录功能
 // - 保持原有功能逻辑
 type KeyloggerPlugin struct {
-	name        string
+	plugins.BasePlugin
 	outputFile  string
 	isRunning   bool
 	stopChan    chan struct{}
@@ -35,17 +36,13 @@ func NewKeyloggerPlugin() *KeyloggerPlugin {
 	}
 
 	return &KeyloggerPlugin{
-		name:       "keylogger",
+		BasePlugin: plugins.NewBasePlugin("keylogger"),
 		outputFile: outputFile,
 		stopChan:   make(chan struct{}),
 		keyBuffer:  make([]string, 0),
 	}
 }
 
-// GetName 实现Plugin接口
-func (p *KeyloggerPlugin) Name() string {
-	return p.name
-}
 
 
 // Scan 执行键盘记录 - 直接实现

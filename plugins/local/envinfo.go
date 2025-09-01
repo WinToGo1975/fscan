@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 // EnvInfoPlugin 环境变量信息收集插件 - Linus式简化版本
@@ -17,20 +18,16 @@ import (
 // - 过滤敏感信息关键词
 // - 简单有效的实现
 type EnvInfoPlugin struct {
-	name string
+	plugins.BasePlugin
 }
 
 // NewEnvInfoPlugin 创建环境变量信息插件
 func NewEnvInfoPlugin() *EnvInfoPlugin {
 	return &EnvInfoPlugin{
-		name: "envinfo",
+		BasePlugin: plugins.NewBasePlugin("envinfo"),
 	}
 }
 
-// GetName 实现Plugin接口
-func (p *EnvInfoPlugin) Name() string {
-	return p.name
-}
 
 
 // Scan 执行环境变量收集 - 直接、有效

@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 // WinServicePlugin Windows服务持久化插件 - Linus式简化版本
@@ -20,7 +21,7 @@ import (
 // - 直接实现服务持久化功能
 // - 保持原有功能逻辑
 type WinServicePlugin struct {
-	name   string
+	plugins.BasePlugin
 	pePath string
 }
 
@@ -32,15 +33,11 @@ func NewWinServicePlugin() *WinServicePlugin {
 	}
 
 	return &WinServicePlugin{
-		name:   "winservice",
+		BasePlugin: plugins.NewBasePlugin("winservice"),
 		pePath: pePath,
 	}
 }
 
-// GetName 实现Plugin接口
-func (p *WinServicePlugin) Name() string {
-	return p.name
-}
 
 
 // Scan 执行Windows服务持久化 - 直接实现

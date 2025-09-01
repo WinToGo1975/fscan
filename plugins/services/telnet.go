@@ -8,27 +8,20 @@ import (
 	"time"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 type TelnetPlugin struct {
-	name  string
-	ports []int
+	plugins.BasePlugin
 }
 
 func NewTelnetPlugin() *TelnetPlugin {
 	return &TelnetPlugin{
-		name:  "telnet",
-		ports: []int{23, 2323},
+		BasePlugin: plugins.NewBasePlugin("telnet"),
 	}
 }
 
-func (p *TelnetPlugin) Name() string {
-	return p.name
-}
 
-func (p *TelnetPlugin) GetPorts() []int {
-	return p.ports
-}
 
 func (p *TelnetPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)

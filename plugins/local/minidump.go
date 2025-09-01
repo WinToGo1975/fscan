@@ -16,6 +16,7 @@ import (
 
 	"golang.org/x/sys/windows"
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 const (
@@ -61,7 +62,7 @@ type TOKEN_PRIVILEGES struct {
 // - 直接实现内存转储功能
 // - 保持原有功能逻辑
 type MiniDumpPlugin struct {
-	name     string
+	plugins.BasePlugin
 	kernel32 *syscall.DLL
 	dbghelp  *syscall.DLL
 	advapi32 *syscall.DLL
@@ -77,14 +78,10 @@ type ProcessManager struct {
 // NewMiniDumpPlugin 创建内存转储插件
 func NewMiniDumpPlugin() *MiniDumpPlugin {
 	return &MiniDumpPlugin{
-		name: "minidump",
+		BasePlugin: plugins.NewBasePlugin("minidump"),
 	}
 }
 
-// GetName 实现Plugin接口
-func (p *MiniDumpPlugin) Name() string {
-	return p.name
-}
 
 
 // Scan 执行内存转储 - 直接实现

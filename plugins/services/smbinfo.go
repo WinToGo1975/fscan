@@ -10,31 +10,23 @@ import (
 	"time"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 // SMBInfoPlugin SMB协议信息收集插件 - 收集操作系统和NTLM信息
 type SMBInfoPlugin struct {
-	name  string
-	ports []int
+	plugins.BasePlugin
 }
 
 // NewSMBInfoPlugin 创建SMBInfo插件
 func NewSMBInfoPlugin() *SMBInfoPlugin {
 	return &SMBInfoPlugin{
-		name:  "smbinfo",
-		ports: []int{139, 445}, // SMB端口
+		BasePlugin: plugins.NewBasePlugin("smbinfo"),
 	}
 }
 
-// GetName 实现Plugin接口
-func (p *SMBInfoPlugin) Name() string {
-	return p.name
-}
 
 // GetPorts 实现Plugin接口
-func (p *SMBInfoPlugin) GetPorts() []int {
-	return p.ports
-}
 
 // Scan 执行SMBInfo扫描 - SMB信息收集
 func (p *SMBInfoPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {

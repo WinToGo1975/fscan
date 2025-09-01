@@ -10,27 +10,20 @@ import (
 	"time"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 type VNCPlugin struct {
-	name  string
-	ports []int
+	plugins.BasePlugin
 }
 
 func NewVNCPlugin() *VNCPlugin {
 	return &VNCPlugin{
-		name:  "vnc",
-		ports: []int{5900, 5901, 5902, 5903, 5904, 5905, 5906, 5907, 5908, 5909},
+		BasePlugin: plugins.NewBasePlugin("vnc"),
 	}
 }
 
-func (p *VNCPlugin) Name() string {
-	return p.name
-}
 
-func (p *VNCPlugin) GetPorts() []int {
-	return p.ports
-}
 
 func (p *VNCPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)

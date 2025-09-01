@@ -9,27 +9,20 @@ import (
 
 	_ "github.com/go-sql-driver/mysql"
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 type MySQLPlugin struct {
-	name  string
-	ports []int
+	plugins.BasePlugin
 }
 
 func NewMySQLPlugin() *MySQLPlugin {
 	return &MySQLPlugin{
-		name:  "mysql",
-		ports: []int{3306, 3307, 33060},
+		BasePlugin: plugins.NewBasePlugin("mysql"),
 	}
 }
 
-func (p *MySQLPlugin) Name() string {
-	return p.name
-}
 
-func (p *MySQLPlugin) GetPorts() []int {
-	return p.ports
-}
 
 func (p *MySQLPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)

@@ -7,31 +7,24 @@ import (
 	"time"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 // Smb2Plugin SMB2弱密码检测插件
 type Smb2Plugin struct {
-	name  string
-	ports []int
+	plugins.BasePlugin
 }
 
 // NewSmb2Plugin 创建SMB2插件
 func NewSmb2Plugin() *Smb2Plugin {
 	return &Smb2Plugin{
-		name:  "smb2",
-		ports: []int{445},
+		BasePlugin: plugins.NewBasePlugin("smb2"),
 	}
 }
 
 // GetName 实现Plugin接口
-func (p *Smb2Plugin) Name() string {
-	return p.name
-}
 
 // GetPorts 实现Plugin接口
-func (p *Smb2Plugin) GetPorts() []int {
-	return p.ports
-}
 
 // Scan 执行SMB2扫描
 func (p *Smb2Plugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {

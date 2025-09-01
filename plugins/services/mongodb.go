@@ -8,27 +8,20 @@ import (
 	"time"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 type MongoDBPlugin struct {
-	name  string
-	ports []int
+	plugins.BasePlugin
 }
 
 func NewMongoDBPlugin() *MongoDBPlugin {
 	return &MongoDBPlugin{
-		name:  "mongodb",
-		ports: []int{27017, 27018, 27019},
+		BasePlugin: plugins.NewBasePlugin("mongodb"),
 	}
 }
 
-func (p *MongoDBPlugin) Name() string {
-	return p.name
-}
 
-func (p *MongoDBPlugin) GetPorts() []int {
-	return p.ports
-}
 
 func (p *MongoDBPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)

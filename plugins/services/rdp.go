@@ -8,31 +8,23 @@ import (
 	"time"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 // RDPPlugin RDP远程桌面服务扫描插件 - 弱密码检测和服务识别
 type RDPPlugin struct {
-	name  string
-	ports []int
+	plugins.BasePlugin
 }
 
 // NewRDPPlugin 创建RDP插件
 func NewRDPPlugin() *RDPPlugin {
 	return &RDPPlugin{
-		name:  "rdp",
-		ports: []int{3389}, // RDP端口
+		BasePlugin: plugins.NewBasePlugin("rdp"),
 	}
 }
 
-// GetName 实现Plugin接口
-func (p *RDPPlugin) Name() string {
-	return p.name
-}
 
 // GetPorts 实现Plugin接口
-func (p *RDPPlugin) GetPorts() []int {
-	return p.ports
-}
 
 // Scan 执行RDP扫描 - 基础服务识别
 func (p *RDPPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {

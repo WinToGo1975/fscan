@@ -10,31 +10,22 @@ import (
 
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/common/i18n"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 // RedisPlugin Redis数据库扫描和利用插件 - 包含文件写入利用功能
 type RedisPlugin struct {
-	name  string
-	ports []int
+	plugins.BasePlugin
 }
 
 // NewRedisPlugin 创建Redis插件
 func NewRedisPlugin() *RedisPlugin {
 	return &RedisPlugin{
-		name:  "redis",
-		ports: []int{6379, 6380, 6381, 16379, 26379},
+		BasePlugin: plugins.NewBasePlugin("redis"),
 	}
 }
 
-// GetName 实现Plugin接口
-func (p *RedisPlugin) Name() string {
-	return p.name
-}
 
-// GetPorts 实现Plugin接口
-func (p *RedisPlugin) GetPorts() []int {
-	return p.ports
-}
 
 // Scan 执行Redis扫描 - 未授权访问检测和弱密码检测
 func (p *RedisPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {

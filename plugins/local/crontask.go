@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 // CronTaskPlugin 计划任务持久化插件 - Linus式简化版本
@@ -22,7 +23,7 @@ import (
 // - 直接实现持久化功能
 // - 保持原有功能逻辑
 type CronTaskPlugin struct {
-	name       string
+	plugins.BasePlugin
 	targetFile string
 }
 
@@ -34,15 +35,11 @@ func NewCronTaskPlugin() *CronTaskPlugin {
 	}
 
 	return &CronTaskPlugin{
-		name:       "crontask",
+		BasePlugin: plugins.NewBasePlugin("crontask"),
 		targetFile: targetFile,
 	}
 }
 
-// GetName 实现Plugin接口
-func (p *CronTaskPlugin) Name() string {
-	return p.name
-}
 
 
 // Scan 执行计划任务持久化 - 直接实现

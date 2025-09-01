@@ -12,6 +12,7 @@ import (
 	"github.com/go-ldap/ldap/v3"
 	"github.com/go-ldap/ldap/v3/gssapi"
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 // DCInfoPlugin 域控信息收集插件 - Linus式简化版本
@@ -21,7 +22,7 @@ import (
 // - 直接实现域信息收集功能
 // - 保持原有功能逻辑
 type DCInfoPlugin struct {
-	name string
+	plugins.BasePlugin
 }
 
 // DomainInfo 域信息结构
@@ -34,14 +35,10 @@ type DomainInfo struct {
 // NewDCInfoPlugin 创建域控信息收集插件
 func NewDCInfoPlugin() *DCInfoPlugin {
 	return &DCInfoPlugin{
-		name: "dcinfo",
+		BasePlugin: plugins.NewBasePlugin("dcinfo"),
 	}
 }
 
-// GetName 实现Plugin接口
-func (p *DCInfoPlugin) Name() string {
-	return p.name
-}
 
 
 // Scan 执行域控信息收集 - 直接实现

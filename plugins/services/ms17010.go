@@ -14,31 +14,23 @@ import (
 	"time"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 // MS17010Plugin MS17-010漏洞检测和利用插件 - 保持完整的原始利用功能
 type MS17010Plugin struct {
-	name  string
-	ports []int
+	plugins.BasePlugin
 }
 
 // NewMS17010Plugin 创建MS17010插件
 func NewMS17010Plugin() *MS17010Plugin {
 	return &MS17010Plugin{
-		name:  "ms17010",
-		ports: []int{445}, // SMB端口
+		BasePlugin: plugins.NewBasePlugin("ms17010"),
 	}
 }
 
-// GetName 实现Plugin接口
-func (p *MS17010Plugin) Name() string {
-	return p.name
-}
 
 // GetPorts 实现Plugin接口
-func (p *MS17010Plugin) GetPorts() []int {
-	return p.ports
-}
 
 // Scan 执行MS17-010扫描
 func (p *MS17010Plugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {

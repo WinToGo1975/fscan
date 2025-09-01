@@ -12,31 +12,22 @@ import (
 	"golang.org/x/crypto/ssh"
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/common/i18n"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 // SSHPlugin SSH扫描和利用插件 - 单文件实现，包含真正的利用功能
 type SSHPlugin struct {
-	name  string
-	ports []int
+	plugins.BasePlugin
 }
 
 // NewSSHPlugin 创建SSH插件
 func NewSSHPlugin() *SSHPlugin {
 	return &SSHPlugin{
-		name:  "ssh",
-		ports: []int{22, 2222, 2200, 22222},
+		BasePlugin: plugins.NewBasePlugin("ssh"),
 	}
 }
 
-// GetName 实现Plugin接口
-func (p *SSHPlugin) Name() string {
-	return p.name
-}
 
-// GetPorts 实现Plugin接口
-func (p *SSHPlugin) GetPorts() []int {
-	return p.ports
-}
 
 // Scan 执行SSH扫描 - 支持密码和密钥认证
 func (p *SSHPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {

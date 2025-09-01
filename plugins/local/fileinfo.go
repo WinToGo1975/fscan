@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 // FileInfoPlugin 文件信息收集插件 - Linus式简化版本
@@ -19,20 +20,16 @@ import (
 // - 没有平台检查（运行时错误更清晰）
 // - 没有复杂配置（直接硬编码关键路径）
 type FileInfoPlugin struct {
-	name string
+	plugins.BasePlugin
 }
 
 // NewFileInfoPlugin 创建文件信息插件
 func NewFileInfoPlugin() *FileInfoPlugin {
 	return &FileInfoPlugin{
-		name: "fileinfo",
+		BasePlugin: plugins.NewBasePlugin("fileinfo"),
 	}
 }
 
-// GetName 实现Plugin接口
-func (p *FileInfoPlugin) Name() string {
-	return p.name
-}
 
 
 // Scan 执行本地文件扫描 - 直接、简单、有效

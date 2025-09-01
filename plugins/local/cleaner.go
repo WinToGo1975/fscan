@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 // CleanerPlugin 系统痕迹清理插件 - Linus式简化版本
@@ -18,20 +19,16 @@ import (
 // - 直接实现清理功能
 // - 消除不必要的统计和报告结构
 type CleanerPlugin struct {
-	name string
+	plugins.BasePlugin
 }
 
 // NewCleanerPlugin 创建系统痕迹清理插件
 func NewCleanerPlugin() *CleanerPlugin {
 	return &CleanerPlugin{
-		name: "cleaner",
+		BasePlugin: plugins.NewBasePlugin("cleaner"),
 	}
 }
 
-// GetName 实现Plugin接口
-func (p *CleanerPlugin) Name() string {
-	return p.name
-}
 
 
 // Scan 执行系统痕迹清理 - 直接、简单

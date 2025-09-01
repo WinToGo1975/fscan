@@ -11,27 +11,20 @@ import (
 	"time"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 type ElasticsearchPlugin struct {
-	name  string
-	ports []int
+	plugins.BasePlugin
 }
 
 func NewElasticsearchPlugin() *ElasticsearchPlugin {
 	return &ElasticsearchPlugin{
-		name:  "elasticsearch",
-		ports: []int{9200, 9300},
+		BasePlugin: plugins.NewBasePlugin("elasticsearch"),
 	}
 }
 
-func (p *ElasticsearchPlugin) Name() string {
-	return p.name
-}
 
-func (p *ElasticsearchPlugin) GetPorts() []int {
-	return p.ports
-}
 
 func (p *ElasticsearchPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)

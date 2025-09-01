@@ -8,12 +8,12 @@ import (
 	"time"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 // SmbGhostPlugin CVE-2020-0796 SMB Ghost漏洞检测插件
 type SmbGhostPlugin struct {
-	name  string
-	ports []int
+	plugins.BasePlugin
 }
 
 // SMB Ghost 检测数据包
@@ -104,20 +104,12 @@ const smbGhostPacket = "\x00" + // session
 // NewSmbGhostPlugin 创建SMB Ghost插件
 func NewSmbGhostPlugin() *SmbGhostPlugin {
 	return &SmbGhostPlugin{
-		name:  "smbghost",
-		ports: []int{445},
+		BasePlugin: plugins.NewBasePlugin("smbghost"),
 	}
 }
 
-// GetName 实现Plugin接口
-func (p *SmbGhostPlugin) Name() string {
-	return p.name
-}
 
 // GetPorts 实现Plugin接口
-func (p *SmbGhostPlugin) GetPorts() []int {
-	return p.ports
-}
 
 // Scan 执行SMB Ghost漏洞检测
 func (p *SmbGhostPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {

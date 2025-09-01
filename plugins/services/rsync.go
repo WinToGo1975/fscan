@@ -9,27 +9,20 @@ import (
 	"time"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 type RsyncPlugin struct {
-	name  string
-	ports []int
+	plugins.BasePlugin
 }
 
 func NewRsyncPlugin() *RsyncPlugin {
 	return &RsyncPlugin{
-		name:  "rsync",
-		ports: []int{873},
+		BasePlugin: plugins.NewBasePlugin("rsync"),
 	}
 }
 
-func (p *RsyncPlugin) Name() string {
-	return p.name
-}
 
-func (p *RsyncPlugin) GetPorts() []int {
-	return p.ports
-}
 
 func (p *RsyncPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)

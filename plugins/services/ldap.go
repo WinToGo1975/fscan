@@ -6,27 +6,20 @@ import (
 
 	ldaplib "github.com/go-ldap/ldap/v3"
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 type LDAPPlugin struct {
-	name  string
-	ports []int
+	plugins.BasePlugin
 }
 
 func NewLDAPPlugin() *LDAPPlugin {
 	return &LDAPPlugin{
-		name:  "ldap",
-		ports: []int{389, 636, 3268, 3269},
+		BasePlugin: plugins.NewBasePlugin("ldap"),
 	}
 }
 
-func (p *LDAPPlugin) Name() string {
-	return p.name
-}
 
-func (p *LDAPPlugin) GetPorts() []int {
-	return p.ports
-}
 
 func (p *LDAPPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)

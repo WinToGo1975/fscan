@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 // ShellEnvPlugin Shell环境变量持久化插件 - Linus式简化版本
@@ -21,7 +22,7 @@ import (
 // - 直接实现持久化功能
 // - 保持原有功能逻辑
 type ShellEnvPlugin struct {
-	name       string
+	plugins.BasePlugin
 	targetFile string
 }
 
@@ -33,15 +34,11 @@ func NewShellEnvPlugin() *ShellEnvPlugin {
 	}
 
 	return &ShellEnvPlugin{
-		name:       "shellenv",
+		BasePlugin: plugins.NewBasePlugin("shellenv"),
 		targetFile: targetFile,
 	}
 }
 
-// GetName 实现Plugin接口
-func (p *ShellEnvPlugin) Name() string {
-	return p.name
-}
 
 
 // Scan 执行Shell环境变量持久化 - 直接实现

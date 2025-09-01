@@ -12,23 +12,19 @@ import (
 	"unicode/utf8"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 // WebTitlePlugin Web标题获取插件
 type WebTitlePlugin struct {
-	name string
+	plugins.BasePlugin
 }
 
 // NewWebTitlePlugin 创建WebTitle插件
 func NewWebTitlePlugin() *WebTitlePlugin {
 	return &WebTitlePlugin{
-		name: "webtitle",
+		BasePlugin: plugins.NewBasePlugin("webtitle"),
 	}
-}
-
-// GetName 实现Plugin接口
-func (p *WebTitlePlugin) Name() string {
-	return p.name
 }
 
 

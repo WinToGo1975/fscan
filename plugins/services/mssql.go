@@ -9,27 +9,20 @@ import (
 
 	_ "github.com/denisenkom/go-mssqldb"
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 type MSSQLPlugin struct {
-	name  string
-	ports []int
+	plugins.BasePlugin
 }
 
 func NewMSSQLPlugin() *MSSQLPlugin {
 	return &MSSQLPlugin{
-		name:  "mssql",
-		ports: []int{1433, 1434},
+		BasePlugin: plugins.NewBasePlugin("mssql"),
 	}
 }
 
-func (p *MSSQLPlugin) Name() string {
-	return p.name
-}
 
-func (p *MSSQLPlugin) GetPorts() []int {
-	return p.ports
-}
 
 func (p *MSSQLPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)

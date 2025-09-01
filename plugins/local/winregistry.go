@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 // WinRegistryPlugin Windows注册表持久化插件 - Linus式简化版本
@@ -20,7 +21,7 @@ import (
 // - 直接实现注册表持久化功能
 // - 保持原有功能逻辑
 type WinRegistryPlugin struct {
-	name   string
+	plugins.BasePlugin
 	pePath string
 }
 
@@ -32,15 +33,11 @@ func NewWinRegistryPlugin() *WinRegistryPlugin {
 	}
 
 	return &WinRegistryPlugin{
-		name:   "winregistry",
+		BasePlugin: plugins.NewBasePlugin("winregistry"),
 		pePath: pePath,
 	}
 }
 
-// GetName 实现Plugin接口
-func (p *WinRegistryPlugin) Name() string {
-	return p.name
-}
 
 
 // Scan 执行Windows注册表持久化 - 直接实现

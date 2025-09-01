@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 // LDPreloadPlugin LD_PRELOAD持久化插件 - Linus式简化版本
@@ -21,7 +22,7 @@ import (
 // - 直接实现持久化功能
 // - 保持原有功能逻辑
 type LDPreloadPlugin struct {
-	name       string
+	plugins.BasePlugin
 	targetFile string
 }
 
@@ -33,15 +34,11 @@ func NewLDPreloadPlugin() *LDPreloadPlugin {
 	}
 
 	return &LDPreloadPlugin{
-		name:       "ldpreload",
+		BasePlugin: plugins.NewBasePlugin("ldpreload"),
 		targetFile: targetFile,
 	}
 }
 
-// GetName 实现Plugin接口
-func (p *LDPreloadPlugin) Name() string {
-	return p.name
-}
 
 
 // Scan 执行LD_PRELOAD持久化 - 直接实现

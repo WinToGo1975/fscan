@@ -10,6 +10,7 @@ import (
 	"os/user"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 // SystemInfoPlugin 系统信息收集插件 - Linus式简化版本
@@ -19,20 +20,16 @@ import (
 // - 收集基本系统信息
 // - 跨平台支持，运行时适配
 type SystemInfoPlugin struct {
-	name string
+	plugins.BasePlugin
 }
 
 // NewSystemInfoPlugin 创建系统信息插件
 func NewSystemInfoPlugin() *SystemInfoPlugin {
 	return &SystemInfoPlugin{
-		name: "systeminfo",
+		BasePlugin: plugins.NewBasePlugin("systeminfo"),
 	}
 }
 
-// GetName 实现Plugin接口
-func (p *SystemInfoPlugin) Name() string {
-	return p.name
-}
 
 
 // Scan 执行系统信息收集 - 直接、简单、有效

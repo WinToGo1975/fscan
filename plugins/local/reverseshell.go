@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 // ReverseShellPlugin 反弹Shell插件 - Linus式简化版本
@@ -22,7 +23,7 @@ import (
 // - 直接实现反弹Shell功能
 // - 保持原有功能逻辑
 type ReverseShellPlugin struct {
-	name   string
+	plugins.BasePlugin
 	target string // 目标地址:端口
 	host   string
 	port   int
@@ -48,7 +49,7 @@ func NewReverseShellPlugin() *ReverseShellPlugin {
 	}
 
 	return &ReverseShellPlugin{
-		name:   "reverseshell",
+		BasePlugin: plugins.NewBasePlugin("reverseshell"),
 		target: target,
 		host:   host,
 		port:   port,
@@ -56,9 +57,6 @@ func NewReverseShellPlugin() *ReverseShellPlugin {
 }
 
 // GetName 实现Plugin接口
-func (p *ReverseShellPlugin) Name() string {
-	return p.name
-}
 
 
 // Scan 执行反弹Shell - 直接实现

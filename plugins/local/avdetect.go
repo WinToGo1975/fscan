@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 //go:embed auto.json
@@ -28,14 +29,14 @@ type AVProduct struct {
 // - 删除复杂的结果结构体
 // - 跨平台支持，运行时适配
 type AVDetectPlugin struct {
-	name string
+	plugins.BasePlugin
 	avProducts map[string]AVProduct
 }
 
 // NewAVDetectPlugin 创建AV检测插件
 func NewAVDetectPlugin() *AVDetectPlugin {
 	plugin := &AVDetectPlugin{
-		name: "avdetect",
+		BasePlugin: plugins.NewBasePlugin("avdetect"),
 		avProducts: make(map[string]AVProduct),
 	}
 	
@@ -49,10 +50,6 @@ func NewAVDetectPlugin() *AVDetectPlugin {
 	return plugin
 }
 
-// GetName 实现Plugin接口
-func (p *AVDetectPlugin) Name() string {
-	return p.name
-}
 
 
 // Scan 执行AV/EDR检测 - 直接、有效

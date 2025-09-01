@@ -6,32 +6,25 @@ import (
 	"time"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 	"github.com/stacktitan/smb/smb"
 )
 
 // SmbPlugin SMB弱密码检测插件
 type SmbPlugin struct {
-	name  string
-	ports []int
+	plugins.BasePlugin
 }
 
 // NewSmbPlugin 创建SMB插件
 func NewSmbPlugin() *SmbPlugin {
 	return &SmbPlugin{
-		name:  "smb",
-		ports: []int{445},
+		BasePlugin: plugins.NewBasePlugin("smb"),
 	}
 }
 
 // GetName 实现Plugin接口
-func (p *SmbPlugin) Name() string {
-	return p.name
-}
 
 // GetPorts 实现Plugin接口
-func (p *SmbPlugin) GetPorts() []int {
-	return p.ports
-}
 
 // Scan 执行SMB扫描
 func (p *SmbPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {

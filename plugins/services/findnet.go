@@ -13,31 +13,23 @@ import (
 	"unicode"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 // FindNetPlugin Windows网络发现插件 - 通过RPC端点映射服务收集网络信息
 type FindNetPlugin struct {
-	name  string
-	ports []int
+	plugins.BasePlugin
 }
 
 // NewFindNetPlugin 创建FindNet插件
 func NewFindNetPlugin() *FindNetPlugin {
 	return &FindNetPlugin{
-		name:  "findnet",
-		ports: []int{135}, // RPC端点映射器端口
+		BasePlugin: plugins.NewBasePlugin("findnet"),
 	}
 }
 
-// GetName 实现Plugin接口
-func (p *FindNetPlugin) Name() string {
-	return p.name
-}
 
 // GetPorts 实现Plugin接口
-func (p *FindNetPlugin) GetPorts() []int {
-	return p.ports
-}
 
 // Scan 执行FindNet扫描 - Windows网络信息收集
 func (p *FindNetPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {

@@ -10,12 +10,29 @@ import (
 
 // Plugin 统一插件接口 - 消除过度设计
 //
-// Linus哲学："好代码没有特殊情况"
+// 统一插件系统设计原则：
 // 之前：3个不同的接口做同样的事情
 // 现在：1个接口统治所有插件
 type Plugin interface {
 	Name() string
 	Scan(ctx context.Context, info *common.HostInfo) *Result
+}
+
+// BasePlugin 基础插件结构 - 消除插件name字段重复
+//
+// 所有插件都需要name字段，通过基础结构体统一提供
+type BasePlugin struct {
+	name string
+}
+
+// NewBasePlugin 创建基础插件
+func NewBasePlugin(name string) BasePlugin {
+	return BasePlugin{name: name}
+}
+
+// Name 实现Plugin接口
+func (b BasePlugin) Name() string {
+	return b.name
 }
 
 // Result 统一结果结构 - 合并所有类型

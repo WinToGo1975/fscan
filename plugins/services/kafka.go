@@ -7,27 +7,20 @@ import (
 
 	"github.com/IBM/sarama"
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 type KafkaPlugin struct {
-	name  string
-	ports []int
+	plugins.BasePlugin
 }
 
 func NewKafkaPlugin() *KafkaPlugin {
 	return &KafkaPlugin{
-		name:  "kafka",
-		ports: []int{9092, 9093, 9094},
+		BasePlugin: plugins.NewBasePlugin("kafka"),
 	}
 }
 
-func (p *KafkaPlugin) Name() string {
-	return p.name
-}
 
-func (p *KafkaPlugin) GetPorts() []int {
-	return p.ports
-}
 
 func (p *KafkaPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)

@@ -9,27 +9,20 @@ import (
 
 	_ "github.com/lib/pq"
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 type PostgreSQLPlugin struct {
-	name  string
-	ports []int
+	plugins.BasePlugin
 }
 
 func NewPostgreSQLPlugin() *PostgreSQLPlugin {
 	return &PostgreSQLPlugin{
-		name:  "postgresql",
-		ports: []int{5432, 5433, 5434},
+		BasePlugin: plugins.NewBasePlugin("postgresql"),
 	}
 }
 
-func (p *PostgreSQLPlugin) Name() string {
-	return p.name
-}
 
-func (p *PostgreSQLPlugin) GetPorts() []int {
-	return p.ports
-}
 
 func (p *PostgreSQLPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)

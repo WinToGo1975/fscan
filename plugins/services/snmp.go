@@ -8,27 +8,20 @@ import (
 	"time"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 type SNMPPlugin struct {
-	name  string
-	ports []int
+	plugins.BasePlugin
 }
 
 func NewSNMPPlugin() *SNMPPlugin {
 	return &SNMPPlugin{
-		name:  "snmp",
-		ports: []int{161, 162},
+		BasePlugin: plugins.NewBasePlugin("snmp"),
 	}
 }
 
-func (p *SNMPPlugin) Name() string {
-	return p.name
-}
 
-func (p *SNMPPlugin) GetPorts() []int {
-	return p.ports
-}
 
 func (p *SNMPPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)

@@ -9,27 +9,20 @@ import (
 	"time"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 type Neo4jPlugin struct {
-	name  string
-	ports []int
+	plugins.BasePlugin
 }
 
 func NewNeo4jPlugin() *Neo4jPlugin {
 	return &Neo4jPlugin{
-		name:  "neo4j",
-		ports: []int{7474, 7687, 7473},
+		BasePlugin: plugins.NewBasePlugin("neo4j"),
 	}
 }
 
-func (p *Neo4jPlugin) Name() string {
-	return p.name
-}
 
-func (p *Neo4jPlugin) GetPorts() []int {
-	return p.ports
-}
 
 func (p *Neo4jPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)

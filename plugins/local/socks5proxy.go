@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 // Socks5ProxyPlugin SOCKS5代理插件 - Linus式简化版本
@@ -19,7 +20,7 @@ import (
 // - 直接实现SOCKS5代理功能
 // - 保持原有功能逻辑
 type Socks5ProxyPlugin struct {
-	name     string
+	plugins.BasePlugin
 	port     int
 	listener net.Listener
 }
@@ -33,15 +34,11 @@ func NewSocks5ProxyPlugin() *Socks5ProxyPlugin {
 	}
 
 	return &Socks5ProxyPlugin{
-		name: "socks5proxy",
+		BasePlugin: plugins.NewBasePlugin("socks5proxy"),
 		port: port,
 	}
 }
 
-// GetName 实现Plugin接口
-func (p *Socks5ProxyPlugin) Name() string {
-	return p.name
-}
 
 
 // Scan 执行SOCKS5代理扫描 - 直接实现

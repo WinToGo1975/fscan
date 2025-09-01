@@ -7,27 +7,20 @@ import (
 
 	ftplib "github.com/jlaffaye/ftp"
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 type FTPPlugin struct {
-	name  string
-	ports []int
+	plugins.BasePlugin
 }
 
 func NewFTPPlugin() *FTPPlugin {
 	return &FTPPlugin{
-		name:  "ftp",
-		ports: []int{21, 2121, 990},
+		BasePlugin: plugins.NewBasePlugin("ftp"),
 	}
 }
 
-func (p *FTPPlugin) Name() string {
-	return p.name
-}
 
-func (p *FTPPlugin) GetPorts() []int {
-	return p.ports
-}
 
 func (p *FTPPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)

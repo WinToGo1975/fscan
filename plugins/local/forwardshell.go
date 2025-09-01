@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 // ForwardShellPlugin 正向Shell插件 - Linus式简化版本
@@ -21,7 +22,7 @@ import (
 // - 直接实现Shell服务功能
 // - 保持原有功能逻辑
 type ForwardShellPlugin struct {
-	name     string
+	plugins.BasePlugin
 	port     int
 	listener net.Listener
 }
@@ -34,15 +35,11 @@ func NewForwardShellPlugin() *ForwardShellPlugin {
 	}
 
 	return &ForwardShellPlugin{
-		name: "forwardshell",
+		BasePlugin: plugins.NewBasePlugin("forwardshell"),
 		port: port,
 	}
 }
 
-// GetName 实现Plugin接口
-func (p *ForwardShellPlugin) Name() string {
-	return p.name
-}
 
 
 // Scan 执行正向Shell服务 - 直接实现

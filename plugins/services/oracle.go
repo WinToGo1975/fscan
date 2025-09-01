@@ -5,27 +5,20 @@ import (
 	"fmt"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 type OraclePlugin struct {
-	name  string
-	ports []int
+	plugins.BasePlugin
 }
 
 func NewOraclePlugin() *OraclePlugin {
 	return &OraclePlugin{
-		name:  "oracle",
-		ports: []int{1521, 1522, 1525},
+		BasePlugin: plugins.NewBasePlugin("oracle"),
 	}
 }
 
-func (p *OraclePlugin) Name() string {
-	return p.name
-}
 
-func (p *OraclePlugin) GetPorts() []int {
-	return p.ports
-}
 
 func (p *OraclePlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
 	if common.DisableBrute {
