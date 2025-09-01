@@ -21,7 +21,7 @@ type Credential = plugins.Credential
 // RegisterPluginWithPorts 高效注册：直接传递端口信息，避免实例创建
 func RegisterPluginWithPorts(name string, factory func() Plugin, ports []int) {
 	plugins.RegisterWithPorts(name, func() plugins.Plugin {
-		return &servicePluginAdapter{factory()}
+		return factory()
 	}, ports)
 }
 
@@ -36,15 +36,3 @@ func GetAllPlugins() []string {
 
 var GenerateCredentials = plugins.GenerateCredentials
 
-// 适配器：将services插件转换为统一插件接口
-type servicePluginAdapter struct {
-	servicePlugin Plugin
-}
-
-func (a *servicePluginAdapter) Name() string {
-	return a.servicePlugin.Name()
-}
-
-func (a *servicePluginAdapter) Scan(ctx context.Context, info *common.HostInfo) *plugins.Result {
-	return a.servicePlugin.Scan(ctx, info)
-}
