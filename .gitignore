@@ -75,3 +75,7 @@ Todo列表.md
 cleanup.bat
 cleanup.sh
 cleanup_script_*
+
+# Compilation objects / 编译对象文件
+*.o
+*.a
