@@ -173,23 +173,32 @@ func (s *ServiceScanStrategy) LogVulnerabilityPluginInfo(targets []common.HostIn
 		}
 	}
 
-	// 获取实际会被使用的插件列表（考虑端口匹配）
-	var servicePlugins []string
+	// 获取实际会被使用的插件列表（考虑所有发现端口的匹配）
+	servicePluginSet := make(map[string]bool)
 	
-	// 提取第一个目标端口用于匹配检查
-	var firstTargetPort int
-	if len(targets) > 0 && targets[0].Ports != "" {
-		firstTargetPort, _ = strconv.Atoi(targets[0].Ports)
+	// 提取所有目标端口用于插件适用性检查
+	var allPorts []int
+	for port := range portSet {
+		allPorts = append(allPorts, port)
 	}
 	
 	for _, pluginName := range allPlugins {
 		// 使用统一插件系统检查插件存在性
 		if s.pluginExists(pluginName) {
-			// 检查插件是否适用于目标端口
-			if s.IsPluginApplicableByName(pluginName, "127.0.0.1", firstTargetPort, isCustomMode) {
-				servicePlugins = append(servicePlugins, pluginName)
+			// 检查插件是否适用于任意一个发现的端口
+			for _, port := range allPorts {
+				if s.IsPluginApplicableByName(pluginName, "127.0.0.1", port, isCustomMode) {
+					servicePluginSet[pluginName] = true
+					break // 只要适用于一个端口就添加
+				}
 			}
 		}
+	}
+	
+	// 转换为切片
+	var servicePlugins []string
+	for pluginName := range servicePluginSet {
+		servicePlugins = append(servicePlugins, pluginName)
 	}
 
 	// 输出插件信息
