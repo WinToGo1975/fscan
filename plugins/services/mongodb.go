@@ -135,6 +135,12 @@ func (p *MongoDBPlugin) mongodbUnauth(ctx context.Context, info *common.HostInfo
 
 // checkMongoAuth 检查MongoDB认证状态 - 基于原始工作版本
 func (p *MongoDBPlugin) checkMongoAuth(ctx context.Context, address string, packet []byte) (string, error) {
+	// 检查发包限制
+	if canSend, reason := common.CanSendPacket(); !canSend {
+		common.LogError(fmt.Sprintf("MongoDB连接 %s 受限: %s", address, reason))
+		return "", fmt.Errorf("发包受限: %s", reason)
+	}
+	
 	// 创建连接超时上下文
 	connCtx, cancel := context.WithTimeout(ctx, time.Duration(common.Timeout)*time.Second)
 	defer cancel()
@@ -143,8 +149,11 @@ func (p *MongoDBPlugin) checkMongoAuth(ctx context.Context, address string, pack
 	var d net.Dialer
 	conn, err := d.DialContext(connCtx, "tcp", address)
 	if err != nil {
+		common.IncrementTCPFailedPacketCount()
 		return "", fmt.Errorf("连接失败: %v", err)
 	}
+	// 连接成功，计数TCP成功包
+	common.IncrementTCPSuccessPacketCount()
 	defer conn.Close()
 
 	// 检查上下文是否已取消
@@ -216,6 +225,12 @@ func (p *MongoDBPlugin) createOpQueryPacket() []byte {
 
 // testMongoCredential 使用官方MongoDB驱动测试凭据
 func (p *MongoDBPlugin) testMongoCredential(ctx context.Context, info *common.HostInfo, cred plugins.Credential) bool {
+	// 检查发包限制
+	if canSend, reason := common.CanSendPacket(); !canSend {
+		common.LogError(fmt.Sprintf("MongoDB认证测试 %s:%s 受限: %s", info.Host, info.Ports, reason))
+		return false
+	}
+	
 	// 构建MongoDB连接URI
 	var uri string
 	if cred.Username != "" && cred.Password != "" {
@@ -242,13 +257,17 @@ func (p *MongoDBPlugin) testMongoCredential(ctx context.Context, info *common.Ho
 	// 连接到MongoDB
 	client, err := mongo.Connect(authCtx, clientOptions)
 	if err != nil {
+		common.IncrementTCPFailedPacketCount()
 		return false
 	}
+	// 连接成功，计数TCP成功包
+	common.IncrementTCPSuccessPacketCount()
 	defer client.Disconnect(authCtx)
 
 	// 测试连接 - 尝试ping数据库
 	err = client.Ping(authCtx, nil)
 	if err != nil {
+		// ping失败，但已经连接成功了，不需要额外计数
 		return false
 	}
 

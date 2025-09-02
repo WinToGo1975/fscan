@@ -64,6 +64,12 @@ func (p *PostgreSQLPlugin) Scan(ctx context.Context, info *common.HostInfo) *Sca
 
 
 func (p *PostgreSQLPlugin) testCredential(ctx context.Context, info *common.HostInfo, cred Credential) *sql.DB {
+	// 检查发包限制
+	if canSend, reason := common.CanSendPacket(); !canSend {
+		common.LogError(fmt.Sprintf("PostgreSQL连接 %s:%s 受限: %s", info.Host, info.Ports, reason))
+		return nil
+	}
+	
 	connStr := fmt.Sprintf("postgres://%s:%s@%s:%s/postgres?sslmode=disable&connect_timeout=%d",
 		cred.Username, cred.Password, info.Host, info.Ports, common.Timeout)
 
@@ -81,9 +87,13 @@ func (p *PostgreSQLPlugin) testCredential(ctx context.Context, info *common.Host
 
 	err = db.PingContext(pingCtx)
 	if err != nil {
+		common.IncrementTCPFailedPacketCount()
 		db.Close()
 		return nil
 	}
+	
+	// 连接成功，计数TCP成功包
+	common.IncrementTCPSuccessPacketCount()
 
 	return db
 }
@@ -95,6 +105,16 @@ func (p *PostgreSQLPlugin) testCredential(ctx context.Context, info *common.Host
 
 func (p *PostgreSQLPlugin) identifyService(ctx context.Context, info *common.HostInfo) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+
+	// 检查发包限制
+	if canSend, reason := common.CanSendPacket(); !canSend {
+		common.LogError(fmt.Sprintf("PostgreSQL识别 %s 受限: %s", target, reason))
+		return &ScanResult{
+			Success: false,
+			Service: "postgresql",
+			Error:   fmt.Errorf("发包受限: %s", reason),
+		}
+	}
 
 	connStr := fmt.Sprintf("postgres://invalid:invalid@%s:%s/postgres?sslmode=disable&connect_timeout=%d",
 		info.Host, info.Ports, common.Timeout)
@@ -113,6 +133,13 @@ func (p *PostgreSQLPlugin) identifyService(ctx context.Context, info *common.Hos
 	defer cancel()
 
 	err = db.PingContext(pingCtx)
+	
+	// 统计包数量
+	if err != nil {
+		common.IncrementTCPFailedPacketCount()
+	} else {
+		common.IncrementTCPSuccessPacketCount()
+	}
 	
 	// 改进识别逻辑：任何PostgreSQL相关的响应都认为是有效服务
 	var banner string
