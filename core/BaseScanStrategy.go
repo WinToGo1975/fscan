@@ -194,15 +194,15 @@ func (b *BaseScanStrategy) isLocalPlugin(pluginName string) bool {
 
 // isWebServicePort 使用智能检测判断端口是否运行Web服务（含预定义端口）
 func (b *BaseScanStrategy) isWebServicePort(host string, port int) bool {
-	// 创建Web端口检测器实例
-	detector := NewWebPortDetector()
+	// 使用全局单例Web端口检测器
+	detector := GetWebPortDetector()
 	return detector.IsWebService(host, port)
 }
 
 // isWebServicePortByProtocol 仅通过HTTP协议检测判断端口是否运行Web服务（不使用预定义端口列表）
 func (b *BaseScanStrategy) isWebServicePortByProtocol(host string, port int) bool {
-	// 创建Web端口检测器实例
-	detector := NewWebPortDetector()
+	// 使用全局单例Web端口检测器
+	detector := GetWebPortDetector()
 	// 直接调用协议检测，跳过预定义端口检查
 	return detector.DetectHTTPServiceOnly(host, port)
 }
