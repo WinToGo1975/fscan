@@ -146,9 +146,6 @@ func Parse(Info *HostInfo) error {
 	// 显示解析结果摘要
 	showParseSummary(result.Config)
 
-	// 同步配置到core包
-	SyncToCore()
-
 	return nil
 }
 

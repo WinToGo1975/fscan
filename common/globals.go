@@ -171,9 +171,5 @@ const (
 	LogLevelBaseInfoSuccess = "base,info,success"
 )
 
-// SyncToCore 同步配置到core包 - 简化实现
-func SyncToCore() {
-	// 简化实现，暂时为空
-}
 
 // LogWithProgress 已在progressmanager.go中定义，此处不重复
