@@ -25,6 +25,16 @@ func (p *OraclePlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanRes
 		return p.identifyService(ctx, info)
 	}
 
+	// Oracle驱动未安装，但保持与其他插件一致的发包检查
+	if canSend, reason := common.CanSendPacket(); !canSend {
+		common.LogError(fmt.Sprintf("Oracle连接 %s:%s 受限: %s", info.Host, info.Ports, reason))
+		return &ScanResult{
+			Success: false,
+			Service: "oracle",
+			Error:   fmt.Errorf("发包受限: %s", reason),
+		}
+	}
+
 	return &ScanResult{
 		Success: false,
 		Service: "oracle",
@@ -41,6 +51,16 @@ func (p *OraclePlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanRes
 
 
 func (p *OraclePlugin) identifyService(ctx context.Context, info *common.HostInfo) *ScanResult {
+	// 保持与其他插件一致的发包检查
+	if canSend, reason := common.CanSendPacket(); !canSend {
+		common.LogError(fmt.Sprintf("Oracle识别 %s:%s 受限: %s", info.Host, info.Ports, reason))
+		return &ScanResult{
+			Success: false,
+			Service: "oracle",
+			Error:   fmt.Errorf("发包受限: %s", reason),
+		}
+	}
+	
 	return &ScanResult{
 		Success: false,
 		Service: "oracle",

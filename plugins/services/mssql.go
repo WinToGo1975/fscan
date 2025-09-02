@@ -64,6 +64,12 @@ func (p *MSSQLPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResu
 
 
 func (p *MSSQLPlugin) testCredential(ctx context.Context, info *common.HostInfo, cred Credential) *sql.DB {
+	// 检查发包限制
+	if canSend, reason := common.CanSendPacket(); !canSend {
+		common.LogError(fmt.Sprintf("MSSQL连接 %s:%s 受限: %s", info.Host, info.Ports, reason))
+		return nil
+	}
+	
 	connStr := fmt.Sprintf("server=%s;user id=%s;password=%s;port=%s;database=master;connection timeout=%d",
 		info.Host, cred.Username, cred.Password, info.Ports, common.Timeout)
 
@@ -81,9 +87,13 @@ func (p *MSSQLPlugin) testCredential(ctx context.Context, info *common.HostInfo,
 
 	err = db.PingContext(pingCtx)
 	if err != nil {
+		common.IncrementTCPFailedPacketCount()
 		db.Close()
 		return nil
 	}
+	
+	// 连接成功，计数TCP成功包
+	common.IncrementTCPSuccessPacketCount()
 
 	return db
 }
@@ -96,6 +106,16 @@ func (p *MSSQLPlugin) testCredential(ctx context.Context, info *common.HostInfo,
 
 func (p *MSSQLPlugin) identifyService(ctx context.Context, info *common.HostInfo) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+
+	// 检查发包限制
+	if canSend, reason := common.CanSendPacket(); !canSend {
+		common.LogError(fmt.Sprintf("MSSQL识别 %s 受限: %s", target, reason))
+		return &ScanResult{
+			Success: false,
+			Service: "mssql",
+			Error:   fmt.Errorf("发包受限: %s", reason),
+		}
+	}
 
 	connStr := fmt.Sprintf("server=%s;user id=invalid;password=invalid;port=%s;database=master;connection timeout=%d",
 		info.Host, info.Ports, common.Timeout)
@@ -114,6 +134,13 @@ func (p *MSSQLPlugin) identifyService(ctx context.Context, info *common.HostInfo
 	defer cancel()
 
 	err = db.PingContext(pingCtx)
+	
+	// 统计包数量
+	if err != nil {
+		common.IncrementTCPFailedPacketCount()
+	} else {
+		common.IncrementTCPSuccessPacketCount()
+	}
 	
 	var banner string
 	if err != nil && (strings.Contains(strings.ToLower(err.Error()), "login failed") ||
