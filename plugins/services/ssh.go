@@ -207,18 +207,8 @@ func (p *SSHPlugin) executeCommand(client *ssh.Client, cmd string) (string, erro
 func (p *SSHPlugin) identifyService(info *common.HostInfo) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
 
-	// 检查发包限制
-	if canSend, reason := common.CanSendPacket(); !canSend {
-		common.LogError(fmt.Sprintf("SSH服务识别 %s 受限: %s", target, reason))
-		return &ScanResult{
-			Success: false,
-			Service: "ssh",
-			Error:   fmt.Errorf("发包受限: %s", reason),
-		}
-	}
-
-	// 尝试连接获取SSH Banner
-	conn, err := common.WrapperTcpWithTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
+	// 使用统一TCP包装器获取SSH Banner
+	conn, err := common.SafeTCPDial(target, time.Duration(common.Timeout)*time.Second)
 	if err != nil {
 		return &ScanResult{
 			Success: false,

@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/hex"
 	"fmt"
-	"net"
 	"time"
 
 	"github.com/shadow1ng/fscan/common"
@@ -62,20 +61,12 @@ func (p *SNMPPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResul
 func (p *SNMPPlugin) testCredential(ctx context.Context, info *common.HostInfo, cred Credential) bool {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
 	
-	// 检查发包限制
-	if canSend, reason := common.CanSendPacket(); !canSend {
-		common.LogError(fmt.Sprintf("SNMP请求 %s 受限: %s", target, reason))
-		return false
-	}
-	
-	conn, err := net.DialTimeout("udp", target, time.Duration(common.Timeout)*time.Second)
+	// 使用统一UDP包装器
+	conn, err := common.SafeUDPDial("udp", target, time.Duration(common.Timeout)*time.Second)
 	if err != nil {
 		return false
 	}
 	defer conn.Close()
-	
-	// 计数UDP连接包
-	common.IncrementUDPPacketCount()
 
 	packet := p.buildSNMPGetRequest(cred.Username, "1.3.6.1.2.1.1.1.0")
 	
@@ -129,7 +120,8 @@ func (p *SNMPPlugin) identifyService(ctx context.Context, info *common.HostInfo)
 		}
 	}
 
-	conn, err := net.DialTimeout("udp", target, time.Duration(common.Timeout)*time.Second)
+	// 使用统一UDP包装器
+	conn, err := common.SafeUDPDial("udp", target, time.Duration(common.Timeout)*time.Second)
 	if err != nil {
 		return &ScanResult{
 			Success: false,
@@ -138,9 +130,6 @@ func (p *SNMPPlugin) identifyService(ctx context.Context, info *common.HostInfo)
 		}
 	}
 	defer conn.Close()
-	
-	// 计数UDP连接包
-	common.IncrementUDPPacketCount()
 
 	banner := "SNMP网络管理服务"
 	common.LogSuccess(fmt.Sprintf("SNMP %s %s", target, banner))

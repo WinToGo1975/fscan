@@ -63,7 +63,20 @@ func (p *FTPPlugin) testCredential(ctx context.Context, info *common.HostInfo, c
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
 	timeout := time.Duration(common.Timeout) * time.Second
 
+	// 检查发包限制
+	if canSend, reason := common.CanSendPacket(); !canSend {
+		common.LogError(fmt.Sprintf("FTP连接 %s 受限: %s", target, reason))
+		return nil
+	}
+
 	conn, err := ftplib.DialTimeout(target, timeout)
+	if err == nil {
+		// 计数成功连接
+		common.IncrementTCPSuccessPacketCount()
+	} else {
+		// 计数失败连接  
+		common.IncrementTCPFailedPacketCount()
+	}
 	if err != nil {
 		return nil
 	}
@@ -83,7 +96,24 @@ func (p *FTPPlugin) identifyService(info *common.HostInfo) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
 	timeout := time.Duration(common.Timeout) * time.Second
 
+	// 检查发包限制
+	if canSend, reason := common.CanSendPacket(); !canSend {
+		common.LogError(fmt.Sprintf("FTP服务识别 %s 受限: %s", target, reason))
+		return &ScanResult{
+			Success: false,
+			Service: "ftp",
+			Error:   fmt.Errorf("发包受限: %s", reason),
+		}
+	}
+
 	conn, err := ftplib.DialTimeout(target, timeout)
+	if err == nil {
+		// 计数成功连接
+		common.IncrementTCPSuccessPacketCount()
+	} else {
+		// 计数失败连接  
+		common.IncrementTCPFailedPacketCount()
+	}
 	if err != nil {
 		return &ScanResult{
 			Success: false,
