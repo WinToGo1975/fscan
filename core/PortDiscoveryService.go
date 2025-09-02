@@ -60,9 +60,9 @@ func (p *PortDiscoveryService) shouldPerformLivenessCheck(hosts []string) bool {
 func (p *PortDiscoveryService) discoverAlivePorts(hosts []string) []string {
 	var alivePorts []string
 
-	// 如果已经有明确指定的host:port，则优先使用并跳过常规端口扫描
+	// 如果已经有明确指定的host:port，验证连通性并显示端口信息
 	if len(common.HostPort) > 0 {
-		alivePorts = append(alivePorts, common.HostPort...)
+		alivePorts = p.validatePresetPorts(common.HostPort)
 		alivePorts = common.RemoveDuplicate(alivePorts)
 		common.LogBase(i18n.GetText("scan_alive_ports_count", len(alivePorts)))
 		common.HostPort = nil
@@ -130,4 +130,31 @@ func (p *PortDiscoveryService) handleUDPPorts(hosts []string) []string {
 	}
 	
 	return udpPorts
+}
+
+// validatePresetPorts 验证预设的host:port并显示端口信息（模拟端口扫描过程）
+func (p *PortDiscoveryService) validatePresetPorts(hostPorts []string) []string {
+	var validPorts []string
+	
+	for _, hostPort := range hostPorts {
+		// 解析host:port
+		hostParts := strings.Split(hostPort, ":")
+		if len(hostParts) != 2 {
+			continue
+		}
+		
+		host := hostParts[0]
+		port := hostParts[1]
+		
+		// 模拟单端口扫描，显示端口开放信息和服务识别
+		mockHosts := []string{host}
+		portResult := EnhancedPortScan(mockHosts, port, common.Timeout)
+		
+		// 如果端口验证成功，添加到结果中
+		if len(portResult) > 0 {
+			validPorts = append(validPorts, portResult...)
+		}
+	}
+	
+	return validPorts
 }
