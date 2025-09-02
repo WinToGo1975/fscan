@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/IBM/sarama"
@@ -22,16 +23,16 @@ func NewKafkaPlugin() *KafkaPlugin {
 
 
 
-func (p *KafkaPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
+func (p *KafkaPlugin) Scan(ctx context.Context, info *common.HostInfo) *plugins.Result {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
 
 	if common.DisableBrute {
 		return p.identifyService(ctx, info)
 	}
 
-	credentials := GenerateCredentials("kafka")
+	credentials := plugins.GenerateCredentials("kafka")
 	if len(credentials) == 0 {
-		return &ScanResult{
+		return &plugins.Result{
 			Success: false,
 			Service: "kafka",
 			Error:   fmt.Errorf("没有可用的测试凭据"),
@@ -39,10 +40,21 @@ func (p *KafkaPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResu
 	}
 
 	for _, cred := range credentials {
+		// 检查上下文是否已取消
+		select {
+		case <-ctx.Done():
+			return &plugins.Result{
+				Success: false,
+				Service: "kafka",
+				Error:   ctx.Err(),
+			}
+		default:
+		}
+
 		if client := p.testCredential(ctx, info, cred); client != nil {
 			client.Close()
 			common.LogSuccess(fmt.Sprintf("Kafka %s %s:%s", target, cred.Username, cred.Password))
-			return &ScanResult{
+			return &plugins.Result{
 				Success:  true,
 				Service:  "kafka",
 				Username: cred.Username,
@@ -51,7 +63,7 @@ func (p *KafkaPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResu
 		}
 	}
 
-	return &ScanResult{
+	return &plugins.Result{
 		Success: false,
 		Service: "kafka",
 		Error:   fmt.Errorf("未发现弱密码"),
@@ -59,7 +71,7 @@ func (p *KafkaPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResu
 }
 
 
-func (p *KafkaPlugin) testCredential(ctx context.Context, info *common.HostInfo, cred Credential) sarama.Client {
+func (p *KafkaPlugin) testCredential(ctx context.Context, info *common.HostInfo, cred plugins.Credential) sarama.Client {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
 	timeout := time.Duration(common.Timeout) * time.Second
 
@@ -87,32 +99,71 @@ func (p *KafkaPlugin) testCredential(ctx context.Context, info *common.HostInfo,
 
 
 
-func (p *KafkaPlugin) identifyService(ctx context.Context, info *common.HostInfo) *ScanResult {
+func (p *KafkaPlugin) identifyService(ctx context.Context, info *common.HostInfo) *plugins.Result {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
 
-	emptyCred := Credential{Username: "", Password: ""}
+	// 尝试无认证连接
+	emptyCred := plugins.Credential{Username: "", Password: ""}
 	client := p.testCredential(ctx, info, emptyCred)
-	if client == nil {
-		return &ScanResult{
+	if client != nil {
+		defer client.Close()
+		banner := "Kafka (无认证)"
+		common.LogSuccess(fmt.Sprintf("Kafka %s %s", target, banner))
+		return &plugins.Result{
+			Success: true,
+			Service: "kafka",
+			Banner:  banner,
+		}
+	}
+
+	// 尝试简单认证检测
+	config := sarama.NewConfig()
+	config.Net.DialTimeout = time.Duration(common.Timeout) * time.Second
+	config.Version = sarama.V2_0_0_0
+	
+	brokers := []string{target}
+	client, err := sarama.NewClient(brokers, config)
+	if err != nil {
+		// 如果连接失败，尝试检查是否是Kafka协议错误
+		if p.isKafkaProtocolError(err) {
+			banner := "Kafka (需要认证)"
+			common.LogSuccess(fmt.Sprintf("Kafka %s %s", target, banner))
+			return &plugins.Result{
+				Success: true,
+				Service: "kafka",
+				Banner:  banner,
+			}
+		}
+		return &plugins.Result{
 			Success: false,
 			Service: "kafka",
-			Error:   fmt.Errorf("无法连接到Kafka服务"),
+			Error:   fmt.Errorf("无法识别为Kafka服务: %v", err),
 		}
 	}
 	defer client.Close()
 
 	banner := "Kafka"
 	common.LogSuccess(fmt.Sprintf("Kafka %s %s", target, banner))
-	return &ScanResult{
+	return &plugins.Result{
 		Success: true,
 		Service: "kafka",
 		Banner:  banner,
 	}
 }
 
+// isKafkaProtocolError 检查错误是否表示Kafka协议响应
+func (p *KafkaPlugin) isKafkaProtocolError(err error) bool {
+	errStr := strings.ToLower(err.Error())
+	// Kafka常见的协议错误模式
+	return strings.Contains(errStr, "sasl") ||
+		   strings.Contains(errStr, "authentication") ||
+		   strings.Contains(errStr, "kafka") ||
+		   strings.Contains(errStr, "protocol") ||
+		   strings.Contains(errStr, "broker")
+}
+
 func init() {
-	// 使用高效注册方式：直接传递端口信息，避免实例创建
-	RegisterPluginWithPorts("kafka", func() Plugin {
+	plugins.RegisterWithPorts("kafka", func() plugins.Plugin {
 		return NewKafkaPlugin()
 	}, []int{9092, 9093, 9094})
 }
