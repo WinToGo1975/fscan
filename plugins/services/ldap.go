@@ -84,16 +84,45 @@ func (p *LDAPPlugin) testCredential(ctx context.Context, info *common.HostInfo, 
 }
 
 func (p *LDAPPlugin) connectLDAP(ctx context.Context, info *common.HostInfo, creds plugins.Credential) (*ldaplib.Conn, error) {
+	// 检查发包限制
+	if canSend, reason := common.CanSendPacket(); !canSend {
+		common.LogError(fmt.Sprintf("LDAP连接 %s:%s 受限: %s", info.Host, info.Ports, reason))
+		return nil, fmt.Errorf("发包受限: %s", reason)
+	}
+	
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
 	
+	var conn *ldaplib.Conn
+	var err error
+	
 	if info.Ports == "636" {
-		return ldaplib.DialTLS("tcp", target, nil)
+		conn, err = ldaplib.DialTLS("tcp", target, nil)
+	} else {
+		conn, err = ldaplib.Dial("tcp", target)
 	}
-	return ldaplib.Dial("tcp", target)
+	
+	// 统计包数量
+	if err != nil {
+		common.IncrementTCPFailedPacketCount()
+	} else {
+		common.IncrementTCPSuccessPacketCount()
+	}
+	
+	return conn, err
 }
 
 func (p *LDAPPlugin) identifyService(ctx context.Context, info *common.HostInfo) *plugins.Result {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+
+	// 检查发包限制
+	if canSend, reason := common.CanSendPacket(); !canSend {
+		common.LogError(fmt.Sprintf("LDAP识别 %s 受限: %s", target, reason))
+		return &plugins.Result{
+			Success: false,
+			Service: "ldap",
+			Error:   fmt.Errorf("发包受限: %s", reason),
+		}
+	}
 
 	conn, err := p.connectLDAP(ctx, info, plugins.Credential{})
 	if err != nil {
