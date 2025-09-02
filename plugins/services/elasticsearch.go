@@ -63,6 +63,12 @@ func (p *ElasticsearchPlugin) Scan(ctx context.Context, info *common.HostInfo) *
 
 
 func (p *ElasticsearchPlugin) testCredential(ctx context.Context, info *common.HostInfo, cred Credential) bool {
+	// 检查发包限制
+	if canSend, reason := common.CanSendPacket(); !canSend {
+		common.LogError(fmt.Sprintf("Elasticsearch连接 %s:%s 受限: %s", info.Host, info.Ports, reason))
+		return false
+	}
+	
 	client := &http.Client{
 		Timeout: time.Duration(common.Timeout) * time.Second,
 		Transport: &http.Transport{
@@ -89,8 +95,10 @@ func (p *ElasticsearchPlugin) testCredential(ctx context.Context, info *common.H
 
 	resp, err := client.Do(req)
 	if err != nil {
+		common.IncrementTCPFailedPacketCount()
 		return false
 	}
+	common.IncrementTCPSuccessPacketCount()
 	defer resp.Body.Close()
 
 	if resp.StatusCode == 200 {
@@ -110,6 +118,17 @@ func (p *ElasticsearchPlugin) testCredential(ctx context.Context, info *common.H
 
 
 func (p *ElasticsearchPlugin) identifyService(ctx context.Context, info *common.HostInfo) *ScanResult {
+	// 检查发包限制
+	if canSend, reason := common.CanSendPacket(); !canSend {
+		target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+		common.LogError(fmt.Sprintf("Elasticsearch识别 %s 受限: %s", target, reason))
+		return &ScanResult{
+			Success: false,
+			Service: "elasticsearch",
+			Error:   fmt.Errorf("发包受限: %s", reason),
+		}
+	}
+	
 	if p.testCredential(ctx, info, Credential{Username: "", Password: ""}) {
 		target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
 		banner := "Elasticsearch"

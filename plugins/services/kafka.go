@@ -72,6 +72,12 @@ func (p *KafkaPlugin) Scan(ctx context.Context, info *common.HostInfo) *plugins.
 
 
 func (p *KafkaPlugin) testCredential(ctx context.Context, info *common.HostInfo, cred plugins.Credential) sarama.Client {
+	// 检查发包限制
+	if canSend, reason := common.CanSendPacket(); !canSend {
+		common.LogError(fmt.Sprintf("Kafka连接 %s:%s 受限: %s", info.Host, info.Ports, reason))
+		return nil
+	}
+	
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
 	timeout := time.Duration(common.Timeout) * time.Second
 
@@ -92,8 +98,10 @@ func (p *KafkaPlugin) testCredential(ctx context.Context, info *common.HostInfo,
 	brokers := []string{target}
 	client, err := sarama.NewClient(brokers, config)
 	if err != nil {
+		common.IncrementTCPFailedPacketCount()
 		return nil
 	}
+	common.IncrementTCPSuccessPacketCount()
 	return client
 }
 
@@ -101,6 +109,16 @@ func (p *KafkaPlugin) testCredential(ctx context.Context, info *common.HostInfo,
 
 func (p *KafkaPlugin) identifyService(ctx context.Context, info *common.HostInfo) *plugins.Result {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+
+	// 检查发包限制
+	if canSend, reason := common.CanSendPacket(); !canSend {
+		common.LogError(fmt.Sprintf("Kafka识别 %s 受限: %s", target, reason))
+		return &plugins.Result{
+			Success: false,
+			Service: "kafka",
+			Error:   fmt.Errorf("发包受限: %s", reason),
+		}
+	}
 
 	// 尝试无认证连接
 	emptyCred := plugins.Credential{Username: "", Password: ""}
@@ -124,6 +142,7 @@ func (p *KafkaPlugin) identifyService(ctx context.Context, info *common.HostInfo
 	brokers := []string{target}
 	client, err := sarama.NewClient(brokers, config)
 	if err != nil {
+		common.IncrementTCPFailedPacketCount()
 		// 如果连接失败，尝试检查是否是Kafka协议错误
 		if p.isKafkaProtocolError(err) {
 			banner := "Kafka (需要认证)"
@@ -140,6 +159,7 @@ func (p *KafkaPlugin) identifyService(ctx context.Context, info *common.HostInfo
 			Error:   fmt.Errorf("无法识别为Kafka服务: %v", err),
 		}
 	}
+	common.IncrementTCPSuccessPacketCount()
 	defer client.Close()
 
 	banner := "Kafka"
