@@ -158,10 +158,19 @@ func (p *NetBIOSPlugin) queryNetBIOSNames(host string) (*NetBIOSInfo, error) {
 	}
 
 	target := fmt.Sprintf("%s:137", host)
+	
+	// 检查发包限制
+	if canSend, reason := common.CanSendPacket(); !canSend {
+		common.LogError(fmt.Sprintf("NetBIOS UDP连接 %s 受限: %s", target, reason))
+		return nil, fmt.Errorf("发包受限: %s", reason)
+	}
+	
 	conn, err := net.DialTimeout("udp", target, time.Duration(common.Timeout)*time.Second)
 	if err != nil {
+		common.IncrementUDPPacketCount()
 		return nil, fmt.Errorf("连接NetBIOS名称服务失败: %v", err)
 	}
+	common.IncrementUDPPacketCount()
 	defer conn.Close()
 
 	conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
@@ -183,10 +192,19 @@ func (p *NetBIOSPlugin) queryNetBIOSNames(host string) (*NetBIOSInfo, error) {
 // queryNetBIOSSession 查询NetBIOS会话服务(TCP 139)
 func (p *NetBIOSPlugin) queryNetBIOSSession(host string) (*NetBIOSInfo, error) {
 	target := fmt.Sprintf("%s:139", host)
+	
+	// 检查发包限制
+	if canSend, reason := common.CanSendPacket(); !canSend {
+		common.LogError(fmt.Sprintf("NetBIOS TCP连接 %s 受限: %s", target, reason))
+		return nil, fmt.Errorf("发包受限: %s", reason)
+	}
+	
 	conn, err := net.DialTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
 	if err != nil {
+		common.IncrementTCPFailedPacketCount()
 		return nil, fmt.Errorf("连接NetBIOS会话服务失败: %v", err)
 	}
+	common.IncrementTCPSuccessPacketCount()
 	defer conn.Close()
 
 	conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
