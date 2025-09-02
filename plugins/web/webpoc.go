@@ -32,7 +32,7 @@ func (p *WebPocPlugin) Scan(ctx context.Context, info *common.HostInfo) *WebScan
 	}
 
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
-	common.LogSuccess(fmt.Sprintf("WebPOC %s 开始扫描", target))
+	common.LogDebug(fmt.Sprintf("WebPOC %s 开始扫描", target))
 
 	// 直接执行Web扫描
 	WebScan.WebScan(info)
