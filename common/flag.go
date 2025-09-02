@@ -21,7 +21,7 @@ var (
 	
 	ModuleThreadNum   int
 	GlobalTimeout     int64
-	EnableFingerprint bool
+	// EnableFingerprint 已删除：服务指纹识别默认启用
 	
 	AddUsers      string
 	AddPasswords  string
@@ -146,7 +146,7 @@ func Flag(Info *HostInfo) {
 	flag.Int64Var(&GlobalTimeout, "gt", 180, i18n.GetText("flag_global_timeout"))
 	// LiveTop 参数已移除，改为智能控制
 	flag.BoolVar(&DisablePing, "np", false, i18n.GetText("flag_disable_ping"))
-	flag.BoolVar(&EnableFingerprint, "fp", false, i18n.GetText("flag_enable_fingerprint"))
+	// 移除-fp参数：服务指纹识别已默认启用，无需额外参数控制
 	flag.StringVar(&LocalPlugin, "local", "", "指定本地插件名称 (如: cleaner, avdetect, keylogger 等)")
 	flag.BoolVar(&AliveOnly, "ao", false, i18n.GetText("flag_alive_only"))
 

@@ -146,25 +146,23 @@ func EnhancedPortScan(hosts []string, ports string, timeout int64) []string {
 						sb.WriteString(" 版本:" + serviceInfo.Version)
 					}
 
-					// 添加详细信息（在-fp启用时）
-					if common.EnableFingerprint {
-						for k, v := range serviceInfo.Extras {
-							if v == "" {
-								continue
-							}
-							switch k {
-							case "vendor_product":
-								sb.WriteString(" 产品:" + v)
-							case "os":
-								sb.WriteString(" 系统:" + v)
-							case "info":
-								sb.WriteString(" 信息:" + v)
-							}
+					// 添加详细服务信息（默认启用）
+					for k, v := range serviceInfo.Extras {
+						if v == "" {
+							continue
 						}
+						switch k {
+						case "vendor_product":
+							sb.WriteString(" 产品:" + v)
+						case "os":
+							sb.WriteString(" 系统:" + v)
+						case "info":
+							sb.WriteString(" 信息:" + v)
+						}
+					}
 
-						if len(serviceInfo.Banner) > 0 && len(serviceInfo.Banner) < 100 {
-							sb.WriteString(" Banner:[" + strings.TrimSpace(serviceInfo.Banner) + "]")
-						}
+					if len(serviceInfo.Banner) > 0 && len(serviceInfo.Banner) < 100 {
+						sb.WriteString(" Banner:[" + strings.TrimSpace(serviceInfo.Banner) + "]")
 					}
 
 					// 统一输出端口和服务信息

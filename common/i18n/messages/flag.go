@@ -62,10 +62,7 @@ var FlagMessages = map[string]map[string]string{
 		LangZH: "禁用ping探测",
 		LangEN: "Disable ping detection",
 	},
-	"flag_enable_fingerprint": {
-		LangZH: "启用指纹识别",
-		LangEN: "Enable fingerprinting",
-	},
+	// "flag_enable_fingerprint" 已删除：服务指纹识别默认启用
 	"flag_local_mode": {
 		LangZH: "本地扫描模式",
 		LangEN: "Local scan mode",

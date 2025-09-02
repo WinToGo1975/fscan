@@ -54,7 +54,7 @@ type ScanControlConfig struct {
 	GlobalTimeout     int64  `json:"global_timeout"`      // 整体扫描超时时间(秒)
 	// LiveTop 已移除，改为智能控制
 	DisablePing       bool   `json:"disable_ping"`        // 是否禁用主机存活性检测
-	EnableFingerprint bool   `json:"enable_fingerprint"`  // 是否启用服务指纹识别
+	// EnableFingerprint 已删除：服务指纹识别默认启用
 	LocalMode         bool   `json:"local_mode"`          // 是否启用本地信息收集模式
 }
 
