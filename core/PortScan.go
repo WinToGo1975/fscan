@@ -92,8 +92,8 @@ func EnhancedPortScan(hosts []string, ports string, timeout int64) []string {
 					Status: "open", Details: map[string]interface{}{"port": port},
 				})
 
-				// 统一服务识别（默认启用，替代原有的-fp选项逻辑）
-				serviceInfo, err := NewPortInfoScanner(host, port, conn, to).Identify()
+				// 智能服务识别：保持准确性，优化网络交互
+				serviceInfo, err := NewSmartPortInfoScanner(host, port, conn, to).SmartIdentify()
 				if err == nil {
 					// 构建结果详情
 					details := map[string]interface{}{"port": port, "service": serviceInfo.Name}
