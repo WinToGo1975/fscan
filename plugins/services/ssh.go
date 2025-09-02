@@ -173,8 +173,12 @@ func (p *SSHPlugin) testCredential(ctx context.Context, info *common.HostInfo, c
 	select {
 	case result := <-resultChan:
 		if result.err != nil {
+			// 计数TCP连接失败包
+			common.IncrementTCPFailedPacketCount()
 			return nil
 		}
+		// 计数TCP连接成功包
+		common.IncrementTCPSuccessPacketCount()
 		return result.client
 	case <-ctx.Done():
 		return nil

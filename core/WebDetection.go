@@ -254,11 +254,17 @@ func (w *WebPortDetector) tryHTTPConnectionDirect(ctx context.Context, host stri
 	req.Header.Set("Accept", "*/*")
 
 	resp, err := client.Do(req)
+	
 	if err != nil {
+		// HTTP请求失败，计为TCP失败
+		common.IncrementTCPFailedPacketCount()
 		// 检查错误类型，某些错误也表明是HTTP服务
 		return w.analyzeHTTPError(err)
 	}
 	defer resp.Body.Close()
+	
+	// HTTP请求成功，计为TCP成功
+	common.IncrementTCPSuccessPacketCount()
 
 	// 分析HTTP响应
 	return w.analyzeHTTPResponse(resp, url)

@@ -2,6 +2,7 @@ package common
 
 import (
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/shadow1ng/fscan/common/config"
@@ -101,6 +102,14 @@ var (
 	End int64 // 结束计数器
 	Num int64 // 数量计数器
 	
+	// 网络包计数器 - 使用原子操作确保线程安全
+	PacketCount int64 // 总发包数量
+	TCPPacketCount int64 // TCP包数量总计
+	TCPSuccessPacketCount int64 // TCP成功连接包数量
+	TCPFailedPacketCount int64 // TCP失败连接包数量
+	UDPPacketCount int64 // UDP包数量
+	HTTPPacketCount int64 // HTTP请求数量
+	
 	// =============================================================================
 	// 初始化控制
 	// =============================================================================
@@ -173,3 +182,78 @@ const (
 
 
 // LogWithProgress 已在progressmanager.go中定义，此处不重复
+
+// =============================================================================
+// 网络包计数器功能
+// =============================================================================
+
+// IncrementPacketCount 增加总包计数（原子操作）
+func IncrementPacketCount() int64 {
+	return atomic.AddInt64(&PacketCount, 1)
+}
+
+// IncrementTCPSuccessPacketCount 增加TCP成功连接包计数（原子操作）
+func IncrementTCPSuccessPacketCount() int64 {
+	atomic.AddInt64(&TCPSuccessPacketCount, 1)
+	atomic.AddInt64(&TCPPacketCount, 1)
+	return atomic.AddInt64(&PacketCount, 1)
+}
+
+// IncrementTCPFailedPacketCount 增加TCP失败连接包计数（原子操作）
+func IncrementTCPFailedPacketCount() int64 {
+	atomic.AddInt64(&TCPFailedPacketCount, 1)
+	atomic.AddInt64(&TCPPacketCount, 1)
+	return atomic.AddInt64(&PacketCount, 1)
+}
+
+// IncrementUDPPacketCount 增加UDP包计数（原子操作）
+func IncrementUDPPacketCount() int64 {
+	atomic.AddInt64(&UDPPacketCount, 1)
+	return atomic.AddInt64(&PacketCount, 1)
+}
+
+// IncrementHTTPPacketCount 增加HTTP包计数（原子操作）
+func IncrementHTTPPacketCount() int64 {
+	atomic.AddInt64(&HTTPPacketCount, 1)
+	return atomic.AddInt64(&PacketCount, 1)
+}
+
+// GetPacketCount 获取总包计数（原子操作）
+func GetPacketCount() int64 {
+	return atomic.LoadInt64(&PacketCount)
+}
+
+// GetTCPPacketCount 获取TCP包计数（原子操作）
+func GetTCPPacketCount() int64 {
+	return atomic.LoadInt64(&TCPPacketCount)
+}
+
+// GetTCPSuccessPacketCount 获取TCP成功连接包计数（原子操作）
+func GetTCPSuccessPacketCount() int64 {
+	return atomic.LoadInt64(&TCPSuccessPacketCount)
+}
+
+// GetTCPFailedPacketCount 获取TCP失败连接包计数（原子操作）
+func GetTCPFailedPacketCount() int64 {
+	return atomic.LoadInt64(&TCPFailedPacketCount)
+}
+
+// GetUDPPacketCount 获取UDP包计数（原子操作）
+func GetUDPPacketCount() int64 {
+	return atomic.LoadInt64(&UDPPacketCount)
+}
+
+// GetHTTPPacketCount 获取HTTP包计数（原子操作）
+func GetHTTPPacketCount() int64 {
+	return atomic.LoadInt64(&HTTPPacketCount)
+}
+
+// ResetPacketCounters 重置所有包计数器（原子操作）
+func ResetPacketCounters() {
+	atomic.StoreInt64(&PacketCount, 0)
+	atomic.StoreInt64(&TCPPacketCount, 0)
+	atomic.StoreInt64(&TCPSuccessPacketCount, 0)
+	atomic.StoreInt64(&TCPFailedPacketCount, 0)
+	atomic.StoreInt64(&UDPPacketCount, 0)
+	atomic.StoreInt64(&HTTPPacketCount, 0)
+}

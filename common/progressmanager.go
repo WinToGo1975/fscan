@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"runtime"
+	"strings"
 	"sync"
 	"time"
 
@@ -171,7 +172,32 @@ func (pm *ProgressManager) generateProgressBar() string {
 	if pm.total == 0 {
 		spinner := pm.getActivityIndicator()
 		memInfo := pm.getMemoryInfo()
-		return fmt.Sprintf("%s %s 等待中... %s", pm.description, spinner, memInfo)
+		
+		// 获取TCP包统计（包含原HTTP请求）
+		packetCount := GetPacketCount()
+		tcpSuccess := GetTCPSuccessPacketCount()
+		tcpFailed := GetTCPFailedPacketCount()
+		udpCount := GetUDPPacketCount()
+		
+		packetInfo := ""
+		if packetCount > 0 {
+			// 构建简化的包统计信息：只显示TCP和UDP
+			details := make([]string, 0, 2)
+			if tcpSuccess > 0 || tcpFailed > 0 {
+				details = append(details, fmt.Sprintf("TCP:%d✓%d✗", tcpSuccess, tcpFailed))
+			}
+			if udpCount > 0 {
+				details = append(details, fmt.Sprintf("UDP:%d", udpCount))
+			}
+			
+			if len(details) > 0 {
+				packetInfo = fmt.Sprintf(" 发包:%d[%s]", packetCount, strings.Join(details, ","))
+			} else {
+				packetInfo = fmt.Sprintf(" 发包:%d", packetCount)
+			}
+		}
+		
+		return fmt.Sprintf("%s %s 等待中...%s %s", pm.description, spinner, packetInfo, memInfo)
 	}
 	
 	percentage := float64(pm.current) / float64(pm.total) * 100
@@ -231,9 +257,33 @@ func (pm *ProgressManager) generateProgressBar() string {
 	// 生成活跃指示器
 	spinner := pm.getActivityIndicator()
 	
+	// 获取TCP包统计（包含原HTTP请求）
+	packetCount := GetPacketCount()
+	tcpSuccess := GetTCPSuccessPacketCount()
+	tcpFailed := GetTCPFailedPacketCount()
+	udpCount := GetUDPPacketCount()
+	
+	packetInfo := ""
+	if packetCount > 0 {
+		// 构建简化的包统计信息：只显示TCP和UDP
+		details := make([]string, 0, 2)
+		if tcpSuccess > 0 || tcpFailed > 0 {
+			details = append(details, fmt.Sprintf("TCP:%d✓%d✗", tcpSuccess, tcpFailed))
+		}
+		if udpCount > 0 {
+			details = append(details, fmt.Sprintf("UDP:%d", udpCount))
+		}
+		
+		if len(details) > 0 {
+			packetInfo = fmt.Sprintf(" 发包:%d[%s]", packetCount, strings.Join(details, ","))
+		} else {
+			packetInfo = fmt.Sprintf(" 发包:%d", packetCount)
+		}
+	}
+	
 	// 构建基础进度条
-	baseProgress := fmt.Sprintf("%s %s %6.1f%% %s (%d/%d)%s%s", 
-		pm.description, spinner, percentage, bar, pm.current, pm.total, speedStr, eta)
+	baseProgress := fmt.Sprintf("%s %s %6.1f%% %s (%d/%d)%s%s%s", 
+		pm.description, spinner, percentage, bar, pm.current, pm.total, speedStr, eta, packetInfo)
 	
 	// 添加内存信息
 	memInfo := pm.getMemoryInfo()

@@ -685,10 +685,15 @@ func DoRequest(req *http.Request, redirect bool) (*Response, error) {
 	} else {
 		oResp, err = ClientNoRedirect.Do(req)
 	}
-
+	
 	if err != nil {
+		// HTTP请求失败，计为TCP失败
+		common.IncrementTCPFailedPacketCount()
 		return nil, fmt.Errorf("请求执行失败: %w", err)
 	}
+	
+	// HTTP请求成功，计为TCP成功
+	common.IncrementTCPSuccessPacketCount()
 	defer oResp.Body.Close()
 
 	// 解析响应

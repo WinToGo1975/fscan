@@ -127,9 +127,14 @@ func (p *RedisPlugin) testCredential(ctx context.Context, info *common.HostInfo,
 		// 建立TCP连接
 		conn, err := net.DialTimeout("tcp", target, timeout)
 		if err != nil {
+			// 计数TCP连接失败包
+			common.IncrementTCPFailedPacketCount()
 			connChan <- connResult{nil, err}
 			return
 		}
+		
+		// 计数TCP连接成功包
+		common.IncrementTCPSuccessPacketCount()
 
 		// 如果有密码，进行认证
 		if cred.Password != "" {
@@ -353,6 +358,8 @@ func (p *RedisPlugin) identifyService(ctx context.Context, info *common.HostInfo
 	// 尝试连接Redis服务
 	conn, err := net.DialTimeout("tcp", target, timeout)
 	if err != nil {
+		// 计数TCP连接失败包
+		common.IncrementTCPFailedPacketCount()
 		return &ScanResult{
 			Success: false,
 			Service: "redis",
@@ -360,6 +367,9 @@ func (p *RedisPlugin) identifyService(ctx context.Context, info *common.HostInfo
 		}
 	}
 	defer conn.Close()
+	
+	// 计数TCP连接成功包
+	common.IncrementTCPSuccessPacketCount()
 
 	// 发送PING命令识别
 	pingCmd := "PING\r\n"

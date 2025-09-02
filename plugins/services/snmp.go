@@ -67,6 +67,9 @@ func (p *SNMPPlugin) testCredential(ctx context.Context, info *common.HostInfo, 
 		return false
 	}
 	defer conn.Close()
+	
+	// 计数UDP连接包
+	common.IncrementUDPPacketCount()
 
 	packet := p.buildSNMPGetRequest(cred.Username, "1.3.6.1.2.1.1.1.0")
 	
@@ -129,6 +132,9 @@ func (p *SNMPPlugin) identifyService(ctx context.Context, info *common.HostInfo)
 		}
 	}
 	defer conn.Close()
+	
+	// 计数UDP连接包
+	common.IncrementUDPPacketCount()
 
 	banner := "SNMP网络管理服务"
 	common.LogSuccess(fmt.Sprintf("SNMP %s %s", target, banner))

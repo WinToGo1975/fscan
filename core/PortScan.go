@@ -79,10 +79,16 @@ func EnhancedPortScan(hosts []string, ports string, timeout int64) []string {
 
 				// 连接测试 - 支持SOCKS5代理
 				conn, err := common.WrapperTcpWithTimeout("tcp", addr, to)
+				
 				if err != nil {
+					// 计数TCP连接失败包
+					common.IncrementTCPFailedPacketCount()
 					return nil
 				}
 				defer conn.Close()
+				
+				// 计数TCP连接成功包
+				common.IncrementTCPSuccessPacketCount()
 
 				// 记录开放端口（先记录到内存，延迟输出直到服务识别完成）
 				atomic.AddInt64(&count, 1)
