@@ -355,7 +355,7 @@ func preProcessLanguage() {
 // shouldShowHelp 检查是否应该显示帮助信息
 func shouldShowHelp(Info *HostInfo) bool {
 	// 检查是否提供了扫描目标
-	hasTarget := Info.Host != "" || TargetURL != ""
+	hasTarget := Info.Host != "" || TargetURL != "" || HostsFile != "" || URLsFile != ""
 	
 	// 本地模式需要指定插件才算有效目标
 	if LocalMode && LocalPlugin != "" {
