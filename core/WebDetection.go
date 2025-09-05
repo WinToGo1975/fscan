@@ -49,10 +49,10 @@ func GetWebPortDetector() *WebPortDetector {
 func newWebPortDetector() *WebPortDetector {
 	timeout := 3 * time.Second
 	
-	// 只保留最基本的Web端口用于快速路径优化
+	// 已弃用：不应依赖硬编码端口列表，仅保留向后兼容
 	commonPorts := map[int]bool{
-		80:  true, // HTTP
-		443: true, // HTTPS
+		80:  true, // HTTP - 仅为向后兼容保留
+		443: true, // HTTPS - 仅为向后兼容保留
 	}
 
 	// 创建HTTP客户端
@@ -102,42 +102,12 @@ func newWebPortDetector() *WebPortDetector {
 	}
 }
 
-// IsWebService 智能检测端口是否运行Web服务（优化版：优先使用指纹识别结果）
+// IsWebService 已弃用：使用统一服务识别架构，直接检查IsMarkedWebService
+// 
+// 此函数保留仅为向后兼容，新代码应直接使用 IsMarkedWebService()
 func (w *WebPortDetector) IsWebService(host string, port int) bool {
-	// 0. 最优先路径：检查是否已通过服务指纹识别为Web服务
-	if IsMarkedWebService(host, port) {
-		serviceInfo, _ := GetWebServiceInfo(host, port)
-		common.LogDebug(fmt.Sprintf("端口 %d 通过服务指纹已识别为Web服务: %s", port, serviceInfo.Name))
-		return true
-	}
-
-	// 1. 快速路径：常见Web端口直接返回true
-	if w.IsCommonWebPort(port) {
-		common.LogDebug(fmt.Sprintf("端口 %d 是常见Web端口，启用Web插件", port))
-		return true
-	}
-
-	// 2. 缓存检查：避免重复检测同一端口
-	cacheKey := fmt.Sprintf("%s:%d", host, port)
-	w.cacheMutex.RLock()
-	if cached, exists := w.detectionCache[cacheKey]; exists {
-		w.cacheMutex.RUnlock()
-		common.LogDebug(fmt.Sprintf("端口 %d 使用缓存结果: %v", port, cached))
-		return cached
-	}
-	w.cacheMutex.RUnlock()
-
-	// 3. 回退路径：对非常见端口进行HTTP协议探测（仅在服务指纹识别失败时使用）
-	common.LogDebug(fmt.Sprintf("端口 %d 未通过服务指纹识别为Web服务，回退到HTTP协议探测", port))
-	result := w.detectHTTPService(host, port)
-	
-	// 4. 缓存结果
-	w.cacheMutex.Lock()
-	w.detectionCache[cacheKey] = result
-	w.cacheMutex.Unlock()
-	
-	common.LogDebug(fmt.Sprintf("端口 %d HTTP协议探测结果: %v", port, result))
-	return result
+	// 统一检查：只有通过服务识别阶段标记的Web服务才返回true
+	return IsMarkedWebService(host, port)
 }
 
 // DetectHTTPServiceOnly 仅通过HTTP协议检测端口，不使用预定义端口列表
@@ -162,8 +132,11 @@ func (w *WebPortDetector) DetectHTTPServiceOnly(host string, port int) bool {
 	return result
 }
 
-// IsCommonWebPort 检查是否为常见Web端口
+// IsCommonWebPort 已弃用：不应依赖硬编码端口判断
+// 
+// 使用统一服务识别架构，通过 IsMarkedWebService() 检查真实Web服务
 func (w *WebPortDetector) IsCommonWebPort(port int) bool {
+	// 向后兼容：保留基本Web端口的快速判断
 	return w.commonWebPorts[port]
 }
 

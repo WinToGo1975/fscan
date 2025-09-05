@@ -7,12 +7,14 @@ import (
 	"io"
 	"net/http"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
 
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/plugins"
+	"github.com/shadow1ng/fscan/core"
 )
 
 // WebTitlePlugin Web标题获取插件
@@ -96,27 +98,31 @@ func (p *WebTitlePlugin) getWebTitle(ctx context.Context, info *common.HostInfo)
 	return title, resp.StatusCode, resp.Header.Get("Server"), nil
 }
 
-// detectProtocol 智能检测HTTP/HTTPS协议
+// detectProtocol 智能检测HTTP/HTTPS协议（基于服务识别结果）
 func (p *WebTitlePlugin) detectProtocol(info *common.HostInfo) string {
+	host := info.Host
 	port := info.Ports
 	
-	// 已知的HTTPS端口
-	httpsPorts := []string{"443", "8443", "9443"}
-	for _, httpsPort := range httpsPorts {
-		if port == httpsPort {
-			return "https"
+	// 第一优先级：检查是否通过服务识别已确定协议
+	if portInt, err := strconv.Atoi(port); err == nil {
+		if serviceInfo, exists := core.GetWebServiceInfo(host, portInt); exists {
+			serviceName := strings.ToLower(serviceInfo.Name)
+			if strings.Contains(serviceName, "https") || strings.Contains(serviceName, "ssl") || 
+			   strings.Contains(serviceName, "tls") {
+				return "https"
+			}
+			if strings.Contains(serviceName, "http") {
+				return "http"
+			}
 		}
 	}
 	
-	// 常见HTTP端口优先使用HTTP
-	httpPorts := []string{"80", "8080", "8000", "8888", "8090", "3000", "5000", "9000"}
-	for _, httpPort := range httpPorts {
-		if port == httpPort {
-			return "http"
-		}
+	// 第二优先级：已知的HTTPS端口
+	if port == "443" || port == "8443" || port == "9443" {
+		return "https"
 	}
 	
-	// 对于其他端口，优先尝试HTTP
+	// 其他情况优先尝试HTTP（更常见）
 	return "http"
 }
 

@@ -52,7 +52,7 @@ func (s *ServiceScanStrategy) showPluginsForSpecifiedPorts() {
 	for _, port := range ports {
 		for _, pluginName := range allPlugins {
 			if s.pluginExists(pluginName) {
-				if s.IsPluginApplicableByName(pluginName, "127.0.0.1", port, isCustomMode) {
+				if s.isPluginApplicableToPort(pluginName, port) && s.isPluginPassesFilterType(pluginName, isCustomMode) {
 					pluginSet[pluginName] = true
 				}
 			}
@@ -187,7 +187,7 @@ func (s *ServiceScanStrategy) LogVulnerabilityPluginInfo(targets []common.HostIn
 		if s.pluginExists(pluginName) {
 			// 检查插件是否适用于任意一个发现的端口
 			for _, port := range allPorts {
-				if s.IsPluginApplicableByName(pluginName, "127.0.0.1", port, isCustomMode) {
+				if s.isPluginApplicableToPort(pluginName, port) && s.isPluginPassesFilterType(pluginName, isCustomMode) {
 					servicePluginSet[pluginName] = true
 					break // 只要适用于一个端口就添加
 				}

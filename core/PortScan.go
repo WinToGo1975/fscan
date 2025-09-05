@@ -180,9 +180,38 @@ func EnhancedPortScan(hosts []string, ports string, timeout int64) []string {
 					// 统一输出端口和服务信息
 					common.LogInfo(sb.String())
 				} else {
-					// 服务识别失败时，只输出端口开放信息
-					common.LogInfo("端口开放 " + addr)
-					common.LogDebug(fmt.Sprintf("服务识别失败 %s: %v，回退到Web检测", addr, err))
+					// 服务识别失败时，尝试HTTP探测作为回退
+					common.LogDebug(fmt.Sprintf("服务识别失败 %s: %v，回退到HTTP探测", addr, err))
+					
+					// 使用WebDetection进行HTTP协议探测
+					webDetector := GetWebPortDetector()
+					if webDetector.DetectHTTPServiceOnly(host, port) {
+						// HTTP探测成功，标记为Web服务
+						webServiceInfo := &ServiceInfo{
+							Name:    "http",
+							Version: "",
+							Banner:  "",
+							Extras:  map[string]string{"detected_by": "http_probe"},
+						}
+						MarkAsWebService(host, port, webServiceInfo)
+						
+						// 保存HTTP服务结果
+						details := map[string]interface{}{
+							"port": port, 
+							"service": "http",
+							"is_web": true,
+							"detected_by": "http_probe",
+						}
+						common.SaveResult(&output.ScanResult{
+							Time: time.Now(), Type: output.TypeService, Target: host,
+							Status: "identified", Details: details,
+						})
+						
+						common.LogInfo("端口开放 " + addr + " [http](HTTP探测)")
+					} else {
+						// HTTP探测也失败，只输出端口开放信息
+						common.LogInfo("端口开放 " + addr)
+					}
 				}
 
 				return nil
