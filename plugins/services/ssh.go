@@ -15,6 +15,98 @@ import (
 	"github.com/shadow1ng/fscan/plugins"
 )
 
+// SSHErrorType SSH错误分类
+type SSHErrorType int
+
+const (
+	SSHErrorAuth    SSHErrorType = iota // 认证错误 - 密码错误，不重试
+	SSHErrorNetwork                     // 网络错误 - 连接问题，可重试
+	SSHErrorUnknown                     // 未知错误
+)
+
+// SSHTestResult SSH测试结果
+type SSHTestResult struct {
+	Client    *ssh.Client
+	ErrorType SSHErrorType
+	Error     error
+}
+
+// isNetworkError 判断是否为网络错误
+func isNetworkError(err error) bool {
+	if err == nil {
+		return false
+	}
+	
+	errStr := strings.ToLower(err.Error())
+	
+	// 网络错误关键词
+	networkErrors := []string{
+		"connection reset by peer",
+		"connection refused",
+		"timeout",
+		"network unreachable",
+		"broken pipe",
+		"no route to host",
+		"connection timed out",
+		"i/o timeout",
+		"connection aborted",
+		"host is down",
+	}
+	
+	for _, keyword := range networkErrors {
+		if strings.Contains(errStr, keyword) {
+			return true
+		}
+	}
+	
+	return false
+}
+
+// isAuthError 判断是否为认证错误
+func isAuthError(err error) bool {
+	if err == nil {
+		return false
+	}
+	
+	errStr := strings.ToLower(err.Error())
+	
+	// 认证错误关键词
+	authErrors := []string{
+		"unable to authenticate",
+		"authentication failed",
+		"permission denied",
+		"access denied",
+		"invalid credentials",
+		"bad password",
+		"login incorrect",
+	}
+	
+	for _, keyword := range authErrors {
+		if strings.Contains(errStr, keyword) {
+			return true
+		}
+	}
+	
+	return false
+}
+
+// classifySSHError 分类SSH错误
+func classifySSHError(err error) SSHErrorType {
+	if err == nil {
+		return SSHErrorUnknown
+	}
+	
+	if isAuthError(err) {
+		return SSHErrorAuth
+	}
+	
+	if isNetworkError(err) {
+		return SSHErrorNetwork
+	}
+	
+	return SSHErrorUnknown
+}
+
 // SSHPlugin SSH扫描和利用插件 - 单文件实现，包含真正的利用功能
 type SSHPlugin struct {
 	plugins.BasePlugin
@@ -86,8 +178,8 @@ func (p *SSHPlugin) scanWithKey(ctx context.Context, info *common.HostInfo) *Sca
 			KeyData:  keyData,
 		}
 
-		if client := p.testCredential(ctx, info, cred); client != nil {
-			client.Close()
+		if result := p.testCredential(ctx, info, cred); result.Client != nil {
+			result.Client.Close()
 			return &ScanResult{
 				Success:  true,
 				Service:  "ssh",
@@ -112,6 +204,8 @@ func (p *SSHPlugin) testCredentialsConcurrently(ctx context.Context, info *commo
 		concurrency = len(credentials)
 	}
 
+	common.LogDebug(fmt.Sprintf("SSH并发暴力破解开始: %s, 凭据数量: %d, 并发度: %d", target, len(credentials), concurrency))
+	
 	// 创建工作协程池
 	credChan := make(chan Credential, len(credentials))
 	resultChan := make(chan *ScanResult, concurrency)
@@ -126,9 +220,12 @@ func (p *SSHPlugin) testCredentialsConcurrently(ctx context.Context, info *commo
 	for i := 0; i < concurrency; i++ {
 		go func() {
 			for cred := range credChan {
+				common.LogDebug(fmt.Sprintf("SSH测试凭据: %s %s:%s", target, cred.Username, cred.Password))
+				
 				// 检查Context是否被取消
 				select {
 				case <-ctx.Done():
+					common.LogDebug(fmt.Sprintf("SSH上下文取消: %s", target))
 					resultChan <- &ScanResult{
 						Success: false,
 						Service: "ssh", 
@@ -138,24 +235,67 @@ func (p *SSHPlugin) testCredentialsConcurrently(ctx context.Context, info *commo
 				default:
 				}
 
-				// 测试凭据
-				if client := p.testCredential(ctx, info, cred); client != nil {
-					// SSH认证成功，关闭连接
-					client.Close()
+				// 带重试机制的凭据测试
+				maxRetries := 3
+				retryDelay := 1 * time.Second
+				
+				for attempt := 0; attempt < maxRetries; attempt++ {
+					// 测试凭据
+					result := p.testCredential(ctx, info, cred)
+					
+					if result.Client != nil {
+						// SSH认证成功，关闭连接
+						result.Client.Close()
+						
+						common.LogDebug(fmt.Sprintf("SSH认证成功: %s %s:%s", target, cred.Username, cred.Password))
+						// 记录成功发现弱密码
+						common.LogSuccess(i18n.GetText("ssh_pwd_auth_success", target, cred.Username, cred.Password))
 
-					// 记录成功发现弱密码
-					common.LogSuccess(i18n.GetText("ssh_pwd_auth_success", target, cred.Username, cred.Password))
-
-					resultChan <- &ScanResult{
-						Success:  true,
-						Service:  "ssh",
-						Username: cred.Username,
-						Password: cred.Password,
+						resultChan <- &ScanResult{
+							Success:  true,
+							Service:  "ssh",
+							Username: cred.Username,
+							Password: cred.Password,
+						}
+						return
 					}
-					return
+					
+					// 失败了，判断错误类型
+					if result.ErrorType == SSHErrorAuth {
+						// 认证错误，不重试
+						common.LogDebug(fmt.Sprintf("SSH认证失败(密码错误): %s %s:%s", target, cred.Username, cred.Password))
+						break
+					} else if result.ErrorType == SSHErrorNetwork {
+						// 网络错误，可以重试
+						if attempt < maxRetries-1 {
+							common.LogDebug(fmt.Sprintf("SSH网络错误(重试 %d/%d): %s %s:%s, 错误: %v", attempt+1, maxRetries, target, cred.Username, cred.Password, result.Error))
+							
+							// 检查Context是否被取消
+							select {
+							case <-ctx.Done():
+								common.LogDebug(fmt.Sprintf("SSH上下文取消，停止重试: %s", target))
+								resultChan <- &ScanResult{
+									Success: false,
+									Service: "ssh",
+									Error:   ctx.Err(),
+								}
+								return
+							case <-time.After(retryDelay):
+								// 继续下次重试
+							}
+						} else {
+							// 重试次数用完
+							common.LogDebug(fmt.Sprintf("SSH网络错误(重试失败): %s %s:%s, 错误: %v", target, cred.Username, cred.Password, result.Error))
+						}
+					} else {
+						// 未知错误，不重试
+						common.LogDebug(fmt.Sprintf("SSH未知错误: %s %s:%s, 错误: %v", target, cred.Username, cred.Password, result.Error))
+						break
+					}
 				}
 			}
 			// 该worker没有找到有效凭据
+			common.LogDebug(fmt.Sprintf("SSH worker完成: %s", target))
 			resultChan <- nil
 		}()
 	}
@@ -183,6 +323,7 @@ func (p *SSHPlugin) testCredentialsConcurrently(ctx context.Context, info *commo
 	}
 
 	// 所有凭据都失败
+	common.LogDebug(fmt.Sprintf("SSH暴力破解完成，未发现弱密码: %s", target))
 	return &ScanResult{
 		Success: false,
 		Service: "ssh",
@@ -190,8 +331,8 @@ func (p *SSHPlugin) testCredentialsConcurrently(ctx context.Context, info *commo
 	}
 }
 
-// testCredential 测试单个凭据 - 返回SSH客户端或nil
-func (p *SSHPlugin) testCredential(ctx context.Context, info *common.HostInfo, cred Credential) *ssh.Client {
+// testCredential 测试单个凭据 - 返回测试结果包含错误分类
+func (p *SSHPlugin) testCredential(ctx context.Context, info *common.HostInfo, cred Credential) *SSHTestResult {
 	// 创建SSH配置
 	config := &ssh.ClientConfig{
 		User:            cred.Username,
@@ -204,7 +345,11 @@ func (p *SSHPlugin) testCredential(ctx context.Context, info *common.HostInfo, c
 		// 私钥认证
 		signer, err := ssh.ParsePrivateKey(cred.KeyData)
 		if err != nil {
-			return nil
+			return &SSHTestResult{
+				Client:    nil,
+				ErrorType: SSHErrorAuth,
+				Error:     err,
+			}
 		}
 		config.Auth = []ssh.AuthMethod{ssh.PublicKeys(signer)}
 	} else {
@@ -224,7 +369,12 @@ func (p *SSHPlugin) testCredential(ctx context.Context, info *common.HostInfo, c
 	// 检查发包限制
 	if canSend, reason := common.CanSendPacket(); !canSend {
 		common.LogError(fmt.Sprintf("SSH连接 %s 受限: %s", target, reason))
-		return nil
+		common.LogDebug(fmt.Sprintf("SSH发包限制阻止连接: %s", target))
+		return &SSHTestResult{
+			Client:    nil,
+			ErrorType: SSHErrorNetwork,
+			Error:     fmt.Errorf("发包限制: %s", reason),
+		}
 	}
 
 	resultChan := make(chan sshResult, 1)
@@ -236,15 +386,33 @@ func (p *SSHPlugin) testCredential(ctx context.Context, info *common.HostInfo, c
 	select {
 	case result := <-resultChan:
 		if result.err != nil {
+			common.LogDebug(fmt.Sprintf("SSH连接失败: %s, 错误: %v", target, result.err))
 			// 计数TCP连接失败包
 			common.IncrementTCPFailedPacketCount()
-			return nil
+			
+			// 分类错误类型
+			errorType := classifySSHError(result.err)
+			return &SSHTestResult{
+				Client:    nil,
+				ErrorType: errorType,
+				Error:     result.err,
+			}
 		}
 		// 计数TCP连接成功包
 		common.IncrementTCPSuccessPacketCount()
-		return result.client
+		common.LogDebug(fmt.Sprintf("SSH连接成功: %s", target))
+		return &SSHTestResult{
+			Client:    result.client,
+			ErrorType: SSHErrorUnknown, // 成功时错误类型无意义
+			Error:     nil,
+		}
 	case <-ctx.Done():
-		return nil
+		common.LogDebug(fmt.Sprintf("SSH连接超时: %s", target))
+		return &SSHTestResult{
+			Client:    nil,
+			ErrorType: SSHErrorNetwork,
+			Error:     ctx.Err(),
+		}
 	}
 }
 

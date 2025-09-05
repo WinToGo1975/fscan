@@ -146,7 +146,7 @@ func Flag(Info *HostInfo) {
 	flag.StringVar(&ScanMode, "m", "all", i18n.GetText("flag_scan_mode"))
 	flag.IntVar(&ThreadNum, "t", 600, i18n.GetText("flag_thread_num"))
 	flag.Int64Var(&Timeout, "time", 3, i18n.GetText("flag_timeout"))
-	flag.IntVar(&ModuleThreadNum, "mt", 50, i18n.GetText("flag_module_thread_num"))
+	flag.IntVar(&ModuleThreadNum, "mt", 20, i18n.GetText("flag_module_thread_num"))
 	flag.Int64Var(&GlobalTimeout, "gt", 180, i18n.GetText("flag_global_timeout"))
 	// LiveTop 参数已移除，改为智能控制
 	flag.BoolVar(&DisablePing, "np", false, i18n.GetText("flag_disable_ping"))
