@@ -389,7 +389,7 @@ func (i *Info) Connect(msg []byte) []byte {
 	return reply
 }
 
-const WrTimeout = 5 // 默认读写超时时间(秒)
+const WrTimeout = 3 // 默认读写超时时间(秒)
 
 // Write 写入数据到连接
 func (i *Info) Write(msg []byte) error {
