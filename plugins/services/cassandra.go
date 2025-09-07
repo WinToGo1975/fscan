@@ -333,9 +333,9 @@ func (p *CassandraPlugin) testCredential(ctx context.Context, info *common.HostI
 	common.IncrementTCPSuccessPacketCount()
 	common.LogDebug(fmt.Sprintf("Cassandra连接成功: %s %s:%s", target, cred.Username, cred.Password))
 
-	// 测试基本查询
-	var dummy interface{}
-	err = session.Query("SELECT now() FROM system.local").WithContext(ctx).Scan(&dummy)
+	// 测试基本查询 - 使用简单的字符串查询避免timeuuid解析问题
+	var dummy string
+	err = session.Query("SELECT cluster_name FROM system.local").WithContext(ctx).Scan(&dummy)
 	if err != nil {
 		session.Close()
 		errorType := classifyCassandraError(err)
