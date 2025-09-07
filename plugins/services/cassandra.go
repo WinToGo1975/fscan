@@ -126,6 +126,14 @@ func (p *CassandraPlugin) Scan(ctx context.Context, info *common.HostInfo) *Scan
 		return p.identifyService(ctx, info)
 	}
 
+	// 第一步：尝试无认证连接
+	common.LogDebug(fmt.Sprintf("Cassandra尝试无认证连接: %s", fmt.Sprintf("%s:%s", info.Host, info.Ports)))
+	noAuthResult := p.tryNoAuthConnection(ctx, info)
+	if noAuthResult != nil && noAuthResult.Success {
+		return noAuthResult
+	}
+
+	// 第二步：如果无认证失败，进行暴力破解
 	credentials := GenerateCredentials("cassandra")
 	if len(credentials) == 0 {
 		return &ScanResult{
@@ -135,6 +143,7 @@ func (p *CassandraPlugin) Scan(ctx context.Context, info *common.HostInfo) *Scan
 		}
 	}
 
+	common.LogDebug(fmt.Sprintf("Cassandra无认证失败，开始暴力破解: %s", fmt.Sprintf("%s:%s", info.Host, info.Ports)))
 	// 使用并发版本测试凭据
 	result := p.testCredentialsConcurrently(ctx, info, credentials)
 	if result != nil {
@@ -423,8 +432,53 @@ func (p *CassandraPlugin) identifyService(ctx context.Context, info *common.Host
 	}
 }
 
+// tryNoAuthConnection 尝试无认证连接
+func (p *CassandraPlugin) tryNoAuthConnection(ctx context.Context, info *common.HostInfo) *ScanResult {
+	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	
+	// 检查发包限制
+	if canSend, reason := common.CanSendPacket(); !canSend {
+		common.LogError(fmt.Sprintf("Cassandra连接 %s 受限: %s", target, reason))
+		return nil
+	}
 
+	// 创建不需要认证的集群配置
+	cluster := gocql.NewCluster(info.Host)
+	port, _ := strconv.Atoi(info.Ports)
+	cluster.Port = port
+	cluster.Timeout = time.Duration(common.Timeout) * time.Second
+	cluster.ConnectTimeout = time.Duration(common.Timeout) * time.Second
+	// 不设置认证器，尝试无认证连接
+	
+	common.LogDebug(fmt.Sprintf("Cassandra尝试建立无认证连接: %s", target))
+	session, err := cluster.CreateSession()
+	if err != nil {
+		common.IncrementTCPFailedPacketCount()
+		common.LogDebug(fmt.Sprintf("Cassandra无认证连接失败: %s, 错误: %v", target, err))
+		return nil
+	}
+	
+	common.IncrementTCPSuccessPacketCount()
+	common.LogDebug(fmt.Sprintf("Cassandra无认证连接成功: %s", target))
 
+	// 测试基本查询
+	var dummy string
+	err = session.Query("SELECT cluster_name FROM system.local").WithContext(ctx).Scan(&dummy)
+	if err != nil {
+		session.Close()
+		common.LogDebug(fmt.Sprintf("Cassandra无认证查询失败: %s, 错误: %v", target, err))
+		return nil
+	}
+	
+	session.Close()
+	common.LogSuccess(fmt.Sprintf("Cassandra %s 无需认证", target))
+	common.LogDebug(fmt.Sprintf("Cassandra无认证访问成功: %s", target))
+	return &ScanResult{
+		Success: true,
+		Service: "cassandra",
+		Banner:  fmt.Sprintf("Cassandra (无认证, 集群: %s)", dummy),
+	}
+}
 
 func init() {
 	// 使用高效注册方式：直接传递端口信息，避免实例创建
