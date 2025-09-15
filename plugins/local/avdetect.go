@@ -77,8 +77,14 @@ func (p *AVDetectPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanR
 		
 		for _, avProcess := range avProduct.Processes {
 			for _, runningProcess := range processes {
+				// 提取进程名部分进行匹配（去除PID信息）
+				processName := runningProcess
+				if strings.Contains(runningProcess, " (PID: ") {
+					processName = strings.Split(runningProcess, " (PID: ")[0]
+				}
+
 				// 简单字符串匹配，忽略大小写
-				if strings.Contains(strings.ToLower(runningProcess), strings.ToLower(avProcess)) {
+				if strings.Contains(strings.ToLower(processName), strings.ToLower(avProcess)) {
 					foundProcesses = append(foundProcesses, runningProcess)
 				}
 			}
@@ -87,10 +93,14 @@ func (p *AVDetectPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanR
 		if len(foundProcesses) > 0 {
 			detectedAVs = append(detectedAVs, avName)
 			output.WriteString(fmt.Sprintf("✓ 检测到 %s:\n", avName))
+
+			common.LogSuccess(fmt.Sprintf("检测到AV: %s (%d个进程)", avName, len(foundProcesses)))
+
+			// 输出详细进程信息到控制台
 			for _, proc := range foundProcesses {
 				output.WriteString(fmt.Sprintf("  - %s\n", proc))
+				common.LogInfo(fmt.Sprintf("  - %s", proc))
 			}
-			common.LogSuccess(fmt.Sprintf("检测到AV: %s (%d个进程)", avName, len(foundProcesses)))
 			output.WriteString("\n")
 		}
 	}
@@ -129,36 +139,39 @@ func (p *AVDetectPlugin) getRunningProcesses() []string {
 	return processes
 }
 
-// getWindowsProcesses 获取Windows进程 - 简化实现
+// getWindowsProcesses 获取Windows进程 - 包含PID和进程名
 func (p *AVDetectPlugin) getWindowsProcesses() []string {
 	var processes []string
-	
+
 	// 使用tasklist命令
 	cmd := exec.Command("tasklist", "/fo", "csv", "/nh")
 	output, err := cmd.Output()
 	if err != nil {
 		return processes
 	}
-	
+
 	lines := strings.Split(string(output), "\n")
 	for _, line := range lines {
 		line = strings.TrimSpace(line)
 		if line == "" {
 			continue
 		}
-		
-		// 解析CSV格式：进程名在第一列
+
+		// 解析CSV格式：进程名,PID,会话名,会话号,内存
 		if strings.HasPrefix(line, "\"") {
 			parts := strings.Split(line, "\",\"")
-			if len(parts) > 0 {
+			if len(parts) >= 2 {
 				processName := strings.Trim(parts[0], "\"")
-				if processName != "" {
-					processes = append(processes, processName)
+				pid := strings.Trim(parts[1], "\"")
+				if processName != "" && pid != "" {
+					// 格式：进程名 (PID: xxxx)
+					processInfo := fmt.Sprintf("%s (PID: %s)", processName, pid)
+					processes = append(processes, processInfo)
 				}
 			}
 		}
 	}
-	
+
 	return processes
 }
 
