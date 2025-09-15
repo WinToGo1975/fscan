@@ -82,6 +82,7 @@ func (p *FindNetPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanRe
 
 	// 记录发现的网络信息
 	if networkInfo.Valid {
+		// 主要成功消息
 		msg := fmt.Sprintf("NetInfo %s", target)
 		if networkInfo.Hostname != "" {
 			msg += fmt.Sprintf(" [%s]", networkInfo.Hostname)
@@ -90,6 +91,18 @@ func (p *FindNetPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanRe
 			msg += fmt.Sprintf(" %d interfaces", len(networkInfo.IPv4Addrs)+len(networkInfo.IPv6Addrs))
 		}
 		common.LogSuccess(msg)
+
+		// 显示详细的tree格式接口信息
+		treeInfo := networkInfo.TreeFormat()
+		if treeInfo != "" {
+			// 分行打印tree信息，每行前加缩进
+			lines := strings.Split(treeInfo, "\n")
+			for _, line := range lines {
+				if strings.TrimSpace(line) != "" {
+					common.LogInfo(fmt.Sprintf("  %s", line))
+				}
+			}
+		}
 	}
 
 	return &ScanResult{
@@ -129,6 +142,46 @@ func (ni *NetworkInfo) Summary() string {
 		return "网络信息收集完成"
 	}
 	return strings.Join(parts, ", ")
+}
+
+// TreeFormat 返回tree格式的详细网络信息
+func (ni *NetworkInfo) TreeFormat() string {
+	if !ni.Valid {
+		return "网络发现失败"
+	}
+
+	var result strings.Builder
+
+	// 主机名信息
+	if ni.Hostname != "" {
+		result.WriteString(fmt.Sprintf("主机名: %s\n", ni.Hostname))
+	}
+
+	// IPv4地址树形显示
+	if len(ni.IPv4Addrs) > 0 {
+		result.WriteString(fmt.Sprintf("IPv4接口 (%d个):\n", len(ni.IPv4Addrs)))
+		for i, addr := range ni.IPv4Addrs {
+			if i == len(ni.IPv4Addrs)-1 {
+				result.WriteString(fmt.Sprintf("  └── %s\n", addr))
+			} else {
+				result.WriteString(fmt.Sprintf("  ├── %s\n", addr))
+			}
+		}
+	}
+
+	// IPv6地址树形显示
+	if len(ni.IPv6Addrs) > 0 {
+		result.WriteString(fmt.Sprintf("IPv6接口 (%d个):\n", len(ni.IPv6Addrs)))
+		for i, addr := range ni.IPv6Addrs {
+			if i == len(ni.IPv6Addrs)-1 {
+				result.WriteString(fmt.Sprintf("  └── %s\n", addr))
+			} else {
+				result.WriteString(fmt.Sprintf("  ├── %s\n", addr))
+			}
+		}
+	}
+
+	return strings.TrimRight(result.String(), "\n")
 }
 
 // RPC数据包定义
