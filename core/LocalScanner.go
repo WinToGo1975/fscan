@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/common/i18n"
+	"github.com/shadow1ng/fscan/plugins"
 	"sync"
 )
 
@@ -47,6 +48,14 @@ func (s *LocalScanStrategy) Execute(info common.HostInfo, ch *chan struct{}, wg 
 	if err := s.ValidateConfiguration(); err != nil {
 		common.LogError(err.Error())
 		return
+	}
+
+	// 验证本地插件是否存在
+	if common.LocalPlugin != "" {
+		if !plugins.Exists(common.LocalPlugin) {
+			common.LogBase(fmt.Sprintf("错误: 本地插件 '%s' 不存在或在当前平台不可用", common.LocalPlugin))
+			return
+		}
 	}
 
 	// 输出插件信息
