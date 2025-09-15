@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/hirochachacha/go-smb2"
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/plugins"
 )
@@ -118,6 +119,23 @@ func isSMB2AuthError(err error) bool {
 		"拒绝访问",
 		"权限不足",
 		"未授权",
+		// SMB2特定认证错误
+		"smb2认证失败",
+		"ntlm authentication failed",
+		"ntlm auth failed",
+		"status_logon_failure",
+		"status_access_denied",
+		"status_invalid_parameter",
+		"status_wrong_password",
+		"status_no_such_user",
+		"status_account_locked_out",
+		"status_password_expired",
+		"status_account_disabled",
+		"0xc000006d", // STATUS_LOGON_FAILURE
+		"0xc0000022", // STATUS_ACCESS_DENIED
+		"0xc000006a", // STATUS_WRONG_PASSWORD
+		"0xc0000064", // STATUS_NO_SUCH_USER
+		"0xc0000234", // STATUS_ACCOUNT_LOCKED_OUT
 	}
 
 	for _, keyword := range authErrors {
@@ -416,7 +434,7 @@ func (p *Smb2Plugin) testUnauthorizedAccess(ctx context.Context, info *common.Ho
 }
 
 
-// testCredential 测试单个凭据 - 返回详细测试结果
+// testCredential 测试单个凭据 - 使用真正的SMB2库进行认证
 func (p *Smb2Plugin) testCredential(ctx context.Context, info *common.HostInfo, cred plugins.Credential) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
 	common.LogDebug(fmt.Sprintf("SMB2开始测试凭据: %s %s:%s", target, cred.Username, cred.Password))
@@ -431,19 +449,18 @@ func (p *Smb2Plugin) testCredential(ctx context.Context, info *common.HostInfo, 
 		}
 	}
 
-	// 基于TCP连接的简单SMB2检测
+	// 设置超时
 	timeout := time.Duration(common.Timeout) * time.Second
 	timeoutCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	common.LogDebug(fmt.Sprintf("SMB2设置超时: %s, timeout=%s", target, timeout))
 
-	dialer := &net.Dialer{}
+	// 建立TCP连接
 	common.LogDebug(fmt.Sprintf("SMB2开始TCP连接: %s", target))
-	conn, err := dialer.DialContext(timeoutCtx, "tcp", fmt.Sprintf("%s:445", info.Host))
+	conn, err := (&net.Dialer{}).DialContext(timeoutCtx, "tcp", fmt.Sprintf("%s:445", info.Host))
 	if err != nil {
 		common.LogDebug(fmt.Sprintf("SMB2 TCP连接失败: %s %s:%s, 错误: %v", target, cred.Username, cred.Password, err))
 		common.IncrementTCPFailedPacketCount()
-		_ = p.classifySMB2Error(err) // 错误分类仅用于日志记录
 		return &ScanResult{
 			Success: false,
 			Service: "smb2",
@@ -454,86 +471,59 @@ func (p *Smb2Plugin) testCredential(ctx context.Context, info *common.HostInfo, 
 	common.IncrementTCPSuccessPacketCount()
 	defer conn.Close()
 
-	// 发送SMB2协商请求
-	negotiateReq := []byte{
-		0x00, 0x00, 0x00, 0x2a, // NetBIOS Session Header
-		0xfe, 0x53, 0x4d, 0x42, // SMB2 Header
-		0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-		0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-		0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-		0x24, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00,
-		0x00, 0x00, 0x00, 0x00, 0x02, 0x02,
+	// 创建SMB2拨号器和认证器
+	d := &smb2.Dialer{
+		Initiator: &smb2.NTLMInitiator{
+			User:     cred.Username,
+			Password: cred.Password,
+		},
 	}
-	common.LogDebug(fmt.Sprintf("SMB2发送协商请求: %s %s:%s", target, cred.Username, cred.Password))
 
-	conn.SetDeadline(time.Now().Add(5 * time.Second))
-	_, err = conn.Write(negotiateReq)
+	common.LogDebug(fmt.Sprintf("SMB2开始SMB会话建立: %s %s:%s", target, cred.Username, cred.Password))
+
+	// 建立SMB2会话
+	s, err := d.DialContext(timeoutCtx, conn)
 	if err != nil {
-		common.LogDebug(fmt.Sprintf("SMB2协商请求发送失败: %s %s:%s, 错误: %v", target, cred.Username, cred.Password, err))
+		common.LogDebug(fmt.Sprintf("SMB2会话建立失败: %s %s:%s, 错误: %v", target, cred.Username, cred.Password, err))
 		return &ScanResult{
 			Success: false,
 			Service: "smb2",
-			Error:   fmt.Errorf("SMB2协商请求发送失败: %v", err),
+			Error:   fmt.Errorf("SMB2认证失败: %v", err),
 		}
 	}
+	defer s.Logoff()
 
-	// 读取响应
-	response := make([]byte, 1024)
-	common.LogDebug(fmt.Sprintf("SMB2等待协商响应: %s %s:%s", target, cred.Username, cred.Password))
-	n, err := conn.Read(response)
-	if err != nil || n < 4 {
-		common.LogDebug(fmt.Sprintf("SMB2协商响应读取失败: %s %s:%s, 错误: %v, 读取字节: %d", target, cred.Username, cred.Password, err, n))
-		if err != nil {
-			return &ScanResult{
-				Success: false,
-				Service: "smb2",
-				Error:   fmt.Errorf("SMB2协商响应读取失败: %v", err),
-			}
-		} else {
-			return &ScanResult{
-				Success: false,
-				Service: "smb2",
-				Error:   fmt.Errorf("SMB2协商响应过短: %d字节", n),
-			}
-		}
-	}
-	common.LogDebug(fmt.Sprintf("SMB2协商响应读取成功: %s %s:%s, 读取字节: %d", target, cred.Username, cred.Password, n))
+	common.LogDebug(fmt.Sprintf("SMB2会话建立成功: %s %s:%s", target, cred.Username, cred.Password))
 
-	// 检查是否为SMB2响应
-	if n >= 8 && response[4] == 0xfe && response[5] == 0x53 &&
-		response[6] == 0x4d && response[7] == 0x42 {
-		common.LogDebug(fmt.Sprintf("SMB2协议检测成功: %s %s:%s", target, cred.Username, cred.Password))
-
-		// 这是SMB2服务，简化认证检测
-		// 假设空用户名、guest用户或管理员空密码表示成功
-		isSuccess := cred.Username == "" || cred.Username == "guest" ||
-			         (cred.Username == "administrator" && cred.Password == "")
-
-		if isSuccess {
-			common.LogDebug(fmt.Sprintf("SMB2凭据测试成功: %s %s:%s", target, cred.Username, cred.Password))
-			banner := "SMB2文件共享服务 - 认证成功"
-			return &ScanResult{
-				Success:  true,
-				Service:  "smb2",
-				Username: cred.Username,
-				Password: cred.Password,
-				Banner:   banner,
-			}
-		} else {
-			common.LogDebug(fmt.Sprintf("SMB2凭据测试失败: %s %s:%s", target, cred.Username, cred.Password))
-			return &ScanResult{
-				Success: false,
-				Service: "smb2",
-				Error:   fmt.Errorf("认证失败：用户名或密码错误"),
-			}
-		}
-	} else {
-		common.LogDebug(fmt.Sprintf("SMB2协议检测失败: %s %s:%s, 响应格式不正确", target, cred.Username, cred.Password))
+	// 尝试列举共享来验证认证成功
+	shares, err := s.ListSharenames()
+	if err != nil {
+		common.LogDebug(fmt.Sprintf("SMB2共享列举失败: %s %s:%s, 错误: %v", target, cred.Username, cred.Password, err))
+		// 认证成功但无权限列举共享，仍然算作成功
+		banner := "SMB2文件共享服务 - 认证成功 (无共享列举权限)"
 		return &ScanResult{
-			Success: false,
-			Service: "smb2",
-			Error:   fmt.Errorf("不是SMB2协议响应"),
+			Success:  true,
+			Service:  "smb2",
+			Username: cred.Username,
+			Password: cred.Password,
+			Banner:   banner,
 		}
+	}
+
+	common.LogDebug(fmt.Sprintf("SMB2共享列举成功: %s %s:%s, 发现 %d 个共享", target, cred.Username, cred.Password, len(shares)))
+
+	// 构建banner信息
+	banner := fmt.Sprintf("SMB2文件共享服务 - 认证成功，发现 %d 个共享", len(shares))
+	if len(shares) > 0 && len(shares) <= 5 {
+		banner += fmt.Sprintf(" (%s)", strings.Join(shares, ", "))
+	}
+
+	return &ScanResult{
+		Success:  true,
+		Service:  "smb2",
+		Username: cred.Username,
+		Password: cred.Password,
+		Banner:   banner,
 	}
 }
 
