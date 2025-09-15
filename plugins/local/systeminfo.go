@@ -37,37 +37,48 @@ func (p *SystemInfoPlugin) Scan(ctx context.Context, info *common.HostInfo) *Sca
 	var output strings.Builder
 	
 	output.WriteString("=== 系统信息收集 ===\n")
-	
+	common.LogSuccess("开始系统信息收集")
+
 	// 基本系统信息
 	output.WriteString(fmt.Sprintf("操作系统: %s\n", runtime.GOOS))
 	output.WriteString(fmt.Sprintf("架构: %s\n", runtime.GOARCH))
 	output.WriteString(fmt.Sprintf("CPU核心数: %d\n", runtime.NumCPU()))
+
+	common.LogInfo(fmt.Sprintf("操作系统: %s", runtime.GOOS))
+	common.LogInfo(fmt.Sprintf("架构: %s", runtime.GOARCH))
+	common.LogInfo(fmt.Sprintf("CPU核心数: %d", runtime.NumCPU()))
 	
 	// 主机名
 	if hostname, err := os.Hostname(); err == nil {
 		output.WriteString(fmt.Sprintf("主机名: %s\n", hostname))
+		common.LogInfo(fmt.Sprintf("主机名: %s", hostname))
 	}
 	
 	// 当前用户
 	if currentUser, err := user.Current(); err == nil {
 		output.WriteString(fmt.Sprintf("当前用户: %s\n", currentUser.Username))
+		common.LogInfo(fmt.Sprintf("当前用户: %s", currentUser.Username))
 		if currentUser.HomeDir != "" {
 			output.WriteString(fmt.Sprintf("用户目录: %s\n", currentUser.HomeDir))
+			common.LogInfo(fmt.Sprintf("用户目录: %s", currentUser.HomeDir))
 		}
 	}
 	
 	// 工作目录
 	if workDir, err := os.Getwd(); err == nil {
 		output.WriteString(fmt.Sprintf("工作目录: %s\n", workDir))
+		common.LogInfo(fmt.Sprintf("工作目录: %s", workDir))
 	}
-	
+
 	// 临时目录
 	output.WriteString(fmt.Sprintf("临时目录: %s\n", os.TempDir()))
+	common.LogInfo(fmt.Sprintf("临时目录: %s", os.TempDir()))
 	
 	// 环境变量关键信息
 	if path := os.Getenv("PATH"); path != "" {
 		pathCount := len(strings.Split(path, string(os.PathListSeparator)))
 		output.WriteString(fmt.Sprintf("PATH变量条目: %d个\n", pathCount))
+		common.LogInfo(fmt.Sprintf("PATH变量条目: %d个", pathCount))
 	}
 	
 	// 平台特定信息
@@ -75,6 +86,8 @@ func (p *SystemInfoPlugin) Scan(ctx context.Context, info *common.HostInfo) *Sca
 	if platformInfo != "" {
 		output.WriteString("\n=== 平台特定信息 ===\n")
 		output.WriteString(platformInfo)
+		// 输出平台特定信息到控制台
+		p.logPlatformInfo()
 	}
 	
 	return &ScanResult{
@@ -138,6 +151,45 @@ func (p *SystemInfoPlugin) runCommand(name string, args ...string) (string, erro
 func (p *SystemInfoPlugin) fileExists(path string) bool {
 	_, err := os.Stat(path)
 	return err == nil
+}
+
+// logPlatformInfo 输出平台特定信息到控制台
+func (p *SystemInfoPlugin) logPlatformInfo() {
+	switch runtime.GOOS {
+	case "windows":
+		// Windows版本信息
+		if output, err := p.runCommand("cmd", "/c", "ver"); err == nil {
+			common.LogInfo(fmt.Sprintf("Windows版本: %s", strings.TrimSpace(output)))
+		}
+
+		// 域信息
+		if output, err := p.runCommand("cmd", "/c", "echo %USERDOMAIN%"); err == nil {
+			domain := strings.TrimSpace(output)
+			if domain != "" && domain != "%USERDOMAIN%" {
+				common.LogInfo(fmt.Sprintf("用户域: %s", domain))
+			}
+		}
+
+	case "linux", "darwin":
+		// Unix系统信息
+		if output, err := p.runCommand("uname", "-a"); err == nil {
+			common.LogInfo(fmt.Sprintf("系统内核: %s", strings.TrimSpace(output)))
+		}
+
+		// 发行版信息（Linux）
+		if runtime.GOOS == "linux" {
+			if output, err := p.runCommand("lsb_release", "-d"); err == nil {
+				common.LogInfo(fmt.Sprintf("发行版: %s", strings.TrimSpace(output)))
+			} else if p.fileExists("/etc/os-release") {
+				common.LogInfo("发行版: /etc/os-release 存在")
+			}
+		}
+
+		// whoami
+		if output, err := p.runCommand("whoami"); err == nil {
+			common.LogInfo(fmt.Sprintf("当前用户(whoami): %s", strings.TrimSpace(output)))
+		}
+	}
 }
 
 // 注册插件
