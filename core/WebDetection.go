@@ -427,9 +427,27 @@ func IsWebServiceByFingerprint(serviceInfo *ServiceInfo) bool {
 	if serviceInfo == nil || serviceInfo.Name == "" {
 		return false
 	}
-	
+
 	serviceName := strings.ToLower(serviceInfo.Name)
-	
+
+	// 首先检查明确的非Web服务（数据库、中间件等）
+	nonWebServices := []string{
+		"oracle", "oracle-tns", "mysql", "mariadb", "postgresql", "postgres",
+		"mssql", "sqlserver", "redis", "mongodb", "memcached", "cassandra",
+		"elasticsearch", "neo4j", "kafka", "rabbitmq", "activemq", "ldap",
+		"ssh", "telnet", "ftp", "ftps", "sftp", "smtp", "smtps", "pop3",
+		"pop3s", "imap", "imaps", "snmp", "ntp", "dns", "dhcp", "tftp",
+		"vnc", "rdp", "smb", "netbios", "rsync", "sip", "rtsp", "rtmp",
+	}
+
+	// 如果明确是非Web服务，直接返回false
+	for _, nonWebService := range nonWebServices {
+		if serviceName == nonWebService || strings.Contains(serviceName, nonWebService) {
+			common.LogDebug(fmt.Sprintf("明确识别为非Web服务: %s -> %s", serviceName, nonWebService))
+			return false
+		}
+	}
+
 	// HTTP相关服务类型列表（基于nmap服务指纹库）
 	webServices := []string{
 		"http", "https", "http-proxy", "http-alt", "ssl/http",
