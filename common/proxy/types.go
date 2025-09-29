@@ -77,10 +77,10 @@ type ProxyManager interface {
 	GetTLSDialer() (TLSDialer, error)
 	UpdateConfig(config *ProxyConfig) error
 	Close() error
-	Stats() *ProxyStats
+	Stats() *ProxyStats // 保留接口但实现为空操作
 }
 
-// ProxyStats 代理统计信息
+// ProxyStats 代理统计信息（暂时保留以维护编译）
 type ProxyStats struct {
 	TotalConnections    int64         `json:"total_connections"`
 	ActiveConnections   int64         `json:"active_connections"`
@@ -90,20 +90,6 @@ type ProxyStats struct {
 	LastError           string        `json:"last_error,omitempty"`
 	ProxyType           string        `json:"proxy_type"`
 	ProxyAddress        string        `json:"proxy_address"`
-}
-
-// ConnectionInfo 连接信息
-type ConnectionInfo struct {
-	ID           string        `json:"id"`
-	RemoteAddr   string        `json:"remote_addr"`
-	LocalAddr    string        `json:"local_addr"`
-	ProxyAddr    string        `json:"proxy_addr,omitempty"`
-	ConnectTime  time.Time     `json:"connect_time"`
-	Duration     time.Duration `json:"duration"`
-	BytesSent    int64         `json:"bytes_sent"`
-	BytesRecv    int64         `json:"bytes_recv"`
-	IsTLS        bool          `json:"is_tls"`
-	Error        string        `json:"error,omitempty"`
 }
 
 // ProxyError 代理错误类型

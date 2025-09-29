@@ -15,9 +15,9 @@ import (
 // manager 代理管理器实现
 type manager struct {
 	config *ProxyConfig
-	stats  *ProxyStats
+	stats  *ProxyStats // 暂时保留但不使用
 	mu     sync.RWMutex
-	
+
 	// 连接池
 	dialerCache map[string]Dialer
 	cacheExpiry time.Time
@@ -29,7 +29,7 @@ func NewProxyManager(config *ProxyConfig) ProxyManager {
 	if config == nil {
 		config = DefaultProxyConfig()
 	}
-	
+
 	return &manager{
 		config: config,
 		stats: &ProxyStats{
@@ -335,3 +335,4 @@ func (s *socks5Dialer) updateAverageConnectTime(duration time.Duration) {
 		s.stats.AverageConnectTime = (s.stats.AverageConnectTime + duration) / 2
 	}
 }
+
