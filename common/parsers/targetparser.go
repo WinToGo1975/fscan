@@ -29,7 +29,6 @@ type TargetParserOptions struct {
 	AllowLoopback    bool   `json:"allow_loopback"`
 	ValidateURLs     bool   `json:"validate_urls"`
 	ResolveDomains   bool   `json:"resolve_domains"`
-	EnableStatistics bool   `json:"enable_statistics"`
 }
 
 // DefaultTargetParserOptions 默认目标解析器选项
@@ -41,7 +40,6 @@ func DefaultTargetParserOptions() *TargetParserOptions {
 		AllowLoopback:    DefaultAllowLoopback,
 		ValidateURLs:     DefaultValidateURLs,
 		ResolveDomains:   DefaultResolveDomains,
-		EnableStatistics: DefaultTargetEnableStatistics,
 	}
 }
 
@@ -146,11 +144,6 @@ func (tp *TargetParser) Parse(input *TargetInput, options *ParserOptions) (*Pars
 	
 	result.Config.Targets.ExcludePorts = excludePorts
 	result.Config.Targets.HostPorts = hostPorts
-
-	// 生成统计信息
-	if tp.options.EnableStatistics {
-		result.Config.Targets.Statistics = tp.generateStatistics(hosts, urls, ports, excludePorts)
-	}
 
 	// 设置结果状态
 	result.Errors = errors
@@ -942,15 +935,6 @@ func (tp *TargetParser) removeDuplicatePorts(slice []int) []int {
 	return result
 }
 
-// generateStatistics 生成统计信息
-func (tp *TargetParser) generateStatistics(hosts, urls []string, ports, excludePorts []int) *TargetStatistics {
-	return &TargetStatistics{
-		TotalHosts:    len(hosts),
-		TotalURLs:     len(urls),
-		TotalPorts:    len(ports),
-		ExcludedPorts: len(excludePorts),
-	}
-}
 
 // =============================================================================================
 // 已删除的死代码（未使用）：Validate 和 GetStatistics 方法

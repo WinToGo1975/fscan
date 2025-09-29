@@ -18,44 +18,22 @@ type ParsedConfig struct {
 
 // TargetConfig 目标配置
 type TargetConfig struct {
-	Hosts        []string          `json:"hosts"`
-	URLs         []string          `json:"urls"`
-	Ports        []int             `json:"ports"`
-	ExcludePorts []int             `json:"exclude_ports"`
-	HostPorts    []string          `json:"host_ports"`
-	LocalMode    bool              `json:"local_mode"`
-	Statistics   *TargetStatistics `json:"statistics,omitempty"`
-}
-
-// TargetStatistics 目标解析统计
-type TargetStatistics struct {
-	TotalHosts    int `json:"total_hosts"`
-	TotalURLs     int `json:"total_urls"`
-	TotalPorts    int `json:"total_ports"`
-	ExcludedHosts int `json:"excluded_hosts"`
-	ExcludedPorts int `json:"excluded_ports"`
+	Hosts        []string `json:"hosts"`
+	URLs         []string `json:"urls"`
+	Ports        []int    `json:"ports"`
+	ExcludePorts []int    `json:"exclude_ports"`
+	HostPorts    []string `json:"host_ports"`
+	LocalMode    bool     `json:"local_mode"`
 }
 
 // CredentialConfig 认证配置
 type CredentialConfig struct {
-	Usernames  []string         `json:"usernames"`
-	Passwords  []string         `json:"passwords"`
-	HashValues []string         `json:"hash_values"`
-	HashBytes  [][]byte         `json:"hash_bytes,omitempty"`
-	SshKeyPath string           `json:"ssh_key_path"`
-	Domain     string           `json:"domain"`
-	Statistics *CredentialStats `json:"statistics,omitempty"`
-}
-
-// CredentialStats 认证配置统计
-type CredentialStats struct {
-	TotalUsernames  int `json:"total_usernames"`
-	TotalPasswords  int `json:"total_passwords"`
-	TotalHashes     int `json:"total_hashes"`
-	UniqueUsernames int `json:"unique_usernames"`
-	UniquePasswords int `json:"unique_passwords"`
-	ValidHashes     int `json:"valid_hashes"`
-	InvalidHashes   int `json:"invalid_hashes"`
+	Usernames  []string `json:"usernames"`
+	Passwords  []string `json:"passwords"`
+	HashValues []string `json:"hash_values"`
+	HashBytes  [][]byte `json:"hash_bytes,omitempty"`
+	SshKeyPath string   `json:"ssh_key_path"`
+	Domain     string   `json:"domain"`
 }
 
 // NetworkConfig 网络配置
@@ -98,7 +76,6 @@ type ParserOptions struct {
 	MaxWorkers        int           // 最大工作协程数
 	Timeout           time.Duration // 解析超时时间
 	EnableValidation  bool          // 启用详细验证
-	EnableStatistics  bool          // 启用统计信息
 	IgnoreErrors      bool          // 忽略非致命错误
 	FileMaxSize       int64         // 文件最大大小限制
 	MaxTargets        int           // 最大目标数量限制
@@ -111,7 +88,6 @@ func DefaultParserOptions() *ParserOptions {
 		MaxWorkers:        DefaultMaxWorkers,
 		Timeout:           DefaultTimeout,
 		EnableValidation:  DefaultEnableValidation,
-		EnableStatistics:  DefaultEnableStatistics,
 		IgnoreErrors:      DefaultIgnoreErrors,
 		FileMaxSize:       DefaultFileMaxSize,
 		MaxTargets:        DefaultMaxTargets,
@@ -122,7 +98,6 @@ func DefaultParserOptions() *ParserOptions {
 type Parser interface {
 	Parse(options *ParserOptions) (*ParseResult, error)
 	Validate() error
-	GetStatistics() interface{}
 }
 
 // FileSource 文件源

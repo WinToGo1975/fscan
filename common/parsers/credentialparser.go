@@ -27,7 +27,6 @@ type CredentialParserOptions struct {
 	ValidateHashes       bool `json:"validate_hashes"`
 	DeduplicateUsers     bool `json:"deduplicate_users"`
 	DeduplicatePasswords bool `json:"deduplicate_passwords"`
-	EnableStatistics     bool `json:"enable_statistics"`
 }
 
 // DefaultCredentialParserOptions 默认凭据解析器选项
@@ -39,7 +38,6 @@ func DefaultCredentialParserOptions() *CredentialParserOptions {
 		ValidateHashes:       DefaultValidateHashes,
 		DeduplicateUsers:     DefaultDeduplicateUsers,
 		DeduplicatePasswords: DefaultDeduplicatePasswords,
-		EnableStatistics:     DefaultCredentialsEnableStatistics,
 	}
 }
 
@@ -116,11 +114,6 @@ func (cp *CredentialParser) Parse(input *CredentialInput, options *ParserOptions
 	result.Config.Credentials.Passwords = passwords
 	result.Config.Credentials.HashValues = hashValues
 	result.Config.Credentials.HashBytes = hashBytes
-
-	// 生成统计信息
-	if cp.options.EnableStatistics {
-		result.Config.Credentials.Statistics = cp.generateStatistics(usernames, passwords, hashValues, hashBytes)
-	}
 
 	// 设置结果状态
 	result.Errors = errors
@@ -347,18 +340,6 @@ func (cp *CredentialParser) removeDuplicateStrings(slice []string) []string {
 	return result
 }
 
-// generateStatistics 生成统计信息
-func (cp *CredentialParser) generateStatistics(usernames, passwords, hashValues []string, hashBytes [][]byte) *CredentialStats {
-	return &CredentialStats{
-		TotalUsernames:  len(usernames),
-		TotalPasswords:  len(passwords),
-		TotalHashes:     len(hashValues),
-		UniqueUsernames: len(cp.removeDuplicateStrings(usernames)),
-		UniquePasswords: len(cp.removeDuplicateStrings(passwords)),
-		ValidHashes:     len(hashBytes),
-		InvalidHashes:   len(hashValues) - len(hashBytes),
-	}
-}
 
 // =============================================================================================
 // 已删除的死代码（未使用）：Validate 和 GetStatistics 方法

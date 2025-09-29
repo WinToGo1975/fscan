@@ -21,7 +21,6 @@ const (
 	DefaultMaxWorkers        = 4
 	DefaultTimeout           = 30 * time.Second
 	DefaultEnableValidation  = true
-	DefaultEnableStatistics  = true
 	DefaultIgnoreErrors      = false
 	DefaultFileMaxSize       = 100 * 1024 * 1024 // 100MB
 	DefaultMaxTargets        = 10000             // 10K targets
@@ -63,7 +62,6 @@ const (
 	DefaultValidateHashes       = true
 	DefaultDeduplicateUsers     = true
 	DefaultDeduplicatePasswords = true
-	DefaultCredentialsEnableStatistics = true
 	
 	// 哈希验证
 	HashRegexPattern       = `^[a-fA-F0-9]{32}$` // MD5哈希正则表达式
@@ -133,7 +131,6 @@ const (
 	DefaultAllowLoopback          = true
 	DefaultValidateURLs           = true
 	DefaultResolveDomains         = false
-	DefaultTargetEnableStatistics = true
 	
 	// 正则表达式模式
 	IPv4RegexPattern              = `^(\d{1,3}\.){3}\d{1,3}$`
