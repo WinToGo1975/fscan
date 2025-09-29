@@ -107,8 +107,8 @@ func (l *Logger) Error(msg string) {
 
 // log 内部日志处理方法
 func (l *Logger) log(level LogLevel, content string) {
-	l.mu.RLock()
-	defer l.mu.RUnlock()
+	l.mu.Lock()
+	defer l.mu.Unlock()
 
 	if !l.shouldLog(level) {
 		return
