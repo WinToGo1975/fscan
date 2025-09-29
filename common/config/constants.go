@@ -1,5 +1,11 @@
 package config
 
+// PocInfo POC详细信息结构 - 保留给webscan使用
+type PocInfo struct {
+	Target  string `json:"target"`
+	PocName string `json:"poc_name"`
+}
+
 // 默认探测器列表
 var DefaultProbeMap = []string{
 	"GenericLines",

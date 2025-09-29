@@ -146,16 +146,11 @@ func InitGlobalConfig() {
 			Passwords = make([]string, 0)
 		}
 
-		// 从config模块获取字典和映射
-		if serviceDict := config.GetGlobalServiceDict(); serviceDict != nil {
-			Userdict = serviceDict.GetAllUserDicts()
-			Passwords = serviceDict.GetPasswords()
-		}
-
-		if probeMapping := config.GetGlobalProbeMapping(); probeMapping != nil {
-			PortMap = probeMapping.GetAllPortMappings()
-			DefaultMap = probeMapping.GetDefaultProbes()
-		}
+		// 直接从config模块获取字典和映射 - 简化代码，去除过度工程
+		Userdict = config.DefaultUserDict
+		Passwords = config.DefaultPasswords
+		PortMap = config.DefaultPortMap
+		DefaultMap = config.DefaultProbeMap
 	})
 }
 
@@ -164,13 +159,8 @@ func init() {
 	InitGlobalConfig()
 }
 
-// POCInfo POC相关信息
-type PocInfo struct {
-	Target  string
-	PocName string
-}
-
-var Pocinfo PocInfo
+// 使用config包中的PocInfo定义，避免重复
+var Pocinfo config.PocInfo
 
 // 版本信息
 const version = "2.2.1"
