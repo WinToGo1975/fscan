@@ -8,8 +8,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-	
-	"github.com/shadow1ng/fscan/common/i18n"
 )
 
 // TXTWriter 文本格式写入器
@@ -23,7 +21,7 @@ type TXTWriter struct {
 func NewTXTWriter(filePath string) (*TXTWriter, error) {
 	file, err := os.OpenFile(filePath, DefaultFileFlags, DefaultFilePermissions)
 	if err != nil {
-		return nil, fmt.Errorf(i18n.GetText("output_create_file_failed"), "文本", err)
+		return nil, fmt.Errorf("failed to create TXT file: %v", err)
 	}
 
 	return &TXTWriter{
@@ -42,36 +40,32 @@ func (w *TXTWriter) Write(result *ScanResult) error {
 	defer w.mu.Unlock()
 
 	if w.closed {
-		return fmt.Errorf(i18n.GetText("output_writer_closed"))
+		return fmt.Errorf("writer is closed")
 	}
 
 	// 格式化 Details 为键值对字符串
 	var details string
 	if len(result.Details) > 0 {
-		pairs := make([]string, 0, len(result.Details))
-		for k, v := range result.Details {
-			pairs = append(pairs, fmt.Sprintf(TxtKeyValueFormat, k, v))
+		var pairs []string
+		for key, value := range result.Details {
+			pairs = append(pairs, fmt.Sprintf("%s=%v", key, value))
 		}
-		details = strings.Join(pairs, TxtDetailsSeparator)
+		details = " " + strings.Join(pairs, " ")
 	}
 
-	// 使用类似原有格式的文本输出
-	txt := fmt.Sprintf(TxtOutputTemplate,
-		result.Time.Format(TxtTimeFormat),
+	// 构建输出行
+	line := fmt.Sprintf("[%s] %s %s %s%s\n",
+		result.Time.Format("2006-01-02 15:04:05"),
 		result.Type,
 		result.Target,
 		result.Status,
-	)
-	if details != "" {
-		txt += fmt.Sprintf(TxtDetailsFormat, details)
-	}
-	txt += TxtNewline
+		details)
 
-	_, err := w.file.WriteString(txt)
+	_, err := w.file.WriteString(line)
 	return err
 }
 
-// Flush 刷新缓冲区
+// Flush 刷新写入器
 func (w *TXTWriter) Flush() error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -113,7 +107,7 @@ type JSONWriter struct {
 func NewJSONWriter(filePath string) (*JSONWriter, error) {
 	file, err := os.OpenFile(filePath, DefaultFileFlags, DefaultFilePermissions)
 	if err != nil {
-		return nil, fmt.Errorf(i18n.GetText("output_create_file_failed"), "JSON", err)
+		return nil, fmt.Errorf("failed to create JSON file: %v", err)
 	}
 
 	encoder := json.NewEncoder(file)
@@ -136,13 +130,13 @@ func (w *JSONWriter) Write(result *ScanResult) error {
 	defer w.mu.Unlock()
 
 	if w.closed {
-		return fmt.Errorf(i18n.GetText("output_writer_closed"))
+		return fmt.Errorf("writer is closed")
 	}
 
 	return w.encoder.Encode(result)
 }
 
-// Flush 刷新缓冲区
+// Flush 刷新写入器
 func (w *JSONWriter) Flush() error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -178,14 +172,14 @@ type CSVWriter struct {
 	csvWriter *csv.Writer
 	mu        sync.Mutex
 	closed    bool
-	headerWritten bool
+	headers   []string
 }
 
 // NewCSVWriter 创建CSV写入器
 func NewCSVWriter(filePath string) (*CSVWriter, error) {
 	file, err := os.OpenFile(filePath, DefaultFileFlags, DefaultFilePermissions)
 	if err != nil {
-		return nil, fmt.Errorf(i18n.GetText("output_create_file_failed"), "CSV", err)
+		return nil, fmt.Errorf("failed to create CSV file: %v", err)
 	}
 
 	csvWriter := csv.NewWriter(file)
@@ -193,6 +187,7 @@ func NewCSVWriter(filePath string) (*CSVWriter, error) {
 	return &CSVWriter{
 		file:      file,
 		csvWriter: csvWriter,
+		headers:   []string{"Time", "Type", "Target", "Status", "Details"},
 	}, nil
 }
 
@@ -201,19 +196,11 @@ func (w *CSVWriter) WriteHeader() error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 
-	if w.headerWritten {
-		return nil
+	if w.closed {
+		return fmt.Errorf("writer is closed")
 	}
 
-	headers := CSVHeaders
-	err := w.csvWriter.Write(headers)
-	if err != nil {
-		return fmt.Errorf(i18n.GetText("output_write_header_failed"), err)
-	}
-
-	w.csvWriter.Flush()
-	w.headerWritten = true
-	return w.csvWriter.Error()
+	return w.csvWriter.Write(w.headers)
 }
 
 // Write 写入扫描结果
@@ -222,57 +209,31 @@ func (w *CSVWriter) Write(result *ScanResult) error {
 	defer w.mu.Unlock()
 
 	if w.closed {
-		return fmt.Errorf(i18n.GetText("output_writer_closed"))
+		return fmt.Errorf("writer is closed")
 	}
 
-	// 确保头部已写入
-	if !w.headerWritten {
-		if err := w.writeHeaderUnsafe(); err != nil {
-			return err
+	// 格式化 Details 为字符串
+	var details string
+	if len(result.Details) > 0 {
+		var pairs []string
+		for key, value := range result.Details {
+			pairs = append(pairs, fmt.Sprintf("%s=%v", key, value))
 		}
-	}
-
-	// 序列化Details为JSON字符串
-	details, err := json.Marshal(result.Details)
-	if err != nil {
-		details = []byte(EmptyJSONObject)
+		details = strings.Join(pairs, "; ")
 	}
 
 	record := []string{
-		result.Time.Format(DefaultTimeFormat),
+		result.Time.Format(time.RFC3339),
 		string(result.Type),
 		result.Target,
 		result.Status,
-		string(details),
+		details,
 	}
 
-	err = w.csvWriter.Write(record)
-	if err != nil {
-		return err
-	}
-
-	w.csvWriter.Flush()
-	return w.csvWriter.Error()
+	return w.csvWriter.Write(record)
 }
 
-// writeHeaderUnsafe 不安全的写入头部（内部使用，无锁）
-func (w *CSVWriter) writeHeaderUnsafe() error {
-	if w.headerWritten {
-		return nil
-	}
-
-	headers := CSVHeaders
-	err := w.csvWriter.Write(headers)
-	if err != nil {
-		return fmt.Errorf(i18n.GetText("output_write_header_failed"), err)
-	}
-
-	w.csvWriter.Flush()
-	w.headerWritten = true
-	return w.csvWriter.Error()
-}
-
-// Flush 刷新缓冲区
+// Flush 刷新写入器
 func (w *CSVWriter) Flush() error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -296,164 +257,15 @@ func (w *CSVWriter) Close() error {
 
 	w.csvWriter.Flush()
 	err := w.csvWriter.Error()
-	w.closed = true
-	
-	if fileErr := w.file.Close(); fileErr != nil && err == nil {
-		err = fileErr
+	if err != nil {
+		return err
 	}
-	
-	return err
+
+	w.closed = true
+	return w.file.Close()
 }
 
 // GetFormat 获取格式类型
 func (w *CSVWriter) GetFormat() OutputFormat {
 	return FormatCSV
-}
-
-// CSVReader CSV格式读取器
-type CSVReader struct {
-	filePath string
-	mu       sync.Mutex
-}
-
-// NewCSVReader 创建CSV读取器
-func NewCSVReader(filePath string) *CSVReader {
-	return &CSVReader{
-		filePath: filePath,
-	}
-}
-
-// Read 读取所有结果
-func (r *CSVReader) Read() ([]*ScanResult, error) {
-	return r.ReadWithFilter(nil)
-}
-
-// ReadWithFilter 带过滤条件读取结果
-func (r *CSVReader) ReadWithFilter(filter *ResultFilter) ([]*ScanResult, error) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-
-	file, err := os.Open(r.filePath)
-	if err != nil {
-		return nil, fmt.Errorf(i18n.GetText("output_open_file_failed"), err)
-	}
-	defer file.Close()
-
-	reader := csv.NewReader(file)
-	records, err := reader.ReadAll()
-	if err != nil {
-		return nil, fmt.Errorf(i18n.GetText("output_read_file_failed"), err)
-	}
-
-	var results []*ScanResult
-	for i, row := range records {
-		// 跳过CSV头部
-		if i == CSVHeaderRowIndex {
-			continue
-		}
-		if len(row) < CSVMinColumns {
-			continue // 数据不完整
-		}
-
-		result, err := r.parseCSVRow(row)
-		if err != nil {
-			continue // 跳过解析失败的行
-		}
-
-		// 应用过滤器
-		if filter != nil && !r.matchFilter(result, filter) {
-			continue
-		}
-
-		results = append(results, result)
-
-		// 应用限制
-		if filter != nil && filter.Limit > 0 && len(results) >= filter.Limit {
-			break
-		}
-	}
-
-	return results, nil
-}
-
-// parseCSVRow 解析CSV行
-func (r *CSVReader) parseCSVRow(row []string) (*ScanResult, error) {
-	// 解析时间
-	t, err := parseTime(row[CSVTimeColumnIndex])
-	if err != nil {
-		return nil, err
-	}
-
-	// 解析Details
-	var details map[string]interface{}
-	if err := json.Unmarshal([]byte(row[CSVDetailsColumnIndex]), &details); err != nil {
-		details = make(map[string]interface{})
-	}
-
-	return &ScanResult{
-		Time:    t,
-		Type:    ResultType(row[CSVTypeColumnIndex]),
-		Target:  row[CSVTargetColumnIndex],
-		Status:  row[CSVStatusColumnIndex],
-		Details: details,
-	}, nil
-}
-
-// matchFilter 检查结果是否匹配过滤器
-func (r *CSVReader) matchFilter(result *ScanResult, filter *ResultFilter) bool {
-	// 检查类型过滤
-	if len(filter.Types) > 0 {
-		found := false
-		for _, t := range filter.Types {
-			if result.Type == t {
-				found = true
-				break
-			}
-		}
-		if !found {
-			return false
-		}
-	}
-
-	// 检查目标过滤
-	if len(filter.Targets) > 0 {
-		found := false
-		for _, target := range filter.Targets {
-			if strings.Contains(result.Target, target) {
-				found = true
-				break
-			}
-		}
-		if !found {
-			return false
-		}
-	}
-
-	// 检查时间范围过滤
-	if filter.TimeRange != nil {
-		if result.Time.Before(filter.TimeRange.Start) || result.Time.After(filter.TimeRange.End) {
-			return false
-		}
-	}
-
-	return true
-}
-
-// Close 关闭读取器
-func (r *CSVReader) Close() error {
-	return nil // CSV读取器无需特殊关闭操作
-}
-
-// parseTime 解析时间字符串
-func parseTime(timeStr string) (time.Time, error) {
-	// 尝试多种时间格式
-	formats := GetSupportedTimeFormats()
-
-	for _, format := range formats {
-		if t, err := time.Parse(format, timeStr); err == nil {
-			return t, nil
-		}
-	}
-
-	return time.Time{}, fmt.Errorf(i18n.GetText("output_parse_time_failed"), timeStr)
 }
