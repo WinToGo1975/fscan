@@ -1,0 +1,338 @@
+package core
+
+import (
+	"crypto/tls"
+	"fmt"
+	"net/http"
+	"net/url"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/common/i18n"
+)
+
+// ===============================
+// Web服务检测
+// ===============================
+
+// WebPortDetector 简化的Web检测器 - 保持API兼容
+type WebPortDetector struct{}
+
+// GetWebPortDetector 获取检测器实例 - 保持API兼容，删除单例模式
+func GetWebPortDetector() *WebPortDetector {
+	return &WebPortDetector{}
+}
+
+// createHTTPClient 创建统一的HTTP客户端 - 支持HTTP/HTTPS和代理
+func createHTTPClient() *http.Client {
+	timeout := time.Duration(common.WebTimeout) * time.Second
+
+	// 创建基础Transport
+	transport := &http.Transport{
+		TLSClientConfig:   &tls.Config{InsecureSkipVerify: true},
+		DisableKeepAlives: true,
+	}
+
+	// 配置代理设置
+	if common.HttpProxy != "" {
+		// 使用HTTP代理
+		if proxyURL, err := url.Parse(common.HttpProxy); err == nil {
+			transport.Proxy = http.ProxyURL(proxyURL)
+		} else {
+			common.LogError(fmt.Sprintf("HTTP代理配置错误: %v", err))
+		}
+	} else if common.Socks5Proxy != "" {
+		// 使用SOCKS5代理 - 需要特殊处理
+		if _, err := url.Parse(common.Socks5Proxy); err == nil {
+			// SOCKS5代理需要使用代理管理器
+			// 这里先记录警告，建议使用HTTP代理进行Web检测
+			common.LogError("Web检测暂不支持SOCKS5代理，建议使用HTTP代理(-proxy)")
+		}
+	}
+
+	return &http.Client{
+		Timeout:   timeout,
+		Transport: transport,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			return http.ErrUseLastResponse // 不跟随重定向
+		},
+	}
+}
+
+// DetectHTTPServiceOnly HTTP协议检测 - 保持API兼容，简化实现
+func (w *WebPortDetector) DetectHTTPServiceOnly(host string, port int) bool {
+	client := createHTTPClient()
+
+	// 尝试HTTP
+	if w.tryHTTP(client, host, port, "http") {
+		return true
+	}
+
+	// 尝试HTTPS
+	if w.tryHTTP(client, host, port, "https") {
+		return true
+	}
+
+	return false
+}
+
+// tryHTTP 尝试HTTP请求 - 简化的核心逻辑
+func (w *WebPortDetector) tryHTTP(client *http.Client, host string, port int, protocol string) bool {
+	// 构造URL
+	var url string
+	if (port == 80 && protocol == "http") || (port == 443 && protocol == "https") {
+		url = fmt.Sprintf("%s://%s", protocol, host)
+	} else {
+		url = fmt.Sprintf("%s://%s:%d", protocol, host, port)
+	}
+
+	// 发送HEAD请求
+	req, err := http.NewRequest("HEAD", url, nil)
+	if err != nil {
+		return false
+	}
+
+	req.Header.Set("User-Agent", "fscan-web-detector/2.1")
+	req.Header.Set("Accept", "*/*")
+
+	// 使用统一的SafeHTTPDo以确保遵循限速策略和代理设置
+	resp, err := common.SafeHTTPDo(client, req)
+	if err != nil {
+		return false
+	}
+	defer resp.Body.Close()
+
+	// 简单有效的判断：有HTTP状态码就是Web服务
+	return resp.StatusCode > 0 && resp.StatusCode < 600
+}
+
+// IsWebService 已弃用函数 - 保持API兼容
+func (w *WebPortDetector) IsWebService(host string, port int) bool {
+	return IsMarkedWebService(host, port)
+}
+
+// ===============================
+// 基于服务指纹的Web服务识别
+// ===============================
+
+// Web服务缓存 - 简化的全局缓存
+var (
+	webServiceCache = make(map[string]*ServiceInfo)
+	webCacheMutex   sync.RWMutex
+)
+
+// IsWebServiceByFingerprint 基于服务指纹判断Web服务 - 保持API兼容
+// 服务识别规则 - 编译期常量，避免运行时分配
+var (
+	nonWebKeywords = []string{
+		"oracle", "mysql", "postgresql", "redis", "mongodb", "ssh",
+		"telnet", "ftp", "smtp", "pop3", "imap", "ldap", "snmp", "vnc", "rdp", "smb",
+	}
+	webKeywords = []string{
+		"http", "https", "ssl", "tls", "nginx", "apache", "iis", "tomcat",
+		"jetty", "nodejs", "php", "asp", "jsp",
+	}
+	bannerKeywords = []string{"server:", "http/", "content-type:"}
+)
+
+func IsWebServiceByFingerprint(serviceInfo *ServiceInfo) bool {
+	if serviceInfo == nil || serviceInfo.Name == "" {
+		return false
+	}
+
+	serviceName := strings.ToLower(serviceInfo.Name)
+
+	// 非Web服务优先检查（短路）
+	for _, keyword := range nonWebKeywords {
+		if strings.Contains(serviceName, keyword) {
+			return false
+		}
+	}
+
+	// Web服务名检查
+	for _, keyword := range webKeywords {
+		if strings.Contains(serviceName, keyword) {
+			return true
+		}
+	}
+
+	// Banner特征检查
+	if serviceInfo.Banner != "" {
+		banner := strings.ToLower(serviceInfo.Banner)
+		for _, keyword := range bannerKeywords {
+			if strings.Contains(banner, keyword) {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
+// MarkAsWebService 标记Web服务 - 保持API兼容
+func MarkAsWebService(host string, port int, serviceInfo *ServiceInfo) {
+	cacheKey := fmt.Sprintf("%s:%d", host, port)
+
+	webCacheMutex.Lock()
+	defer webCacheMutex.Unlock()
+
+	webServiceCache[cacheKey] = serviceInfo
+	common.LogDebug(fmt.Sprintf("标记Web服务: %s [%s]", cacheKey, serviceInfo.Name))
+}
+
+// GetWebServiceInfo 获取Web服务信息
+func GetWebServiceInfo(host string, port int) (*ServiceInfo, bool) {
+	cacheKey := fmt.Sprintf("%s:%d", host, port)
+
+	webCacheMutex.RLock()
+	defer webCacheMutex.RUnlock()
+
+	serviceInfo, exists := webServiceCache[cacheKey]
+	return serviceInfo, exists
+}
+
+// IsMarkedWebService 检查是否已标记为Web服务
+func IsMarkedWebService(host string, port int) bool {
+	_, exists := GetWebServiceInfo(host, port)
+	return exists
+}
+
+// ===============================
+// 指纹缓存
+// ===============================
+
+// 指纹缓存 - 存储 host:port → 指纹列表的映射
+var (
+	fingerprintCache      = make(map[string][]string)
+	fingerprintCacheMutex sync.RWMutex
+)
+
+// SetFingerprints 存储目标的指纹信息
+func SetFingerprints(host string, port int, fingerprints []string) {
+	if len(fingerprints) == 0 {
+		return
+	}
+
+	cacheKey := fmt.Sprintf("%s:%d", host, port)
+
+	fingerprintCacheMutex.Lock()
+	defer fingerprintCacheMutex.Unlock()
+
+	fingerprintCache[cacheKey] = fingerprints
+}
+
+// GetFingerprints 获取目标的指纹信息
+func GetFingerprints(host string, port int) ([]string, bool) {
+	cacheKey := fmt.Sprintf("%s:%d", host, port)
+
+	fingerprintCacheMutex.RLock()
+	defer fingerprintCacheMutex.RUnlock()
+
+	fingerprints, exists := fingerprintCache[cacheKey]
+	return fingerprints, exists
+}
+
+// ===============================
+// Web扫描策略
+// ===============================
+
+// WebScanStrategy Web扫描策略
+type WebScanStrategy struct {
+	*BaseScanStrategy
+}
+
+// NewWebScanStrategy 创建新的Web扫描策略
+func NewWebScanStrategy() *WebScanStrategy {
+	return &WebScanStrategy{
+		BaseScanStrategy: NewBaseScanStrategy("Web扫描", FilterWeb),
+	}
+}
+
+// Name 返回策略名称
+func (s *WebScanStrategy) Name() string {
+	return i18n.GetText("scan_strategy_web_name")
+}
+
+// Description 返回策略描述
+func (s *WebScanStrategy) Description() string {
+	return i18n.GetText("scan_strategy_web_desc")
+}
+
+// Execute 执行Web扫描策略
+func (s *WebScanStrategy) Execute(info common.HostInfo, ch chan struct{}, wg *sync.WaitGroup) {
+	// 输出扫描开始信息
+	s.LogScanStart()
+
+	// 验证插件配置
+	if err := s.ValidateConfiguration(); err != nil {
+		common.LogError(err.Error())
+		return
+	}
+
+	// 准备URL目标
+	targets := s.PrepareTargets(info)
+
+	// 输出插件信息
+	s.LogPluginInfo()
+
+	// 执行扫描任务
+	ExecuteScanTasks(targets, s, ch, wg)
+}
+
+// PrepareTargets 准备URL目标列表
+func (s *WebScanStrategy) PrepareTargets(baseInfo common.HostInfo) []common.HostInfo {
+	var targetInfos []common.HostInfo
+
+	// 首先从common.URLs获取目标
+	for _, urlStr := range common.URLs {
+		urlInfo := s.createTargetFromURL(baseInfo, urlStr)
+		if urlInfo != nil {
+			targetInfos = append(targetInfos, *urlInfo)
+		}
+	}
+
+	// 如果common.URLs为空但baseInfo.Url有值，使用baseInfo.Url
+	if len(targetInfos) == 0 && baseInfo.Url != "" {
+		urlInfo := s.createTargetFromURL(baseInfo, baseInfo.Url)
+		if urlInfo != nil {
+			targetInfos = append(targetInfos, *urlInfo)
+		}
+	}
+
+	return targetInfos
+}
+
+// createTargetFromURL 从URL创建目标信息
+func (s *WebScanStrategy) createTargetFromURL(baseInfo common.HostInfo, urlStr string) *common.HostInfo {
+	// 确保URL包含协议头
+	if !strings.HasPrefix(urlStr, "http://") && !strings.HasPrefix(urlStr, "https://") {
+		urlStr = "http://" + urlStr
+	}
+
+	// 解析URL获取Host和Port信息
+	parsedURL, err := url.Parse(urlStr)
+	if err != nil {
+		common.LogError(fmt.Sprintf("解析URL失败: %s - %v", urlStr, err))
+		return nil
+	}
+
+	urlInfo := baseInfo
+	urlInfo.Url = urlStr
+	urlInfo.Host = parsedURL.Hostname()
+
+	// 设置端口
+	port := parsedURL.Port()
+	if port == "" {
+		// 根据协议设置默认端口
+		if parsedURL.Scheme == "https" {
+			port = "443"
+		} else {
+			port = "80"
+		}
+	}
+	urlInfo.Ports = port
+
+	return &urlInfo
+}
