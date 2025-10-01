@@ -135,6 +135,10 @@ var FlagMessages = map[string]map[string]string{
 		LangZH: "Web超时时间",
 		LangEN: "Web timeout",
 	},
+	"flag_max_redirects": {
+		LangZH: "HTTP最大重定向次数",
+		LangEN: "Maximum HTTP redirects",
+	},
 	"flag_http_proxy": {
 		LangZH: "HTTP代理",
 		LangEN: "HTTP proxy",

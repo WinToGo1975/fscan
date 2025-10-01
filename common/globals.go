@@ -73,9 +73,10 @@ var (
 
 	HttpProxy       string // HTTP代理
 	Socks5Proxy     string // SOCKS5代理
-	WebTimeout      int64  = 5 // Web超时时间
-	PacketRateLimit int64  = 0 // 每分钟最大发包次数（0表示不限制）
-	MaxPacketCount  int64  = 0 // 整个程序最大发包总数（0表示不限制）
+	WebTimeout      int64  = 5  // Web超时时间
+	MaxRedirects    int    = 10 // HTTP最大重定向次数
+	PacketRateLimit int64  = 0  // 每分钟最大发包次数（0表示不限制）
+	MaxPacketCount  int64  = 0  // 整个程序最大发包总数（0表示不限制）
 
 	// =============================================================================
 	// 文件路径

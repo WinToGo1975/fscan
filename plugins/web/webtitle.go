@@ -2,20 +2,19 @@ package web
 
 import (
 	"context"
-	"crypto/tls"
 	"fmt"
 	"io"
 	"net/http"
 	"regexp"
 	"strconv"
 	"strings"
-	"time"
 	"unicode/utf8"
 
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/plugins"
 	"github.com/shadow1ng/fscan/core"
-	"github.com/shadow1ng/fscan/webscan"
+	WebScan "github.com/shadow1ng/fscan/webscan"
+	"github.com/shadow1ng/fscan/webscan/lib"
 )
 
 // WebTitlePlugin Web标题获取插件
@@ -69,14 +68,6 @@ func (p *WebTitlePlugin) getWebTitle(ctx context.Context, info *common.HostInfo)
 	protocol := p.detectProtocol(info)
 	url := fmt.Sprintf("%s://%s:%s", protocol, info.Host, info.Ports)
 
-	client := &http.Client{
-		Timeout: time.Duration(common.WebTimeout) * time.Second,
-		Transport: &http.Transport{
-			TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
-			DisableKeepAlives: true,
-		},
-	}
-
 	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
 	if err != nil {
 		return "", 0, "", err
@@ -84,7 +75,7 @@ func (p *WebTitlePlugin) getWebTitle(ctx context.Context, info *common.HostInfo)
 
 	req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
 
-	resp, err := client.Do(req)
+	resp, err := lib.Client.Do(req)
 	if err != nil {
 		return "", 0, "", err
 	}

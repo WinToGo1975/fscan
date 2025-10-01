@@ -146,10 +146,16 @@ func InitHttpClient(ThreadsNum int, DownProxy string, Timeout time.Duration) err
 		return err
 	}
 
-	// 创建标准HTTP客户端
+	// 创建标准HTTP客户端（限制重定向次数）
 	Client = &http.Client{
 		Transport: tr,
 		Timeout:   Timeout,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if len(via) >= common.MaxRedirects {
+				return http.ErrUseLastResponse // 达到限制，使用最后响应
+			}
+			return nil // 继续跟随
+		},
 	}
 
 	// 创建不跟随重定向的HTTP客户端
