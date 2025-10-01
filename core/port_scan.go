@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"fmt"
+	"net"
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/common/i18n"
 	"github.com/shadow1ng/fscan/common/output"
@@ -77,10 +78,14 @@ func EnhancedPortScan(hosts []string, ports string, timeout int64) []string {
 					common.UpdateProgressBar(1)
 				}()
 
-				// 连接测试 - WrapperTcpWithTimeout内部已包含发包限制检查和TCP计数
-				conn, err := common.WrapperTcpWithTimeout("tcp", addr, to)
+				// 连接测试 - 带智能重试机制
+				conn, err := connectWithRetry(addr, to, 3)
 
 				if err != nil {
+					// 只记录资源耗尽类错误，避免日志爆炸
+					if isResourceExhaustedError(err) {
+						common.LogDebug(fmt.Sprintf("连接 %s 失败（资源耗尽）: %v", addr, err))
+					}
 					return nil
 				}
 				defer conn.Close()
@@ -221,8 +226,72 @@ func EnhancedPortScan(hosts []string, ports string, timeout int64) []string {
 	if common.IsProgressActive() {
 		common.FinishProgressBar()
 	}
-	
+
 	common.LogBase(i18n.GetText("scan_complete_ports_found", count))
+
+	// 检查资源耗尽情况
+	resourceErrors := common.GetResourceExhaustedCount()
+	if resourceErrors > 0 {
+		common.LogInfo(fmt.Sprintf("资源耗尽错误 %d 次，建议降低线程数(-t)或增加ulimit", resourceErrors))
+	}
+
 	return aliveAddrs
+}
+
+// connectWithRetry 带重试的TCP连接 - 只对资源耗尽错误重试
+func connectWithRetry(addr string, timeout time.Duration, maxRetries int) (net.Conn, error) {
+	var lastErr error
+
+	for attempt := 0; attempt < maxRetries; attempt++ {
+		conn, err := common.WrapperTcpWithTimeout("tcp", addr, timeout)
+
+		if err == nil {
+			return conn, nil
+		}
+
+		lastErr = err
+
+		// 只对资源耗尽类错误重试，端口关闭直接返回
+		if !isResourceExhaustedError(err) {
+			return nil, err
+		}
+
+		// 记录资源耗尽错误
+		common.IncrementResourceExhaustedCount()
+
+		// 指数退避：第1次等50ms，第2次等150ms
+		if attempt < maxRetries-1 {
+			waitTime := time.Duration(50*(attempt+1)) * time.Millisecond
+			time.Sleep(waitTime)
+		}
+	}
+
+	return nil, lastErr
+}
+
+// isResourceExhaustedError 判断是否为资源耗尽类错误
+func isResourceExhaustedError(err error) bool {
+	if err == nil {
+		return false
+	}
+
+	errStr := err.Error()
+
+	// 检测常见的资源耗尽错误
+	resourceErrors := []string{
+		"too many open files",           // 文件描述符耗尽
+		"no buffer space available",     // 缓冲区耗尽
+		"cannot assign requested address", // 本地端口耗尽
+		"connection reset by peer",      // 可能是并发过高导致
+		"发包受限",                        // 自定义的发包限制
+	}
+
+	for _, pattern := range resourceErrors {
+		if strings.Contains(errStr, pattern) {
+			return true
+		}
+	}
+
+	return false
 }
 

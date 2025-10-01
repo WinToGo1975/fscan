@@ -140,6 +140,7 @@ var (
 	TCPFailedPacketCount int64 // TCP失败连接包数量
 	UDPPacketCount int64 // UDP包数量
 	HTTPPacketCount int64 // HTTP请求数量
+	ResourceExhaustedCount int64 // 资源耗尽错误计数
 	
 	// 发包频率控制变量
 	PacketRateStartTime int64 // 当前分钟的开始时间戳
@@ -282,6 +283,17 @@ func ResetPacketCounters() {
 	atomic.StoreInt64(&TCPFailedPacketCount, 0)
 	atomic.StoreInt64(&UDPPacketCount, 0)
 	atomic.StoreInt64(&HTTPPacketCount, 0)
+	atomic.StoreInt64(&ResourceExhaustedCount, 0)
+}
+
+// IncrementResourceExhaustedCount 增加资源耗尽错误计数（原子操作）
+func IncrementResourceExhaustedCount() {
+	atomic.AddInt64(&ResourceExhaustedCount, 1)
+}
+
+// GetResourceExhaustedCount 获取资源耗尽错误计数（原子操作）
+func GetResourceExhaustedCount() int64 {
+	return atomic.LoadInt64(&ResourceExhaustedCount)
 }
 
 // =============================================================================
