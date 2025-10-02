@@ -68,7 +68,7 @@ var (
 	DownloadURL      string // 下载文件的URL
 	DownloadSavePath string // 下载文件保存路径
 
-	// Parse.go 使用的变量
+	// parse.go 使用的变量
 	HostPort   []string
 	URLs       []string
 	HashValues []string

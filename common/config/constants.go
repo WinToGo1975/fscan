@@ -200,6 +200,7 @@ var DefaultUserDict = map[string][]string{
 	"postgresql": {"postgres", "admin"},
 	"ssh":        {"root", "admin"},
 	"mongodb":    {"root", "admin"},
+	"redis":      {""},
 	"oracle":     {"sys", "system", "admin", "test", "web", "orcl"},
 	"telnet":     {"root", "admin", "test"},
 	"elastic":    {"elastic", "admin", "kibana"},
@@ -230,5 +231,5 @@ var DefaultPasswords = []string{
 	"a12345", "Aa1234", "Aa1234.", "Aa12345", "a123456", "a123123",
 	"Aa123123", "Aa123456", "Aa12345.", "sysadmin", "system", "1qaz!QAZ",
 	"2wsx@WSX", "qwe123!@#", "Aa123456!", "A123456s!", "sa123456",
-	"1q2w3e", "Charge123", "Aa123456789", "elastic123",
+	"1q2w3e", "Charge123", "Aa123456789", "redis", "elastic123",
 }

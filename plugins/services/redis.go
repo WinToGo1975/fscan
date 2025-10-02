@@ -60,16 +60,6 @@ func (p *RedisPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResu
 
 	// 生成测试凭据
 	credentials := GenerateCredentials("redis")
-	if len(credentials) == 0 {
-		// Redis默认凭据
-		credentials = []Credential{
-			{Username: "", Password: ""},
-			{Username: "", Password: "redis"},
-			{Username: "", Password: "password"},
-			{Username: "", Password: "123456"},
-			{Username: "", Password: "admin"},
-		}
-	}
 
 	// 使用多线程并发测试凭据
 	return p.testCredentialsConcurrently(ctx, info, credentials)
