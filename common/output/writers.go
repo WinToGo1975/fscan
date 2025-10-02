@@ -61,8 +61,12 @@ func (w *TXTWriter) Write(result *ScanResult) error {
 		result.Status,
 		details)
 
-	_, err := w.file.WriteString(line)
-	return err
+	if _, err := w.file.WriteString(line); err != nil {
+		return err
+	}
+
+	// 立即刷盘，防止程序异常退出丢失数据
+	return w.file.Sync()
 }
 
 // Flush 刷新写入器
@@ -146,8 +150,12 @@ func (w *JSONWriter) Write(result *ScanResult) error {
 	w.firstWrite = false
 
 	// 写入对象
-	_, err = w.file.Write(data)
-	return err
+	if _, err := w.file.Write(data); err != nil {
+		return err
+	}
+
+	// 立即刷盘，防止程序异常退出丢失数据
+	return w.file.Sync()
 }
 
 // Flush 刷新写入器
@@ -249,7 +257,18 @@ func (w *CSVWriter) Write(result *ScanResult) error {
 		details,
 	}
 
-	return w.csvWriter.Write(record)
+	if err := w.csvWriter.Write(record); err != nil {
+		return err
+	}
+
+	// CSV writer 有自己的缓冲，需要先 Flush
+	w.csvWriter.Flush()
+	if err := w.csvWriter.Error(); err != nil {
+		return err
+	}
+
+	// 立即刷盘，防止程序异常退出丢失数据
+	return w.file.Sync()
 }
 
 // Flush 刷新写入器
