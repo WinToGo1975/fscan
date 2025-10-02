@@ -78,137 +78,7 @@ func EnhancedPortScan(hosts []string, ports string, timeout int64) []string {
 					common.UpdateProgressBar(1)
 				}()
 
-				// 连接测试 - 带智能重试机制
-				conn, err := connectWithRetry(addr, to, 3)
-
-				if err != nil {
-					// 只记录资源耗尽类错误，避免日志爆炸
-					if isResourceExhaustedError(err) {
-						common.LogDebug(fmt.Sprintf("连接 %s 失败（资源耗尽）: %v", addr, err))
-					}
-					return nil
-				}
-				defer conn.Close()
-
-				// 记录开放端口（先记录到内存，延迟输出直到服务识别完成）
-				atomic.AddInt64(&count, 1)
-				aliveMap.Store(addr, struct{}{})
-				common.SaveResult(&output.ScanResult{
-					Time: time.Now(), Type: output.TypePort, Target: host,
-					Status: "open", Details: map[string]interface{}{"port": port},
-				})
-
-				// 智能服务识别：保持准确性，优化网络交互
-				serviceInfo, err := NewSmartPortInfoScanner(host, port, conn, to).SmartIdentify()
-				if err == nil {
-					// 构建结果详情
-					details := map[string]interface{}{"port": port, "service": serviceInfo.Name}
-					if serviceInfo.Version != "" {
-						details["version"] = serviceInfo.Version
-					}
-
-					// 处理额外信息
-					for k, v := range serviceInfo.Extras {
-						if v == "" {
-							continue
-						}
-						switch k {
-						case "vendor_product":
-							details["product"] = v
-						case "os", "info":
-							details[k] = v
-						}
-					}
-					if len(serviceInfo.Banner) > 0 {
-						details["banner"] = strings.TrimSpace(serviceInfo.Banner)
-					}
-
-					// 智能判断是否为Web服务
-					isWeb := IsWebServiceByFingerprint(serviceInfo)
-					if isWeb {
-						details["is_web"] = true
-						// 标记该端口为Web服务，后续会自动启用WebTitle和WebPOC
-						MarkAsWebService(host, port, serviceInfo)
-					}
-
-					// 保存服务结果
-					common.SaveResult(&output.ScanResult{
-						Time: time.Now(), Type: output.TypeService, Target: host,
-						Status: "identified", Details: details,
-					})
-
-					// 构建统一的服务信息日志
-					var sb strings.Builder
-					sb.WriteString("端口开放 " + addr)
-					
-					if serviceInfo.Name != "unknown" {
-						sb.WriteString(" [" + serviceInfo.Name + "]")
-						if isWeb {
-							sb.WriteString("(Web服务)")
-						}
-					}
-					
-					if serviceInfo.Version != "" {
-						sb.WriteString(" 版本:" + serviceInfo.Version)
-					}
-
-					// 添加详细服务信息（默认启用）
-					for k, v := range serviceInfo.Extras {
-						if v == "" {
-							continue
-						}
-						switch k {
-						case "vendor_product":
-							sb.WriteString(" 产品:" + v)
-						case "os":
-							sb.WriteString(" 系统:" + v)
-						case "info":
-							sb.WriteString(" 信息:" + v)
-						}
-					}
-
-					if len(serviceInfo.Banner) > 0 && len(serviceInfo.Banner) < 100 {
-						sb.WriteString(" Banner:[" + strings.TrimSpace(serviceInfo.Banner) + "]")
-					}
-
-					// 统一输出端口和服务信息
-					common.LogInfo(sb.String())
-				} else {
-					// 服务识别失败时，尝试HTTP探测作为回退
-					common.LogDebug(fmt.Sprintf("服务识别失败 %s: %v，回退到HTTP探测", addr, err))
-					
-					// 使用WebDetection进行HTTP协议探测
-					webDetector := GetWebPortDetector()
-					if webDetector.DetectHTTPServiceOnly(host, port) {
-						// HTTP探测成功，标记为Web服务
-						webServiceInfo := &ServiceInfo{
-							Name:    "http",
-							Version: "",
-							Banner:  "",
-							Extras:  map[string]string{"detected_by": "http_probe"},
-						}
-						MarkAsWebService(host, port, webServiceInfo)
-						
-						// 保存HTTP服务结果
-						details := map[string]interface{}{
-							"port": port, 
-							"service": "http",
-							"is_web": true,
-							"detected_by": "http_probe",
-						}
-						common.SaveResult(&output.ScanResult{
-							Time: time.Now(), Type: output.TypeService, Target: host,
-							Status: "identified", Details: details,
-						})
-						
-						common.LogInfo("端口开放 " + addr + " [http](HTTP探测)")
-					} else {
-						// HTTP探测也失败，只输出端口开放信息
-						common.LogInfo("端口开放 " + addr)
-					}
-				}
-
-				return nil
+				return scanSinglePort(host, port, addr, to, &count, &aliveMap)
 			})
 		}
 	}
@@ -293,5 +163,162 @@ func isResourceExhaustedError(err error) bool {
 	}
 
 	return false
+}
+
+// buildServiceLogMessage 构建服务识别的日志信息
+func buildServiceLogMessage(addr string, serviceInfo *ServiceInfo, isWeb bool) string {
+	var sb strings.Builder
+	sb.WriteString("端口开放 " + addr)
+
+	if serviceInfo.Name != "unknown" {
+		sb.WriteString(" [" + serviceInfo.Name + "]")
+		if isWeb {
+			sb.WriteString("(Web服务)")
+		}
+	}
+
+	if serviceInfo.Version != "" {
+		sb.WriteString(" 版本:" + serviceInfo.Version)
+	}
+
+	// 添加详细服务信息
+	for k, v := range serviceInfo.Extras {
+		if v == "" {
+			continue
+		}
+		switch k {
+		case "vendor_product":
+			sb.WriteString(" 产品:" + v)
+		case "os":
+			sb.WriteString(" 系统:" + v)
+		case "info":
+			sb.WriteString(" 信息:" + v)
+		}
+	}
+
+	if len(serviceInfo.Banner) > 0 && len(serviceInfo.Banner) < 100 {
+		sb.WriteString(" Banner:[" + strings.TrimSpace(serviceInfo.Banner) + "]")
+	}
+
+	return sb.String()
+}
+
+// scanSinglePort 扫描单个端口并进行服务识别
+func scanSinglePort(host string, port int, addr string, timeout time.Duration, count *int64, aliveMap *sync.Map) error {
+	// 连接测试 - 带智能重试机制
+	conn, err := connectWithRetry(addr, timeout, 3)
+
+	if err != nil {
+		// 只记录资源耗尽类错误，避免日志爆炸
+		if isResourceExhaustedError(err) {
+			common.LogDebug(fmt.Sprintf("连接 %s 失败（资源耗尽）: %v", addr, err))
+		}
+		return nil
+	}
+	defer conn.Close()
+
+	// 记录开放端口（先记录到内存，延迟输出直到服务识别完成）
+	atomic.AddInt64(count, 1)
+	aliveMap.Store(addr, struct{}{})
+	common.SaveResult(&output.ScanResult{
+		Time:    time.Now(),
+		Type:    output.TypePort,
+		Target:  host,
+		Status:  "open",
+		Details: map[string]interface{}{"port": port},
+	})
+
+	// 智能服务识别：保持准确性，优化网络交互
+	serviceInfo, err := NewSmartPortInfoScanner(host, port, conn, timeout).SmartIdentify()
+	if err == nil {
+		// 构建结果详情
+		details := map[string]interface{}{"port": port, "service": serviceInfo.Name}
+		if serviceInfo.Version != "" {
+			details["version"] = serviceInfo.Version
+		}
+
+		// 处理额外信息
+		for k, v := range serviceInfo.Extras {
+			if v == "" {
+				continue
+			}
+			switch k {
+			case "vendor_product":
+				details["product"] = v
+			case "os", "info":
+				details[k] = v
+			}
+		}
+		if len(serviceInfo.Banner) > 0 {
+			details["banner"] = strings.TrimSpace(serviceInfo.Banner)
+		}
+
+		// 智能判断是否为Web服务
+		isWeb := IsWebServiceByFingerprint(serviceInfo)
+		if isWeb {
+			details["is_web"] = true
+			// 标记该端口为Web服务，后续会自动启用WebTitle和WebPOC
+			MarkAsWebService(host, port, serviceInfo)
+		}
+
+		// 保存服务结果
+		common.SaveResult(&output.ScanResult{
+			Time:    time.Now(),
+			Type:    output.TypeService,
+			Target:  host,
+			Status:  "identified",
+			Details: details,
+		})
+
+		// 构建并输出服务信息日志
+		logMsg := buildServiceLogMessage(addr, serviceInfo, isWeb)
+		common.LogInfo(logMsg)
+	} else {
+		// 服务识别失败时，尝试HTTP探测作为回退
+		common.LogDebug(fmt.Sprintf("服务识别失败 %s: %v，回退到HTTP探测", addr, err))
+
+		if !tryHTTPFallbackDetection(host, port, addr) {
+			// HTTP探测也失败，只输出端口开放信息
+			common.LogInfo("端口开放 " + addr)
+		}
+	}
+
+	return nil
+}
+
+// tryHTTPFallbackDetection 尝试HTTP回退探测，返回是否成功识别为HTTP服务
+func tryHTTPFallbackDetection(host string, port int, addr string) bool {
+	// 使用WebDetection进行HTTP协议探测
+	webDetector := GetWebPortDetector()
+	if !webDetector.DetectHTTPServiceOnly(host, port) {
+		return false
+	}
+
+	// HTTP探测成功，标记为Web服务
+	webServiceInfo := &ServiceInfo{
+		Name:    "http",
+		Version: "",
+		Banner:  "",
+		Extras:  map[string]string{"detected_by": "http_probe"},
+	}
+	MarkAsWebService(host, port, webServiceInfo)
+
+	// 保存HTTP服务结果
+	details := map[string]interface{}{
+		"port":        port,
+		"service":     "http",
+		"is_web":      true,
+		"detected_by": "http_probe",
+	}
+	common.SaveResult(&output.ScanResult{
+		Time:    time.Now(),
+		Type:    output.TypeService,
+		Target:  host,
+		Status:  "identified",
+		Details: details,
+	})
+
+	common.LogInfo("端口开放 " + addr + " [http](HTTP探测)")
+	return true
 }
 
