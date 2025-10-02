@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/plugins"
+	"sort"
 	"strings"
 )
 
@@ -270,6 +271,24 @@ func (b *BaseScanStrategy) getPluginsByFilterType() []string {
 				filteredPlugins = append(filteredPlugins, pluginName)
 			}
 		}
+		// 确保 webtitle 在 webpoc 之前执行，避免指纹识别竞态
+		sort.Slice(filteredPlugins, func(i, j int) bool {
+			// webtitle 必须在 webpoc 之前
+			if filteredPlugins[i] == "webtitle" {
+				return true
+			}
+			if filteredPlugins[j] == "webtitle" {
+				return false
+			}
+			if filteredPlugins[i] == "webpoc" {
+				return false
+			}
+			if filteredPlugins[j] == "webpoc" {
+				return true
+			}
+			// 其他插件保持字母顺序
+			return filteredPlugins[i] < filteredPlugins[j]
+		})
 	default:
 		// 无过滤器：返回所有插件
 		filteredPlugins = allPlugins
