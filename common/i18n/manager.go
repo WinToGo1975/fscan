@@ -125,8 +125,8 @@ func (m *Manager) GetMessage(key, lang string) (string, bool) {
 // 文本获取方法
 // =============================================================================
 
-// GetText 获取国际化文本（支持格式化）
-func (m *Manager) GetText(key string, args ...interface{}) string {
+// getText 内部方法：获取国际化文本（支持格式化）
+func (m *Manager) getText(key string, args ...interface{}) string {
 	if !m.IsEnabled() {
 		// 如果禁用国际化，返回原始键名
 		if len(args) > 0 {
@@ -183,17 +183,26 @@ func AddMessages(messages map[string]map[string]string) {
 	globalManager.AddMessages(messages)
 }
 
-// GetText 从全局管理器获取国际化文本
-func GetText(key string, args ...interface{}) string {
-	return globalManager.GetText(key, args...)
+// GetText 从全局管理器获取国际化文本（无格式化参数）
+func GetText(key string) string {
+	return globalManager.getText(key)
+}
+
+// GetTextF 从全局管理器获取国际化文本并格式化
+// 注意：key是国际化键名，不是格式化字符串模板
+// 实际的格式化字符串在消息库中，因此禁用printf检查
+//
+//nolint:govet
+func GetTextF(key string, args ...interface{}) string {
+	return globalManager.getText(key, args...)
 }
 
 // GetExploitMethodName 获取利用方法的本地化名称
 func GetExploitMethodName(methodName string) string {
 	// 尝试获取本地化的方法名称
 	key := fmt.Sprintf("exploit_method_name_%s", methodName)
-	localizedName := globalManager.GetText(key)
-	
+	localizedName := globalManager.getText(key)
+
 	// 如果没有找到对应的本地化名称，返回原始名称
 	if localizedName == key {
 		return methodName

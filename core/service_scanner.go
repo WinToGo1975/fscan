@@ -209,7 +209,7 @@ func (s *ServiceScanStrategy) LogVulnerabilityPluginInfo(targets []common.HostIn
 
 	// 输出插件信息
 	if len(servicePlugins) > 0 {
-		common.LogBase(i18n.GetText("scan_service_plugins", strings.Join(servicePlugins, ", ")))
+		common.LogBase(i18n.GetTextF("scan_service_plugins", strings.Join(servicePlugins, ", ")))
 	} else {
 		common.LogBase(i18n.GetText("scan_no_service_plugins"))
 	}
@@ -224,7 +224,7 @@ func (s *ServiceScanStrategy) discoverTargets(hostInput string, baseInfo common.
 	// 解析目标主机
 	hosts, err := parsers.ParseIP(hostInput, common.HostsFile, common.ExcludeHosts)
 	if err != nil {
-		return nil, fmt.Errorf(i18n.GetText("parse_error_target_failed"), err)
+		return nil, fmt.Errorf(i18n.GetTextF("parse_error_target_failed", err))
 	}
 
 	var targetInfos []common.HostInfo
@@ -234,7 +234,7 @@ func (s *ServiceScanStrategy) discoverTargets(hostInput string, baseInfo common.
 		// 主机存活检测
 		if s.shouldPerformLivenessCheck(hosts) {
 			hosts = CheckLive(hosts, false)
-			common.LogBase(i18n.GetText("scan_alive_hosts_count", len(hosts)))
+			common.LogBase(i18n.GetTextF("scan_alive_hosts_count", len(hosts)))
 		}
 
 		// 端口扫描
@@ -259,7 +259,7 @@ func (s *ServiceScanStrategy) discoverAlivePorts(hosts []string) []string {
 	// 如果已经有明确指定的host:port，直接使用（让后续SmartIdentify统一验证和识别）
 	if len(common.HostPort) > 0 {
 		alivePorts = common.HostPort
-		common.LogBase(i18n.GetText("scan_alive_ports_count", len(alivePorts)))
+		common.LogBase(i18n.GetTextF("scan_alive_ports_count", len(alivePorts)))
 		common.HostPort = nil
 		return alivePorts
 	}
@@ -267,14 +267,14 @@ func (s *ServiceScanStrategy) discoverAlivePorts(hosts []string) []string {
 	// 根据扫描模式选择端口扫描方式
 	if len(hosts) > 0 {
 		alivePorts = EnhancedPortScan(hosts, common.Ports, common.Timeout)
-		common.LogBase(i18n.GetText("scan_alive_ports_count", len(alivePorts)))
+		common.LogBase(i18n.GetTextF("scan_alive_ports_count", len(alivePorts)))
 	}
 
 	// UDP端口特殊处理（当前仅支持SNMP的161端口）
 	udpPorts := s.handleUDPPorts(hosts)
 	if len(udpPorts) > 0 {
 		alivePorts = append(alivePorts, udpPorts...)
-		common.LogBase(i18n.GetText("scan_alive_ports_count", len(alivePorts)))
+		common.LogBase(i18n.GetTextF("scan_alive_ports_count", len(alivePorts)))
 	}
 
 	return alivePorts
@@ -287,7 +287,7 @@ func (s *ServiceScanStrategy) convertToTargetInfos(ports []string, baseInfo comm
 	for _, targetIP := range ports {
 		hostParts := strings.Split(targetIP, ":")
 		if len(hostParts) != 2 {
-			common.LogError(i18n.GetText("parse_error_invalid_target_format", targetIP))
+			common.LogError(i18n.GetTextF("parse_error_invalid_target_format", targetIP))
 			continue
 		}
 
@@ -295,7 +295,7 @@ func (s *ServiceScanStrategy) convertToTargetInfos(ports []string, baseInfo comm
 		host := strings.TrimSpace(hostParts[0])
 		portStr := strings.TrimSpace(hostParts[1])
 		if host == "" || portStr == "" {
-			common.LogError(i18n.GetText("parse_error_invalid_target_format", targetIP))
+			common.LogError(i18n.GetTextF("parse_error_invalid_target_format", targetIP))
 			continue
 		}
 

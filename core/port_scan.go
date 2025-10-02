@@ -44,7 +44,7 @@ func EnhancedPortScan(hosts []string, ports string, timeout int64) []string {
 
 	// 初始化端口扫描进度条
 	if totalTasks > 0 && common.ShowProgress {
-		description := i18n.GetText("progress_port_scanning_with_threads", common.ThreadNum)
+		description := i18n.GetTextF("progress_port_scanning_with_threads", common.ThreadNum)
 		common.InitProgressBar(int64(totalTasks), description)
 	}
 
@@ -227,7 +227,7 @@ func EnhancedPortScan(hosts []string, ports string, timeout int64) []string {
 		common.FinishProgressBar()
 	}
 
-	common.LogBase(i18n.GetText("scan_complete_ports_found", count))
+	common.LogBase(i18n.GetTextF("scan_complete_ports_found", count))
 
 	// 检查资源耗尽情况
 	resourceErrors := common.GetResourceExhaustedCount()

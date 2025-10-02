@@ -54,7 +54,7 @@ func (p *RedisPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResu
 
 	// 首先检查未授权访问
 	if result := p.testUnauthorizedAccess(ctx, info); result != nil && result.Success {
-		common.LogSuccess(i18n.GetText("redis_unauth_success", target))
+		common.LogSuccess(i18n.GetTextF("redis_unauth_success", target))
 		return result
 	}
 
@@ -255,7 +255,7 @@ func (p *RedisPlugin) testCredentialsConcurrently(ctx context.Context, info *com
 						
 						common.LogDebug(fmt.Sprintf("Redis认证成功: %s %s:%s", target, cred.Username, cred.Password))
 						// 记录成功发现弱密码
-						common.LogSuccess(i18n.GetText("redis_scan_success", target, cred.Password))
+						common.LogSuccess(i18n.GetTextF("redis_scan_success", target, cred.Password))
 
 						resultChan <- &ScanResult{
 							Success:  true,
@@ -548,7 +548,7 @@ func (p *RedisPlugin) identifyService(ctx context.Context, info *common.HostInfo
 		banner = "Redis服务"
 	}
 
-	common.LogSuccess(i18n.GetText("redis_service_identified", target, banner))
+	common.LogSuccess(i18n.GetTextF("redis_service_identified", target, banner))
 
 	return &ScanResult{
 		Success: true,

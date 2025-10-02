@@ -3,7 +3,6 @@ main
 .idea
 fscan.exe
 fscan
-makefile
 fscanapi.csv
 
 # IDE files / IDE 文件
