@@ -463,61 +463,6 @@ func clusterpoc(oReq *http.Request, p *Poc, variableMap map[string]interface{}, 
 	var strMap StrMap     // 存储成功的参数组合
 	var shiroKeyCount int // shiro key测试计数
 
-	// 记录漏洞的辅助函数，统一保存结果和输出日志
-	recordVulnerability := func(targetURL string, params StrMap, skipSave bool) {
-		// 构造详细信息
-		details := make(map[string]interface{})
-		details["vulnerability_type"] = p.Name
-		details["vulnerability_name"] = p.Name // 使用POC名称作为漏洞名称
-
-		// 添加作者信息（如果有）
-		if p.Detail.Author != "" {
-			details["author"] = p.Detail.Author
-		}
-
-		// 添加参考链接（如果有）
-		if len(p.Detail.Links) != 0 {
-			details["references"] = p.Detail.Links
-		}
-
-		// 添加漏洞描述（如果有）
-		if p.Detail.Description != "" {
-			details["description"] = p.Detail.Description
-		}
-
-		// 添加参数信息（如果有）
-		if len(params) > 0 {
-			paramMap := make(map[string]string)
-			for _, item := range params {
-				paramMap[item.Key] = item.Value
-			}
-			details["parameters"] = paramMap
-		}
-
-		// 保存漏洞结果（除非明确指示跳过）
-		if !skipSave {
-			result := &output.ScanResult{
-				Time:    time.Now(),
-				Type:    output.TypeVuln,
-				Target:  targetURL,
-				Status:  "vulnerable",
-				Details: details,
-			}
-			common.SaveResult(result)
-		}
-
-		// 生成日志消息
-		var logMsg string
-		if p.Name == "poc-yaml-backup-file" || p.Name == "poc-yaml-sql-file" {
-			logMsg = fmt.Sprintf("检测到漏洞 %s %s", targetURL, p.Name)
-		} else {
-			logMsg = fmt.Sprintf("检测到漏洞 %s %s 参数:%v", targetURL, p.Name, params)
-		}
-
-		// 输出成功日志
-		common.LogSuccess(logMsg)
-	}
-
 	// 遍历POC规则
 	for ruleIndex, rule := range p.Rules {
 		// 检查是否需要进行参数Fuzz测试
@@ -571,51 +516,8 @@ func clusterpoc(oReq *http.Request, p *Poc, variableMap map[string]interface{}, 
 				payloads[key] = output
 			}
 
-			// 替换规则中的参数
-			for _, set := range p.Sets {
-				paramReplaced := false
-				key := set.Key
-				value := fmt.Sprintf("%v", payloads[key])
-
-				// 替换Header中的参数
-				for headerKey, headerVal := range currentRule.Headers {
-					if strings.Contains(headerVal, "{{"+key+"}}") {
-						currentRule.Headers[headerKey] = strings.ReplaceAll(headerVal, "{{"+key+"}}", value)
-						paramReplaced = true
-					}
-				}
-
-				// 替换Path中的参数
-				if strings.Contains(currentRule.Path, "{{"+key+"}}") {
-					currentRule.Path = strings.ReplaceAll(currentRule.Path, "{{"+key+"}}", value)
-					paramReplaced = true
-				}
-
-				// 替换Body中的参数
-				if strings.Contains(currentRule.Body, "{{"+key+"}}") {
-					currentRule.Body = strings.ReplaceAll(currentRule.Body, "{{"+key+"}}", value)
-					paramReplaced = true
-				}
-
-				// 记录替换的参数
-				if paramReplaced {
-					hasReplacement = true
-					if key == "payload" {
-						// 处理payload的特殊情况
-						hasVarInPayload := false
-						for varKey, varVal := range variableMap {
-							if strings.Contains(payloadExpr, varKey) {
-								hasVarInPayload = true
-								currentParams = append(currentParams, StrItem{varKey, fmt.Sprintf("%v", varVal)})
-							}
-						}
-						if hasVarInPayload {
-							continue
-						}
-					}
-					currentParams = append(currentParams, StrItem{key, value})
-				}
-			}
+			// 替换规则中的参数（使用提取的函数）
+			hasReplacement, currentParams = applyParametersToRule(&currentRule, p.Sets, payloads, variableMap, payloadExpr)
 
 			// 如果没有参数被替换，跳过当前组合
 			if !hasReplacement {
@@ -623,8 +525,7 @@ func clusterpoc(oReq *http.Request, p *Poc, variableMap map[string]interface{}, 
 			}
 
 			// 规则去重
-			ruleDigest := md5.Sum([]byte(fmt.Sprintf("%v", currentRule)))
-			ruleMD5 := fmt.Sprintf("%x", ruleDigest)
+			ruleMD5 := getRuleHash(&currentRule)
 			if _, exists := ruleHash[ruleMD5]; exists {
 				continue
 			}
@@ -642,7 +543,7 @@ func clusterpoc(oReq *http.Request, p *Poc, variableMap map[string]interface{}, 
 				// 处理成功情况
 				if currentRule.Continue {
 					// 使用Continue标志时，记录但继续测试其他参数
-					recordVulnerability(targetURL, currentParams, false)
+					recordVulnerabilityResult(targetURL, p, currentParams, false)
 					continue
 				}
 
@@ -650,7 +551,7 @@ func clusterpoc(oReq *http.Request, p *Poc, variableMap map[string]interface{}, 
 				strMap = append(strMap, currentParams...)
 				if ruleIndex == len(p.Rules)-1 {
 					// 最终规则成功，记录完整的结果并返回
-					recordVulnerability(targetURL, strMap, false)
+					recordVulnerabilityResult(targetURL, p, strMap, false)
 					return false, nil
 				}
 				break paramLoop
@@ -666,6 +567,126 @@ func clusterpoc(oReq *http.Request, p *Poc, variableMap map[string]interface{}, 
 	}
 
 	return success, nil
+}
+
+// applyParametersToRule 将参数应用到规则中，返回是否有替换发生和替换的参数列表
+// 这是一个纯函数，不修改原始规则，而是修改传入的currentRule指针
+func applyParametersToRule(
+	currentRule *Rules,
+	sets ListMap,
+	payloads map[string]interface{},
+	variableMap map[string]interface{},
+	payloadExpr string,
+) (hasReplacement bool, replacedParams StrMap) {
+	// 遍历所有参数集
+	for _, set := range sets {
+		paramReplaced := false
+		key := set.Key
+		value := fmt.Sprintf("%v", payloads[key])
+		paramPattern := "{{" + key + "}}"
+
+		// 替换Header中的参数
+		for headerKey, headerVal := range currentRule.Headers {
+			if strings.Contains(headerVal, paramPattern) {
+				currentRule.Headers[headerKey] = strings.ReplaceAll(headerVal, paramPattern, value)
+				paramReplaced = true
+			}
+		}
+
+		// 替换Path中的参数
+		if strings.Contains(currentRule.Path, paramPattern) {
+			currentRule.Path = strings.ReplaceAll(currentRule.Path, paramPattern, value)
+			paramReplaced = true
+		}
+
+		// 替换Body中的参数
+		if strings.Contains(currentRule.Body, paramPattern) {
+			currentRule.Body = strings.ReplaceAll(currentRule.Body, paramPattern, value)
+			paramReplaced = true
+		}
+
+		// 记录替换的参数
+		if paramReplaced {
+			hasReplacement = true
+			if key == "payload" {
+				// 处理payload的特殊情况：检查payload表达式中是否包含变量
+				hasVarInPayload := false
+				for varKey, varVal := range variableMap {
+					if strings.Contains(payloadExpr, varKey) {
+						hasVarInPayload = true
+						replacedParams = append(replacedParams, StrItem{varKey, fmt.Sprintf("%v", varVal)})
+					}
+				}
+				if hasVarInPayload {
+					continue
+				}
+			}
+			replacedParams = append(replacedParams, StrItem{key, value})
+		}
+	}
+
+	return hasReplacement, replacedParams
+}
+
+// getRuleHash 计算规则的MD5哈希值用于去重
+func getRuleHash(rule *Rules) string {
+	ruleDigest := md5.Sum([]byte(fmt.Sprintf("%v", rule)))
+	return fmt.Sprintf("%x", ruleDigest)
+}
+
+// recordVulnerabilityResult 记录漏洞检测结果
+func recordVulnerabilityResult(targetURL string, pocDef *Poc, params StrMap, skipSave bool) {
+	// 构造详细信息
+	details := make(map[string]interface{})
+	details["vulnerability_type"] = pocDef.Name
+	details["vulnerability_name"] = pocDef.Name // 使用POC名称作为漏洞名称
+
+	// 添加作者信息（如果有）
+	if pocDef.Detail.Author != "" {
+		details["author"] = pocDef.Detail.Author
+	}
+
+	// 添加参考链接（如果有）
+	if len(pocDef.Detail.Links) != 0 {
+		details["references"] = pocDef.Detail.Links
+	}
+
+	// 添加漏洞描述（如果有）
+	if pocDef.Detail.Description != "" {
+		details["description"] = pocDef.Detail.Description
+	}
+
+	// 添加参数信息（如果有）
+	if len(params) > 0 {
+		paramMap := make(map[string]string)
+		for _, item := range params {
+			paramMap[item.Key] = item.Value
+		}
+		details["parameters"] = paramMap
+	}
+
+	// 保存漏洞结果（除非明确指示跳过）
+	if !skipSave {
+		result := &output.ScanResult{
+			Time:    time.Now(),
+			Type:    output.TypeVuln,
+			Target:  targetURL,
+			Status:  "vulnerable",
+			Details: details,
+		}
+		common.SaveResult(result)
+	}
+
+	// 生成日志消息
+	var logMsg string
+	if pocDef.Name == "poc-yaml-backup-file" || pocDef.Name == "poc-yaml-sql-file" {
+		logMsg = fmt.Sprintf("检测到漏洞 %s %s", targetURL, pocDef.Name)
+	} else {
+		logMsg = fmt.Sprintf("检测到漏洞 %s %s 参数:%v", targetURL, pocDef.Name, params)
+	}
+
+	// 输出成功日志
+	common.LogSuccess(logMsg)
 }
 
 // isFuzz 检查规则是否包含需要Fuzz测试的参数
