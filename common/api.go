@@ -128,6 +128,11 @@ func InitOutput() error {
 		return fmt.Errorf("invalid output format: %s", OutputFormat)
 	}
 
+	// 如果使用默认文件名但格式不是txt，自动修正扩展名
+	if Outputfile == "result.txt" && OutputFormat != "txt" {
+		Outputfile = "result." + OutputFormat
+	}
+
 	config := output.DefaultManagerConfig(Outputfile, format)
 	manager, err := output.NewManager(config)
 	if err != nil {

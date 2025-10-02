@@ -97,10 +97,10 @@ func (w *TXTWriter) GetFormat() OutputFormat {
 
 // JSONWriter JSON格式写入器
 type JSONWriter struct {
-	file    *os.File
-	encoder *json.Encoder
-	mu      sync.Mutex
-	closed  bool
+	file       *os.File
+	mu         sync.Mutex
+	closed     bool
+	firstWrite bool
 }
 
 // NewJSONWriter 创建JSON写入器
@@ -110,18 +110,16 @@ func NewJSONWriter(filePath string) (*JSONWriter, error) {
 		return nil, fmt.Errorf("failed to create JSON file: %v", err)
 	}
 
-	encoder := json.NewEncoder(file)
-	encoder.SetIndent(JSONIndentPrefix, JSONIndentString)
-
 	return &JSONWriter{
-		file:    file,
-		encoder: encoder,
+		file:       file,
+		firstWrite: true,
 	}, nil
 }
 
-// WriteHeader 写入头部（JSON格式无需头部）
+// WriteHeader 写入头部
 func (w *JSONWriter) WriteHeader() error {
-	return nil
+	_, err := w.file.WriteString("[\n")
+	return err
 }
 
 // Write 写入扫描结果
@@ -133,7 +131,23 @@ func (w *JSONWriter) Write(result *ScanResult) error {
 		return fmt.Errorf("writer is closed")
 	}
 
-	return w.encoder.Encode(result)
+	// 序列化对象
+	data, err := json.MarshalIndent(result, JSONIndentPrefix, JSONIndentString)
+	if err != nil {
+		return err
+	}
+
+	// 如果不是第一个对象，写逗号
+	if !w.firstWrite {
+		if _, err := w.file.WriteString(",\n"); err != nil {
+			return err
+		}
+	}
+	w.firstWrite = false
+
+	// 写入对象
+	_, err = w.file.Write(data)
+	return err
 }
 
 // Flush 刷新写入器
@@ -155,6 +169,11 @@ func (w *JSONWriter) Close() error {
 
 	if w.closed {
 		return nil
+	}
+
+	// 写入结尾的 ]
+	if _, err := w.file.WriteString("\n]\n"); err != nil {
+		return err
 	}
 
 	w.closed = true
