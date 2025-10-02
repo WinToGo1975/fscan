@@ -91,7 +91,7 @@ func (h *httpDialer) sendConnectRequest(conn net.Conn, address string) error {
 	// 检查响应状态
 	if resp.StatusCode != HTTPStatusOK {
 		// 只有在失败时才关闭响应体，避免影响成功的CONNECT隧道
-		resp.Body.Close()
+		_ = resp.Body.Close() // 错误处理路径，Close错误可忽略
 		return NewProxyError(ErrTypeAuth,
 			fmt.Sprintf(ErrMsgHTTPProxyAuthFailed, resp.StatusCode), ErrCodeHTTPProxyAuthFailed, nil)
 	}

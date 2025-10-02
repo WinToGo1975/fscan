@@ -121,7 +121,7 @@ func readHostsFromFile(filename string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }() // 只读文件，Close错误可安全忽略
 
 	var hosts []string
 	scanner := bufio.NewScanner(file)

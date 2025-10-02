@@ -168,8 +168,8 @@ func (p *DownloaderPlugin) checkSavePathPermissions() error {
 	if file, err := os.Create(testFile); err != nil {
 		return fmt.Errorf("保存目录无写入权限: %v", err)
 	} else {
-		file.Close()
-		os.Remove(testFile)
+		_ = file.Close() // 测试文件，Close错误可忽略
+		_ = os.Remove(testFile)
 	}
 
 	return nil
@@ -198,7 +198,7 @@ func (p *DownloaderPlugin) downloadFile(ctx context.Context) (map[string]interfa
 	if err != nil {
 		return nil, fmt.Errorf("HTTP请求失败: %v", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }() // HTTP响应体，Close错误可安全忽略
 
 	// 检查HTTP状态码
 	if resp.StatusCode != http.StatusOK {

@@ -150,7 +150,7 @@ func (fr *FileReader) readFileSync(filename string, options *FileReaderOptions) 
 	if err != nil {
 		return nil, NewParseError("FILE_ERROR", "无法打开文件", filename, 0, err)
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }() // 只读文件，Close错误可安全忽略
 
 	// 创建结果
 	result := &FileResult{
