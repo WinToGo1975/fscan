@@ -21,7 +21,7 @@ type TXTWriter struct {
 func NewTXTWriter(filePath string) (*TXTWriter, error) {
 	file, err := os.OpenFile(filePath, DefaultFileFlags, DefaultFilePermissions)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create TXT file: %v", err)
+		return nil, fmt.Errorf("failed to create TXT file: %w", err)
 	}
 
 	return &TXTWriter{
@@ -111,7 +111,7 @@ type JSONWriter struct {
 func NewJSONWriter(filePath string) (*JSONWriter, error) {
 	file, err := os.OpenFile(filePath, DefaultFileFlags, DefaultFilePermissions)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create JSON file: %v", err)
+		return nil, fmt.Errorf("failed to create JSON file: %w", err)
 	}
 
 	return &JSONWriter{
@@ -206,7 +206,7 @@ type CSVWriter struct {
 func NewCSVWriter(filePath string) (*CSVWriter, error) {
 	file, err := os.OpenFile(filePath, DefaultFileFlags, DefaultFilePermissions)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create CSV file: %v", err)
+		return nil, fmt.Errorf("failed to create CSV file: %w", err)
 	}
 
 	csvWriter := csv.NewWriter(file)

@@ -60,9 +60,9 @@ var CoreMessages = map[string]map[string]string{
 		LangZH: "失败",
 		LangEN: "Failed",
 	},
-	"status_cancelled": {
+	"status_canceled": {
 		LangZH: "已取消",
-		LangEN: "Cancelled",
+		LangEN: "Canceled",
 	},
 	"status_ready": {
 		LangZH: "就绪",

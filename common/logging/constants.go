@@ -8,7 +8,7 @@ constants.go - 日志系统常量定义
 
 import (
 	"time"
-	
+
 	"github.com/fatih/color"
 )
 
@@ -21,14 +21,14 @@ type LogLevel string
 
 // 定义系统支持的日志级别常量
 const (
-	LevelAll             LogLevel = "ALL"                 // 显示所有级别日志
-	LevelError           LogLevel = "ERROR"               // 仅显示错误日志
-	LevelBase            LogLevel = "BASE"                // 仅显示基础信息日志
-	LevelInfo            LogLevel = "INFO"                // 仅显示信息日志
-	LevelSuccess         LogLevel = "SUCCESS"             // 仅显示成功日志
-	LevelDebug           LogLevel = "DEBUG"               // 仅显示调试日志
-	LevelInfoSuccess     LogLevel = "INFO_SUCCESS"        // 仅显示信息和成功日志
-	LevelBaseInfoSuccess LogLevel = "BASE_INFO_SUCCESS"   // 显示基础、信息和成功日志
+	LevelAll             LogLevel = "ALL"               // 显示所有级别日志
+	LevelError           LogLevel = "ERROR"             // 仅显示错误日志
+	LevelBase            LogLevel = "BASE"              // 仅显示基础信息日志
+	LevelInfo            LogLevel = "INFO"              // 仅显示信息日志
+	LevelSuccess         LogLevel = "SUCCESS"           // 仅显示成功日志
+	LevelDebug           LogLevel = "DEBUG"             // 仅显示调试日志
+	LevelInfoSuccess     LogLevel = "INFO_SUCCESS"      // 仅显示信息和成功日志
+	LevelBaseInfoSuccess LogLevel = "BASE_INFO_SUCCESS" // 显示基础、信息和成功日志
 )
 
 // =============================================================================
@@ -37,13 +37,13 @@ const (
 
 const (
 	// 时间显示阈值
-	MaxMillisecondDisplay = time.Second  // 毫秒显示的最大时长
-	MaxSecondDisplay      = time.Minute  // 秒显示的最大时长
-	MaxMinuteDisplay      = time.Hour    // 分钟显示的最大时长
-	
+	MaxMillisecondDisplay = time.Second // 毫秒显示的最大时长
+	MaxSecondDisplay      = time.Minute // 秒显示的最大时长
+	MaxMinuteDisplay      = time.Hour   // 分钟显示的最大时长
+
 	// 慢速输出延迟
 	SlowOutputDelay = 50 * time.Millisecond
-	
+
 	// 进度条清除延迟
 	ProgressClearDelay = 10 * time.Millisecond
 )
@@ -53,10 +53,10 @@ const (
 // =============================================================================
 
 const (
-	PrefixSuccess = "[+]"  // 成功日志前缀
-	PrefixInfo    = "[*]"  // 信息日志前缀
-	PrefixError   = "[-]"  // 错误日志前缀
-	PrefixDefault = "   "  // 默认日志前缀
+	PrefixSuccess = "[+]" // 成功日志前缀
+	PrefixInfo    = "[*]" // 信息日志前缀
+	PrefixError   = "[-]" // 错误日志前缀
+	PrefixDefault = "   " // 默认日志前缀
 )
 
 // =============================================================================
@@ -64,9 +64,9 @@ const (
 // =============================================================================
 
 const (
-	DefaultLevel       = LevelAll  // 默认日志级别
-	DefaultEnableColor = true      // 默认启用彩色输出
-	DefaultSlowOutput  = false     // 默认不启用慢速输出
+	DefaultLevel        = LevelAll // 默认日志级别
+	DefaultEnableColor  = true     // 默认启用彩色输出
+	DefaultSlowOutput   = false    // 默认不启用慢速输出
 	DefaultShowProgress = true     // 默认显示进度条
 )
 

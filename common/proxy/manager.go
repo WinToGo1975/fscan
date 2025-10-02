@@ -46,7 +46,7 @@ func (m *manager) GetDialer() (Dialer, error) {
 	m.mu.RLock()
 	config := m.config
 	m.mu.RUnlock()
-	
+
 	switch config.Type {
 	case ProxyTypeNone:
 		return m.createDirectDialer(), nil
@@ -65,7 +65,7 @@ func (m *manager) GetTLSDialer() (TLSDialer, error) {
 	if err != nil {
 		return nil, err
 	}
-	
+
 	return &tlsDialerWrapper{
 		dialer: dialer,
 		config: m.config,
@@ -78,20 +78,20 @@ func (m *manager) UpdateConfig(config *ProxyConfig) error {
 	if config == nil {
 		return NewProxyError(ErrTypeConfig, ErrMsgEmptyConfig, ErrCodeEmptyConfig, nil)
 	}
-	
+
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	
+
 	m.config = config
 	m.stats.ProxyType = config.Type.String()
 	m.stats.ProxyAddress = config.Address
-	
+
 	// 清理缓存
 	m.cacheMu.Lock()
 	m.dialerCache = make(map[string]Dialer)
 	m.cacheExpiry = time.Now().Add(DefaultCacheExpiry)
 	m.cacheMu.Unlock()
-	
+
 	return nil
 }
 
@@ -99,7 +99,7 @@ func (m *manager) UpdateConfig(config *ProxyConfig) error {
 func (m *manager) Close() error {
 	m.cacheMu.Lock()
 	defer m.cacheMu.Unlock()
-	
+
 	m.dialerCache = make(map[string]Dialer)
 	return nil
 }
@@ -108,7 +108,7 @@ func (m *manager) Close() error {
 func (m *manager) Stats() *ProxyStats {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	
+
 	// 返回副本以避免并发问题
 	statsCopy := *m.stats
 	return &statsCopy
@@ -134,25 +134,25 @@ func (m *manager) createSOCKS5Dialer() (Dialer, error) {
 		}
 	}
 	m.cacheMu.RUnlock()
-	
+
 	// 解析代理地址
 	proxyURL := fmt.Sprintf(SOCKS5URLFormat, m.config.Address)
 	if m.config.Username != "" {
-		proxyURL = fmt.Sprintf(SOCKS5URLAuthFormat, 
+		proxyURL = fmt.Sprintf(SOCKS5URLAuthFormat,
 			m.config.Username, m.config.Password, m.config.Address)
 	}
-	
+
 	u, err := url.Parse(proxyURL)
 	if err != nil {
 		return nil, NewProxyError(ErrTypeConfig, ErrMsgSOCKS5ParseFailed, ErrCodeSOCKS5ParseFailed, err)
 	}
-	
+
 	// 创建基础拨号器
 	baseDial := &net.Dialer{
 		Timeout:   m.config.Timeout,
 		KeepAlive: m.config.KeepAlive,
 	}
-	
+
 	// 创建SOCKS5拨号器
 	var auth *proxy.Auth
 	if u.User != nil {
@@ -163,24 +163,24 @@ func (m *manager) createSOCKS5Dialer() (Dialer, error) {
 			auth.Password = password
 		}
 	}
-	
+
 	socksDialer, err := proxy.SOCKS5(NetworkTCP, u.Host, auth, baseDial)
 	if err != nil {
 		return nil, NewProxyError(ErrTypeConnection, ErrMsgSOCKS5CreateFailed, ErrCodeSOCKS5CreateFailed, err)
 	}
-	
+
 	dialer := &socks5Dialer{
 		dialer: socksDialer,
 		config: m.config,
 		stats:  m.stats,
 	}
-	
+
 	// 更新缓存
 	m.cacheMu.Lock()
 	m.dialerCache[cacheKey] = dialer
 	m.cacheExpiry = time.Now().Add(DefaultCacheExpiry)
 	m.cacheMu.Unlock()
-	
+
 	return dialer, nil
 }
 
@@ -196,7 +196,7 @@ func (m *manager) createHTTPDialer() (Dialer, error) {
 		}
 	}
 	m.cacheMu.RUnlock()
-	
+
 	dialer := &httpDialer{
 		config: m.config,
 		stats:  m.stats,
@@ -205,13 +205,13 @@ func (m *manager) createHTTPDialer() (Dialer, error) {
 			KeepAlive: m.config.KeepAlive,
 		},
 	}
-	
+
 	// 更新缓存
 	m.cacheMu.Lock()
 	m.dialerCache[cacheKey] = dialer
 	m.cacheExpiry = time.Now().Add(DefaultCacheExpiry)
 	m.cacheMu.Unlock()
-	
+
 	return dialer, nil
 }
 
@@ -228,25 +228,25 @@ func (d *directDialer) Dial(network, address string) (net.Conn, error) {
 func (d *directDialer) DialContext(ctx context.Context, network, address string) (net.Conn, error) {
 	start := time.Now()
 	atomic.AddInt64(&d.stats.TotalConnections, 1)
-	
+
 	dialer := &net.Dialer{
 		Timeout: d.timeout,
 	}
-	
+
 	conn, err := dialer.DialContext(ctx, network, address)
-	
+
 	duration := time.Since(start)
 	d.stats.LastConnectTime = start
-	
+
 	if err != nil {
 		atomic.AddInt64(&d.stats.FailedConnections, 1)
 		d.stats.LastError = err.Error()
 		return nil, NewProxyError(ErrTypeConnection, ErrMsgDirectConnFailed, ErrCodeDirectConnFailed, err)
 	}
-	
+
 	atomic.AddInt64(&d.stats.ActiveConnections, 1)
 	d.updateAverageConnectTime(duration)
-	
+
 	return &trackedConn{
 		Conn:  conn,
 		stats: d.stats,
@@ -267,17 +267,17 @@ func (s *socks5Dialer) Dial(network, address string) (net.Conn, error) {
 func (s *socks5Dialer) DialContext(ctx context.Context, network, address string) (net.Conn, error) {
 	start := time.Now()
 	atomic.AddInt64(&s.stats.TotalConnections, 1)
-	
+
 	// 创建一个带超时的上下文
 	dialCtx, cancel := context.WithTimeout(ctx, s.config.Timeout)
 	defer cancel()
-	
+
 	// 使用goroutine处理拨号，以支持取消
 	connChan := make(chan struct {
 		conn net.Conn
 		err  error
 	}, 1)
-	
+
 	go func() {
 		conn, err := s.dialer.Dial(network, address)
 		select {
@@ -291,7 +291,7 @@ func (s *socks5Dialer) DialContext(ctx context.Context, network, address string)
 		}{conn, err}:
 		}
 	}()
-	
+
 	select {
 	case <-dialCtx.Done():
 		atomic.AddInt64(&s.stats.FailedConnections, 1)
@@ -300,16 +300,16 @@ func (s *socks5Dialer) DialContext(ctx context.Context, network, address string)
 	case result := <-connChan:
 		duration := time.Since(start)
 		s.stats.LastConnectTime = start
-		
+
 		if result.err != nil {
 			atomic.AddInt64(&s.stats.FailedConnections, 1)
 			s.stats.LastError = result.err.Error()
 			return nil, NewProxyError(ErrTypeConnection, ErrMsgSOCKS5ConnFailed, ErrCodeSOCKS5ConnFailed, result.err)
 		}
-		
+
 		atomic.AddInt64(&s.stats.ActiveConnections, 1)
 		s.updateAverageConnectTime(duration)
-		
+
 		return &trackedConn{
 			Conn:  result.conn,
 			stats: s.stats,
@@ -335,4 +335,3 @@ func (s *socks5Dialer) updateAverageConnectTime(duration time.Duration) {
 		s.stats.AverageConnectTime = (s.stats.AverageConnectTime + duration) / 2
 	}
 }
-

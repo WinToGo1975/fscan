@@ -10,42 +10,42 @@ import (
 
 // LogEntry 日志条目
 type LogEntry struct {
-	Level     LogLevel              `json:"level"`
-	Time      time.Time             `json:"time"`
-	Content   string                `json:"content"`
-	Source    string                `json:"source"`
-	Metadata  map[string]interface{} `json:"metadata"`
+	Level    LogLevel               `json:"level"`
+	Time     time.Time              `json:"time"`
+	Content  string                 `json:"content"`
+	Source   string                 `json:"source"`
+	Metadata map[string]interface{} `json:"metadata"`
 }
 
 // LoggerConfig 日志器配置
 type LoggerConfig struct {
-	Level         LogLevel              `json:"level"`
-	EnableColor   bool                  `json:"enable_color"`
-	SlowOutput    bool                  `json:"slow_output"`
-	ShowProgress  bool                  `json:"show_progress"`
-	StartTime     time.Time             `json:"start_time"`
-	LevelColors   map[LogLevel]interface{} `json:"-"`
+	Level        LogLevel                 `json:"level"`
+	EnableColor  bool                     `json:"enable_color"`
+	SlowOutput   bool                     `json:"slow_output"`
+	ShowProgress bool                     `json:"show_progress"`
+	StartTime    time.Time                `json:"start_time"`
+	LevelColors  map[LogLevel]interface{} `json:"-"`
 }
 
 // DefaultLoggerConfig 默认日志器配置
 func DefaultLoggerConfig() *LoggerConfig {
 	return &LoggerConfig{
-		Level:       DefaultLevel,
-		EnableColor: DefaultEnableColor,
-		SlowOutput:  DefaultSlowOutput,
+		Level:        DefaultLevel,
+		EnableColor:  DefaultEnableColor,
+		SlowOutput:   DefaultSlowOutput,
 		ShowProgress: DefaultShowProgress,
-		StartTime:   time.Now(),
-		LevelColors: GetDefaultLevelColors(),
+		StartTime:    time.Now(),
+		LevelColors:  GetDefaultLevelColors(),
 	}
 }
 
 // Logger 简化的日志管理器
 type Logger struct {
-	mu               sync.RWMutex
-	config           *LoggerConfig
-	startTime        time.Time
+	mu                sync.RWMutex
+	config            *LoggerConfig
+	startTime         time.Time
 	coordinatedOutput func(string)
-	initialized      bool
+	initialized       bool
 }
 
 // NewLogger 创建新的日志管理器

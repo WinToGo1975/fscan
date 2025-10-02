@@ -21,28 +21,28 @@ func init() {
 func loadAllMessages() {
 	// 加载核心系统消息
 	AddMessages(messages.CoreMessages)
-	
+
 	// 加载解析相关消息
 	AddMessages(messages.ParseMessages)
-	
+
 	// 加载配置相关消息
 	AddMessages(messages.ConfigMessages)
-	
+
 	// 加载扫描相关消息
 	AddMessages(messages.ScanMessages)
-	
+
 	// 加载网络相关消息
 	AddMessages(messages.NetworkMessages)
-	
+
 	// 加载输出相关消息
 	AddMessages(messages.OutputMessages)
-	
+
 	// 加载通用错误消息
 	AddMessages(messages.ErrorMessages)
-	
+
 	// 加载命令行参数消息
 	AddMessages(messages.FlagMessages)
-	
+
 	// 加载插件相关消息
 	AddMessages(messages.PluginMessages)
 }
