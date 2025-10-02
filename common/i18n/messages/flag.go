@@ -18,6 +18,10 @@ var FlagMessages = map[string]map[string]string{
 		LangZH: "排除主机",
 		LangEN: "Exclude hosts",
 	},
+	"flag_exclude_hosts_file": {
+		LangZH: "排除主机文件",
+		LangEN: "Exclude hosts file",
+	},
 	"flag_ports": {
 		LangZH: "端口: 默认1000个常用端口",
 		LangEN: "Ports: default 1000 common ports",

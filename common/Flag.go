@@ -17,12 +17,13 @@ import (
 //   - PacketRateLimit: 每分钟最大发包次数
 //   - MaxPacketCount: 整个程序最大发包总数
 var (
-	ExcludeHosts string
-	Ports        string
-	ExcludePorts string
-	AddPorts     string
-	HostsFile    string
-	PortsFile    string
+	ExcludeHosts     string
+	ExcludeHostsFile string
+	Ports            string
+	ExcludePorts     string
+	AddPorts         string
+	HostsFile        string
+	PortsFile        string
 
 	GlobalTimeout int64
 	// EnableFingerprint 已删除：服务指纹识别默认启用
@@ -149,6 +150,7 @@ func Flag(Info *HostInfo) {
 	// ═════════════════════════════════════════════════
 	flag.StringVar(&Info.Host, "h", "", i18n.GetText("flag_host"))
 	flag.StringVar(&ExcludeHosts, "eh", "", i18n.GetText("flag_exclude_hosts"))
+	flag.StringVar(&ExcludeHostsFile, "ehf", "", i18n.GetText("flag_exclude_hosts_file"))
 	flag.StringVar(&Ports, "p", config.MainPorts, i18n.GetText("flag_ports"))
 	flag.StringVar(&ExcludePorts, "ep", "", i18n.GetText("flag_exclude_ports"))
 	flag.StringVar(&HostsFile, "hf", "", i18n.GetText("flag_hosts_file"))

@@ -68,9 +68,10 @@ func NewTargetParser(fileReader *FileReader, options *TargetParserOptions) *Targ
 // TargetInput 目标输入参数
 type TargetInput struct {
 	// 主机相关
-	Host         string `json:"host"`
-	HostsFile    string `json:"hosts_file"`
-	ExcludeHosts string `json:"exclude_hosts"`
+	Host              string `json:"host"`
+	HostsFile         string `json:"hosts_file"`
+	ExcludeHosts      string `json:"exclude_hosts"`
+	ExcludeHostsFile  string `json:"exclude_hosts_file"`
 	
 	// 端口相关
 	Ports        string `json:"ports"`
@@ -220,13 +221,38 @@ func (tp *TargetParser) parseHosts(input *TargetInput) ([]string, []error, []str
 	}
 
 	// 处理排除主机
+	var excludeList []string
+
+	// 从命令行参数读取排除主机
 	if input.ExcludeHosts != "" {
-		excludeList, err := tp.parseHostList(input.ExcludeHosts)
+		cmdExclude, err := tp.parseHostList(input.ExcludeHosts)
 		if err != nil {
 			warnings = append(warnings, fmt.Sprintf("排除主机解析失败: %s", err.Error()))
 		} else {
-			hosts = tp.excludeHosts(hosts, excludeList)
+			excludeList = append(excludeList, cmdExclude...)
 		}
+	}
+
+	// 从文件读取排除主机
+	if input.ExcludeHostsFile != "" {
+		fileResult, err := tp.fileReader.ReadFile(input.ExcludeHostsFile)
+		if err != nil {
+			warnings = append(warnings, fmt.Sprintf("读取排除主机文件失败: %s", err.Error()))
+		} else {
+			for i, line := range fileResult.Lines {
+				fileExclude, err := tp.parseHostList(line)
+				if err != nil {
+					warnings = append(warnings, fmt.Sprintf("排除主机文件第%d行解析失败: %s", i+1, err.Error()))
+				} else {
+					excludeList = append(excludeList, fileExclude...)
+				}
+			}
+		}
+	}
+
+	// 应用排除列表
+	if len(excludeList) > 0 {
+		hosts = tp.excludeHosts(hosts, excludeList)
 	}
 
 	// 去重和验证，同时分离host:port格式
