@@ -116,7 +116,7 @@ func (p *WinSchTaskPlugin) Scan(ctx context.Context, info *common.HostInfo) *Sca
 func (p *WinSchTaskPlugin) createScheduledTaskPersistence(pePath string) ([]string, error) {
 	absPath, err := filepath.Abs(pePath)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get absolute path: %v", err)
+		return nil, fmt.Errorf("failed to get absolute path: %w", err)
 	}
 
 	var scheduledTasks []string

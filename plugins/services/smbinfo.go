@@ -47,7 +47,7 @@ func (p *SMBInfoPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanRe
 		return &ScanResult{
 			Success: false,
 			Service: "smbinfo",
-			Error:   fmt.Errorf("连接失败: %v", err),
+			Error:   fmt.Errorf("连接失败: %w", err),
 		}
 	}
 	defer conn.Close()
@@ -182,7 +182,7 @@ func (p *SMBInfoPlugin) collectSMBInfo(conn net.Conn, target string) (*SMBInfo, 
 	// 首先尝试SMBv1协商
 	_, err := conn.Write(smbv1Negotiate1)
 	if err != nil {
-		return nil, fmt.Errorf("发送SMBv1协商包失败: %v", err)
+		return nil, fmt.Errorf("发送SMBv1协商包失败: %w", err)
 	}
 
 	// 读取SMBv1协商响应
@@ -206,12 +206,12 @@ func (p *SMBInfoPlugin) handleSMBv1(conn net.Conn, target string) (*SMBInfo, err
 	// 发送Session Setup请求
 	_, err := conn.Write(smbv1SessionSetup)
 	if err != nil {
-		return nil, fmt.Errorf("发送SMBv1 Session Setup失败: %v", err)
+		return nil, fmt.Errorf("发送SMBv1 Session Setup失败: %w", err)
 	}
 
 	ret, err := p.readBytes(conn)
 	if err != nil || len(ret) < 45 {
-		return nil, fmt.Errorf("读取SMBv1 Session Setup响应失败: %v", err)
+		return nil, fmt.Errorf("读取SMBv1 Session Setup响应失败: %w", err)
 	}
 
 	info := &SMBInfo{
@@ -256,7 +256,7 @@ func (p *SMBInfoPlugin) handleSMBv2(target string) (*SMBInfo, error) {
 	// WrapperTcpWithTimeout内部已包含发包限制检查
 	conn2, err := common.WrapperTcpWithTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
 	if err != nil {
-		return nil, fmt.Errorf("SMBv2连接失败: %v", err)
+		return nil, fmt.Errorf("SMBv2连接失败: %w", err)
 	}
 	defer conn2.Close()
 
@@ -265,12 +265,12 @@ func (p *SMBInfoPlugin) handleSMBv2(target string) (*SMBInfo, error) {
 	// 发送SMBv2协商包
 	_, err = conn2.Write(smbv2Negotiate1)
 	if err != nil {
-		return nil, fmt.Errorf("发送SMBv2协商包失败: %v", err)
+		return nil, fmt.Errorf("发送SMBv2协商包失败: %w", err)
 	}
 
 	r2, err := p.readBytes(conn2)
 	if err != nil {
-		return nil, fmt.Errorf("读取SMBv2协商响应失败: %v", err)
+		return nil, fmt.Errorf("读取SMBv2协商响应失败: %w", err)
 	}
 
 	// 构建NTLM数据包
@@ -286,23 +286,23 @@ func (p *SMBInfoPlugin) handleSMBv2(target string) (*SMBInfo, error) {
 	// 发送Session Setup
 	_, err = conn2.Write(smbv2SessionSetup1)
 	if err != nil {
-		return nil, fmt.Errorf("发送SMBv2 Session Setup失败: %v", err)
+		return nil, fmt.Errorf("发送SMBv2 Session Setup失败: %w", err)
 	}
 
 	_, err = p.readBytes(conn2)
 	if err != nil {
-		return nil, fmt.Errorf("读取SMBv2 Session Setup响应失败: %v", err)
+		return nil, fmt.Errorf("读取SMBv2 Session Setup响应失败: %w", err)
 	}
 
 	// 发送NTLM协商包
 	_, err = conn2.Write(ntlmData)
 	if err != nil {
-		return nil, fmt.Errorf("发送SMBv2 NTLM包失败: %v", err)
+		return nil, fmt.Errorf("发送SMBv2 NTLM包失败: %w", err)
 	}
 
 	ret, err := p.readBytes(conn2)
 	if err != nil {
-		return nil, fmt.Errorf("读取SMBv2 NTLM响应失败: %v", err)
+		return nil, fmt.Errorf("读取SMBv2 NTLM响应失败: %w", err)
 	}
 
 	ntlmOff := bytes.Index(ret, []byte("NTLMSSP"))

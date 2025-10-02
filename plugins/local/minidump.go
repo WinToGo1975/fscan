@@ -198,17 +198,17 @@ func (p *MiniDumpPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanR
 func (p *MiniDumpPlugin) loadSystemDLLs() error {
 	kernel32, err := syscall.LoadDLL("kernel32.dll")
 	if err != nil {
-		return fmt.Errorf("加载 kernel32.dll 失败: %v", err)
+		return fmt.Errorf("加载 kernel32.dll 失败: %w", err)
 	}
 
 	dbghelp, err := syscall.LoadDLL("Dbghelp.dll")
 	if err != nil {
-		return fmt.Errorf("加载 Dbghelp.dll 失败: %v", err)
+		return fmt.Errorf("加载 Dbghelp.dll 失败: %w", err)
 	}
 
 	advapi32, err := syscall.LoadDLL("advapi32.dll")
 	if err != nil {
-		return fmt.Errorf("加载 advapi32.dll 失败: %v", err)
+		return fmt.Errorf("加载 advapi32.dll 失败: %w", err)
 	}
 
 	p.kernel32 = kernel32
@@ -255,13 +255,13 @@ func (pm *ProcessManager) findProcess(name string) (uint32, error) {
 func (pm *ProcessManager) createProcessSnapshot() (uintptr, error) {
 	proc, err := pm.kernel32.FindProc("CreateToolhelp32Snapshot")
 	if err != nil {
-		return 0, fmt.Errorf("查找CreateToolhelp32Snapshot函数失败: %v", err)
+		return 0, fmt.Errorf("查找CreateToolhelp32Snapshot函数失败: %w", err)
 	}
 
 	handle, _, err := proc.Call(uintptr(TH32CS_SNAPPROCESS), 0)
 	if handle == uintptr(INVALID_HANDLE_VALUE) {
 		lastError := windows.GetLastError()
-		return 0, fmt.Errorf("创建进程快照失败: %v (LastError: %d)", err, lastError)
+		return 0, fmt.Errorf("创建进程快照失败: %w (LastError: %d)", err, lastError)
 	}
 	return handle, nil
 }
@@ -273,17 +273,17 @@ func (pm *ProcessManager) findProcessInSnapshot(snapshot uintptr, name string) (
 
 	proc32First, err := pm.kernel32.FindProc("Process32FirstW")
 	if err != nil {
-		return 0, fmt.Errorf("查找Process32FirstW函数失败: %v", err)
+		return 0, fmt.Errorf("查找Process32FirstW函数失败: %w", err)
 	}
 
 	proc32Next, err := pm.kernel32.FindProc("Process32NextW")
 	if err != nil {
-		return 0, fmt.Errorf("查找Process32NextW函数失败: %v", err)
+		return 0, fmt.Errorf("查找Process32NextW函数失败: %w", err)
 	}
 
 	lstrcmpi, err := pm.kernel32.FindProc("lstrcmpiW")
 	if err != nil {
-		return 0, fmt.Errorf("查找lstrcmpiW函数失败: %v", err)
+		return 0, fmt.Errorf("查找lstrcmpiW函数失败: %w", err)
 	}
 
 	ret, _, _ := proc32First.Call(snapshot, uintptr(unsafe.Pointer(&pe32)))
@@ -295,7 +295,7 @@ func (pm *ProcessManager) findProcessInSnapshot(snapshot uintptr, name string) (
 	for {
 		namePtr, err := syscall.UTF16PtrFromString(name)
 		if err != nil {
-			return 0, fmt.Errorf("转换进程名失败: %v", err)
+			return 0, fmt.Errorf("转换进程名失败: %w", err)
 		}
 
 		ret, _, _ = lstrcmpi.Call(
@@ -326,7 +326,7 @@ func (pm *ProcessManager) elevatePrivileges() error {
 	var token syscall.Token
 	err = syscall.OpenProcessToken(handle, syscall.TOKEN_ADJUST_PRIVILEGES|syscall.TOKEN_QUERY, &token)
 	if err != nil {
-		return fmt.Errorf("打开进程令牌失败: %v", err)
+		return fmt.Errorf("打开进程令牌失败: %w", err)
 	}
 	defer token.Close()
 
@@ -339,7 +339,7 @@ func (pm *ProcessManager) elevatePrivileges() error {
 		uintptr(unsafe.Pointer(&tokenPrivileges.Privileges[0].Luid)),
 	)
 	if ret == 0 {
-		return fmt.Errorf("查找特权值失败: %v", err)
+		return fmt.Errorf("查找特权值失败: %w", err)
 	}
 
 	tokenPrivileges.PrivilegeCount = 1
@@ -353,7 +353,7 @@ func (pm *ProcessManager) elevatePrivileges() error {
 		0, 0, 0,
 	)
 	if ret == 0 {
-		return fmt.Errorf("调整令牌特权失败: %v", err)
+		return fmt.Errorf("调整令牌特权失败: %w", err)
 	}
 
 	return nil
@@ -401,7 +401,7 @@ func (pm *ProcessManager) dumpProcess(pid uint32, outputPath string) error {
 
 	miniDumpWriteDump, err := pm.dbghelp.FindProc("MiniDumpWriteDump")
 	if err != nil {
-		return fmt.Errorf("查找MiniDumpWriteDump函数失败: %v", err)
+		return fmt.Errorf("查找MiniDumpWriteDump函数失败: %w", err)
 	}
 
 	// 转储类型标志
@@ -445,7 +445,7 @@ func (pm *ProcessManager) dumpProcess(pid uint32, outputPath string) error {
 
 		if ret == 0 {
 			lastError = windows.GetLastError()
-			return fmt.Errorf("写入转储文件失败: %v (LastError: %d)", callErr, lastError)
+			return fmt.Errorf("写入转储文件失败: %w (LastError: %d)", callErr, lastError)
 		}
 	}
 
@@ -456,7 +456,7 @@ func (pm *ProcessManager) dumpProcess(pid uint32, outputPath string) error {
 func (pm *ProcessManager) openProcess(pid uint32) (uintptr, error) {
 	proc, err := pm.kernel32.FindProc("OpenProcess")
 	if err != nil {
-		return 0, fmt.Errorf("查找OpenProcess函数失败: %v", err)
+		return 0, fmt.Errorf("查找OpenProcess函数失败: %w", err)
 	}
 
 	handle, _, callErr := proc.Call(uintptr(PROCESS_ALL_ACCESS), 0, uintptr(pid))
@@ -476,7 +476,7 @@ func (pm *ProcessManager) createDumpFile(path string) (uintptr, error) {
 
 	createFile, err := pm.kernel32.FindProc("CreateFileW")
 	if err != nil {
-		return 0, fmt.Errorf("查找CreateFileW函数失败: %v", err)
+		return 0, fmt.Errorf("查找CreateFileW函数失败: %w", err)
 	}
 
 	handle, _, callErr := createFile.Call(

@@ -119,7 +119,7 @@ func (p *KeyloggerPlugin) startKeylogging(ctx context.Context) error {
 	}
 
 	if err != nil {
-		return fmt.Errorf("键盘记录失败: %v", err)
+		return fmt.Errorf("键盘记录失败: %w", err)
 	}
 
 	// 保存到文件
@@ -134,7 +134,7 @@ func (p *KeyloggerPlugin) startKeylogging(ctx context.Context) error {
 func (p *KeyloggerPlugin) checkOutputFilePermissions() error {
 	file, err := os.OpenFile(p.outputFile, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0600)
 	if err != nil {
-		return fmt.Errorf("无法创建输出文件 %s: %v", p.outputFile, err)
+		return fmt.Errorf("无法创建输出文件 %s: %w", p.outputFile, err)
 	}
 	file.Close()
 	return nil
@@ -176,7 +176,7 @@ func (p *KeyloggerPlugin) saveKeysToFile() error {
 
 	file, err := os.OpenFile(p.outputFile, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0600)
 	if err != nil {
-		return fmt.Errorf("无法打开输出文件: %v", err)
+		return fmt.Errorf("无法打开输出文件: %w", err)
 	}
 	defer file.Close()
 
@@ -188,13 +188,13 @@ func (p *KeyloggerPlugin) saveKeysToFile() error {
 	header += fmt.Sprintf("========================\n\n")
 
 	if _, err := file.WriteString(header); err != nil {
-		return fmt.Errorf("写入头部信息失败: %v", err)
+		return fmt.Errorf("写入头部信息失败: %w", err)
 	}
 
 	// 写入键盘记录
 	for _, entry := range p.keyBuffer {
 		if _, err := file.WriteString(entry + "\n"); err != nil {
-			return fmt.Errorf("写入键盘记录失败: %v", err)
+			return fmt.Errorf("写入键盘记录失败: %w", err)
 		}
 	}
 

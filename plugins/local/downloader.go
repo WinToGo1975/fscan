@@ -153,20 +153,20 @@ func (p *DownloaderPlugin) checkSavePathPermissions() error {
 		var err error
 		saveDir, err = os.Getwd()
 		if err != nil {
-			return fmt.Errorf("获取当前目录失败: %v", err)
+			return fmt.Errorf("获取当前目录失败: %w", err)
 		}
 		p.savePath = filepath.Join(saveDir, filepath.Base(p.savePath))
 	}
 
 	// 确保目录存在
 	if err := os.MkdirAll(saveDir, 0755); err != nil {
-		return fmt.Errorf("创建保存目录失败: %v", err)
+		return fmt.Errorf("创建保存目录失败: %w", err)
 	}
 
 	// 检查写入权限
 	testFile := filepath.Join(saveDir, ".fscan_write_test")
 	if file, err := os.Create(testFile); err != nil {
-		return fmt.Errorf("保存目录无写入权限: %v", err)
+		return fmt.Errorf("保存目录无写入权限: %w", err)
 	} else {
 		_ = file.Close() // 测试文件，Close错误可忽略
 		_ = os.Remove(testFile)
@@ -187,7 +187,7 @@ func (p *DownloaderPlugin) downloadFile(ctx context.Context) (map[string]interfa
 	// 创建请求
 	req, err := http.NewRequestWithContext(ctx, "GET", p.downloadURL, nil)
 	if err != nil {
-		return nil, fmt.Errorf("创建HTTP请求失败: %v", err)
+		return nil, fmt.Errorf("创建HTTP请求失败: %w", err)
 	}
 
 	// 设置User-Agent
@@ -196,7 +196,7 @@ func (p *DownloaderPlugin) downloadFile(ctx context.Context) (map[string]interfa
 	// 发送请求
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("HTTP请求失败: %v", err)
+		return nil, fmt.Errorf("HTTP请求失败: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }() // HTTP响应体，Close错误可安全忽略
 
@@ -215,7 +215,7 @@ func (p *DownloaderPlugin) downloadFile(ctx context.Context) (map[string]interfa
 	// 创建保存文件
 	outFile, err := os.Create(p.savePath)
 	if err != nil {
-		return nil, fmt.Errorf("创建保存文件失败: %v", err)
+		return nil, fmt.Errorf("创建保存文件失败: %w", err)
 	}
 	defer func() { _ = outFile.Close() }() // 文件资源清理，Close错误可安全忽略
 
@@ -227,7 +227,7 @@ func (p *DownloaderPlugin) downloadFile(ctx context.Context) (map[string]interfa
 	if err != nil {
 		// 清理部分下载的文件
 		_ = os.Remove(p.savePath) // 清理临时文件，Remove错误可忽略
-		return nil, fmt.Errorf("文件下载失败: %v", err)
+		return nil, fmt.Errorf("文件下载失败: %w", err)
 	}
 
 	downloadTime := time.Since(startTime)

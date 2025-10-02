@@ -161,7 +161,7 @@ func (p *NetBIOSPlugin) queryNetBIOSNames(host string) (*NetBIOSInfo, error) {
 
 	conn, err := net.DialTimeout("udp", target, time.Duration(common.Timeout)*time.Second)
 	if err != nil {
-		return nil, fmt.Errorf("连接NetBIOS名称服务失败: %v", err)
+		return nil, fmt.Errorf("连接NetBIOS名称服务失败: %w", err)
 	}
 	common.IncrementUDPPacketCount()
 	defer conn.Close()
@@ -170,13 +170,13 @@ func (p *NetBIOSPlugin) queryNetBIOSNames(host string) (*NetBIOSInfo, error) {
 
 	_, err = conn.Write(queryPacket)
 	if err != nil {
-		return nil, fmt.Errorf("发送NetBIOS查询失败: %v", err)
+		return nil, fmt.Errorf("发送NetBIOS查询失败: %w", err)
 	}
 
 	response := make([]byte, 1024)
 	n, err := conn.Read(response)
 	if err != nil {
-		return nil, fmt.Errorf("读取NetBIOS响应失败: %v", err)
+		return nil, fmt.Errorf("读取NetBIOS响应失败: %w", err)
 	}
 
 	return p.parseNetBIOSNames(response[:n])
@@ -188,7 +188,7 @@ func (p *NetBIOSPlugin) queryNetBIOSSession(host string) (*NetBIOSInfo, error) {
 
 	conn, err := common.WrapperTcpWithTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
 	if err != nil {
-		return nil, fmt.Errorf("连接NetBIOS会话服务失败: %v", err)
+		return nil, fmt.Errorf("连接NetBIOS会话服务失败: %w", err)
 	}
 	defer conn.Close()
 
@@ -209,13 +209,13 @@ func (p *NetBIOSPlugin) queryNetBIOSSession(host string) (*NetBIOSInfo, error) {
 
 	_, err = conn.Write(smbNegotiate1)
 	if err != nil {
-		return nil, fmt.Errorf("发送SMB协商1失败: %v", err)
+		return nil, fmt.Errorf("发送SMB协商1失败: %w", err)
 	}
 
 	response1 := make([]byte, 1024)
 	_, err = conn.Read(response1)
 	if err != nil {
-		return nil, fmt.Errorf("读取SMB协商1响应失败: %v", err)
+		return nil, fmt.Errorf("读取SMB协商1响应失败: %w", err)
 	}
 
 	// 发送Session Setup请求
@@ -241,13 +241,13 @@ func (p *NetBIOSPlugin) queryNetBIOSSession(host string) (*NetBIOSInfo, error) {
 
 	_, err = conn.Write(smbSessionSetup)
 	if err != nil {
-		return nil, fmt.Errorf("发送SMB Session Setup失败: %v", err)
+		return nil, fmt.Errorf("发送SMB Session Setup失败: %w", err)
 	}
 
 	response2 := make([]byte, 2048)
 	n, err := conn.Read(response2)
 	if err != nil {
-		return nil, fmt.Errorf("读取SMB Session Setup响应失败: %v", err)
+		return nil, fmt.Errorf("读取SMB Session Setup响应失败: %w", err)
 	}
 
 	return p.parseNetBIOSSession(response2[:n])

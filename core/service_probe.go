@@ -1,6 +1,7 @@
 package core
 
 import (
+	"errors"
 	"fmt"
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/core/portfinger"
@@ -614,7 +615,7 @@ func readFromConn(conn net.Conn) ([]byte, error) {
 			if len(result) > 0 {
 				return result, nil
 			}
-			if err == io.EOF {
+			if errors.Is(err, io.EOF) {
 				return result, nil
 			}
 			return result, err

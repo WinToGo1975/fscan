@@ -325,7 +325,7 @@ func (p *ActiveMQPlugin) authenticateSTOMP(conn net.Conn, username, password str
 	conn.SetWriteDeadline(time.Now().Add(timeout))
 	if _, err := conn.Write([]byte(stompConnect)); err != nil {
 		common.LogDebug(fmt.Sprintf("ActiveMQ STOMP发送失败: %v", err))
-		return false, fmt.Errorf("STOMP请求发送失败: %v", err)
+		return false, fmt.Errorf("STOMP请求发送失败: %w", err)
 	}
 
 	conn.SetReadDeadline(time.Now().Add(timeout))
@@ -333,7 +333,7 @@ func (p *ActiveMQPlugin) authenticateSTOMP(conn net.Conn, username, password str
 	n, err := conn.Read(response)
 	if err != nil {
 		common.LogDebug(fmt.Sprintf("ActiveMQ STOMP读取失败: %v", err))
-		return false, fmt.Errorf("STOMP响应读取失败: %v", err)
+		return false, fmt.Errorf("STOMP响应读取失败: %w", err)
 	}
 	if n == 0 {
 		common.LogDebug("ActiveMQ STOMP无响应数据")
@@ -396,7 +396,7 @@ func (p *ActiveMQPlugin) identifyService(info *common.HostInfo) *ScanResult {
 		return &ScanResult{
 			Success: false,
 			Service: "activemq",
-			Error:   fmt.Errorf("无法发送STOMP请求: %v", err),
+			Error:   fmt.Errorf("无法发送STOMP请求: %w", err),
 		}
 	}
 
@@ -408,7 +408,7 @@ func (p *ActiveMQPlugin) identifyService(info *common.HostInfo) *ScanResult {
 		return &ScanResult{
 			Success: false,
 			Service: "activemq",
-			Error:   fmt.Errorf("无法读取响应: %v", err),
+			Error:   fmt.Errorf("无法读取响应: %w", err),
 		}
 	}
 	if n == 0 {

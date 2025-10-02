@@ -1,6 +1,7 @@
 package common
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
@@ -350,7 +351,7 @@ func WaitForPacketLimit() error {
 		
 		// 如果是总数限制，直接返回错误
 		if MaxPacketCount > 0 && strings.Contains(reason, "最大发包数量") {
-			return fmt.Errorf(reason)
+			return errors.New(reason)
 		}
 		
 		// 如果等待超时，返回错误

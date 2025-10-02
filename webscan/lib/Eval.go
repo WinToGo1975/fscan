@@ -6,6 +6,7 @@ import (
 	"crypto/md5"
 	"encoding/base64"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"github.com/google/cel-go/cel"
 	"github.com/google/cel-go/checker/decls"
@@ -780,7 +781,7 @@ func ParseResponse(oResp *http.Response) (*Response, error) {
 func getRespBody(oResp *http.Response) ([]byte, error) {
 	// 读取原始响应体
 	body, err := io.ReadAll(oResp.Body)
-	if err != nil && err != io.EOF && len(body) == 0 {
+	if err != nil && !errors.Is(err, io.EOF) && len(body) == 0 {
 		return nil, err
 	}
 
@@ -793,7 +794,7 @@ func getRespBody(oResp *http.Response) ([]byte, error) {
 		defer reader.Close()
 
 		decompressed, err := io.ReadAll(reader)
-		if err != nil && err != io.EOF && len(decompressed) == 0 {
+		if err != nil && !errors.Is(err, io.EOF) && len(decompressed) == 0 {
 			return nil, err
 		}
 		if len(decompressed) == 0 && len(body) != 0 {

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
-	
+
 	"github.com/shadow1ng/fscan/common"
 )
 
@@ -94,7 +94,6 @@ func (p *Probe) getSoftMatch(data string) (softMatch Match, err error) {
 	return softMatch, nil
 }
 
-
 // MatchPattern 检查响应是否与匹配规则匹配
 func (m *Match) MatchPattern(response []byte) bool {
 	if m.PatternCompiled == nil {
@@ -116,5 +115,3 @@ func (m *Match) MatchPattern(response []byte) bool {
 
 	return matched
 }
-
-

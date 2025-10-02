@@ -116,7 +116,7 @@ func (p *WinRegistryPlugin) Scan(ctx context.Context, info *common.HostInfo) *Sc
 func (p *WinRegistryPlugin) createRegistryPersistence(pePath string) ([]string, error) {
 	absPath, err := filepath.Abs(pePath)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get absolute path: %v", err)
+		return nil, fmt.Errorf("failed to get absolute path: %w", err)
 	}
 
 	var registryEntries []string

@@ -353,7 +353,7 @@ func (p *RabbitMQPlugin) testAMQPProtocol(ctx context.Context, info *common.Host
 		return &plugins.Result{
 			Success: false,
 			Service: "rabbitmq",
-			Error:   fmt.Errorf("发送AMQP握手失败: %v", err),
+			Error:   fmt.Errorf("发送AMQP握手失败: %w", err),
 		}
 	}
 
@@ -366,7 +366,7 @@ func (p *RabbitMQPlugin) testAMQPProtocol(ctx context.Context, info *common.Host
 		return &plugins.Result{
 			Success: false,
 			Service: "rabbitmq",
-			Error:   fmt.Errorf("读取AMQP响应失败: %v", err),
+			Error:   fmt.Errorf("读取AMQP响应失败: %w", err),
 		}
 	}
 

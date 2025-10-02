@@ -3,6 +3,7 @@ package local
 import (
 	"bufio"
 	"context"
+	"errors"
 	"fmt"
 	"net"
 	"os"
@@ -76,7 +77,7 @@ func (p *ForwardShellPlugin) startForwardShellServer(ctx context.Context, port i
 	// 监听指定端口
 	listener, err := net.Listen("tcp", fmt.Sprintf("0.0.0.0:%d", port))
 	if err != nil {
-		return fmt.Errorf("监听端口失败: %v", err)
+		return fmt.Errorf("监听端口失败: %w", err)
 	}
 	defer listener.Close()
 
@@ -104,7 +105,8 @@ func (p *ForwardShellPlugin) startForwardShellServer(ctx context.Context, port i
 
 		conn, err := listener.Accept()
 		if err != nil {
-			if netErr, ok := err.(net.Error); ok && netErr.Timeout() {
+			var netErr net.Error
+			if errors.As(err, &netErr) && netErr.Timeout() {
 				continue
 			}
 			common.LogError(fmt.Sprintf("接受连接失败: %v", err))

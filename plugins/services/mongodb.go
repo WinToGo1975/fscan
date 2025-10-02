@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -383,7 +384,7 @@ func (p *MongoDBPlugin) checkMongoAuth(ctx context.Context, address string, pack
 	// WrapperTcpWithTimeout内部已包含发包限制检查
 	conn, err := common.WrapperTcpWithTimeout("tcp", address, time.Duration(common.Timeout)*time.Second)
 	if err != nil {
-		return "", fmt.Errorf("连接失败: %v", err)
+		return "", fmt.Errorf("连接失败: %w", err)
 	}
 	defer conn.Close()
 
@@ -396,12 +397,12 @@ func (p *MongoDBPlugin) checkMongoAuth(ctx context.Context, address string, pack
 
 	// 设置读写超时
 	if err := conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second)); err != nil {
-		return "", fmt.Errorf("设置超时失败: %v", err)
+		return "", fmt.Errorf("设置超时失败: %w", err)
 	}
 
 	// 发送查询包
 	if _, err := conn.Write(packet); err != nil {
-		return "", fmt.Errorf("发送查询失败: %v", err)
+		return "", fmt.Errorf("发送查询失败: %w", err)
 	}
 
 	// 再次检查上下文是否已取消
@@ -414,8 +415,8 @@ func (p *MongoDBPlugin) checkMongoAuth(ctx context.Context, address string, pack
 	// 读取响应
 	reply := make([]byte, 2048)
 	count, err := conn.Read(reply)
-	if err != nil && err != io.EOF {
-		return "", fmt.Errorf("读取响应失败: %v", err)
+	if err != nil && !errors.Is(err, io.EOF) {
+		return "", fmt.Errorf("读取响应失败: %w", err)
 	}
 
 	if count == 0 {

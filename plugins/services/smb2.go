@@ -475,7 +475,7 @@ func (p *Smb2Plugin) testCredential(ctx context.Context, info *common.HostInfo, 
 		return &ScanResult{
 			Success: false,
 			Service: "smb2",
-			Error:   fmt.Errorf("SMB2认证失败: %v", err),
+			Error:   fmt.Errorf("SMB2认证失败: %w", err),
 		}
 	}
 	defer s.Logoff()

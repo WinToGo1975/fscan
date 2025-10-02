@@ -31,7 +31,7 @@ func ParseIP(host string, filename string, nohosts ...string) ([]string, error) 
 	if filename != "" {
 		fileHosts, fileErr := readHostsFromFile(filename)
 		if fileErr != nil {
-			return nil, fmt.Errorf("读取主机文件失败: %v", fileErr)
+			return nil, fmt.Errorf("读取主机文件失败: %w", fileErr)
 		}
 		hosts = append(hosts, fileHosts...)
 	}
@@ -40,7 +40,7 @@ func ParseIP(host string, filename string, nohosts ...string) ([]string, error) 
 	if host != "" {
 		hostList, hostErr := parseHostString(host)
 		if hostErr != nil {
-			return nil, fmt.Errorf("解析主机失败: %v", hostErr)
+			return nil, fmt.Errorf("解析主机失败: %w", hostErr)
 		}
 		hosts = append(hosts, hostList...)
 	}
@@ -49,7 +49,7 @@ func ParseIP(host string, filename string, nohosts ...string) ([]string, error) 
 	if len(nohosts) > 0 && nohosts[0] != "" {
 		excludeList, excludeErr := parseHostString(nohosts[0])
 		if excludeErr != nil {
-			return nil, fmt.Errorf("解析排除主机失败: %v", excludeErr)
+			return nil, fmt.Errorf("解析排除主机失败: %w", excludeErr)
 		}
 		hosts = excludeHosts(hosts, excludeList)
 	}
@@ -150,14 +150,14 @@ func parseHostString(host string) ([]string, error) {
 		if strings.Contains(h, "/") {
 			cidrHosts, err := parseIPCIDR(h, SimpleMaxHosts)
 			if err != nil {
-				return nil, fmt.Errorf("解析CIDR %s 失败: %v", h, err)
+				return nil, fmt.Errorf("解析CIDR %s 失败: %w", h, err)
 			}
 			hosts = append(hosts, cidrHosts...)
 		} else if strings.Contains(h, "-") && !strings.Contains(h, ":") {
 			// IP范围格式 (如 192.168.1.1-10)
 			rangeHosts, err := parseIPRangeString(h, SimpleMaxHosts)
 			if err != nil {
-				return nil, fmt.Errorf("解析IP范围 %s 失败: %v", h, err)
+				return nil, fmt.Errorf("解析IP范围 %s 失败: %w", h, err)
 			}
 			hosts = append(hosts, rangeHosts...)
 		} else {

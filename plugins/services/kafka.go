@@ -390,7 +390,7 @@ func (p *KafkaPlugin) identifyService(ctx context.Context, info *common.HostInfo
 		return &plugins.Result{
 			Success: false,
 			Service: "kafka",
-			Error:   fmt.Errorf("无法识别为Kafka服务: %v", err),
+			Error:   fmt.Errorf("无法识别为Kafka服务: %w", err),
 		}
 	}
 	common.IncrementTCPSuccessPacketCount()

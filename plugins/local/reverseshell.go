@@ -93,7 +93,7 @@ func (p *ReverseShellPlugin) startNativeReverseShell(ctx context.Context, host s
 	// 连接到目标
 	conn, err := net.Dial("tcp", fmt.Sprintf("%s:%d", host, port))
 	if err != nil {
-		return fmt.Errorf("连接失败: %v", err)
+		return fmt.Errorf("连接失败: %w", err)
 	}
 	defer conn.Close()
 
@@ -132,7 +132,7 @@ func (p *ReverseShellPlugin) startNativeReverseShell(ctx context.Context, host s
 			if err == io.EOF {
 				return nil
 			}
-			return fmt.Errorf("读取命令错误: %v", err)
+			return fmt.Errorf("读取命令错误: %w", err)
 		}
 
 		// 清理命令

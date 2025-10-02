@@ -451,21 +451,21 @@ func (tp *TargetParser) parseHostList(hostStr string) ([]string, error) {
 			// 常用内网段简写
 			cidrHosts, err := tp.parseCIDR(PrivateNetwork192CIDR)
 			if err != nil {
-				return nil, fmt.Errorf("192网段解析失败: %v", err)
+				return nil, fmt.Errorf("192网段解析失败: %w", err)
 			}
 			hosts = append(hosts, cidrHosts...)
 		case item == PrivateNetwork172:
 			// 常用内网段简写
 			cidrHosts, err := tp.parseCIDR(PrivateNetwork172CIDR)
 			if err != nil {
-				return nil, fmt.Errorf("172网段解析失败: %v", err)
+				return nil, fmt.Errorf("172网段解析失败: %w", err)
 			}
 			hosts = append(hosts, cidrHosts...)
 		case item == PrivateNetwork10:
 			// 常用内网段简写
 			cidrHosts, err := tp.parseCIDR(PrivateNetwork10CIDR)
 			if err != nil {
-				return nil, fmt.Errorf("10网段解析失败: %v", err)
+				return nil, fmt.Errorf("10网段解析失败: %w", err)
 			}
 			hosts = append(hosts, cidrHosts...)
 		case strings.HasSuffix(item, "/8"):
@@ -476,14 +476,14 @@ func (tp *TargetParser) parseHostList(hostStr string) ([]string, error) {
 			// CIDR表示法
 			cidrHosts, err := tp.parseCIDR(item)
 			if err != nil {
-				return nil, fmt.Errorf("CIDR解析失败 %s: %v", item, err)
+				return nil, fmt.Errorf("CIDR解析失败 %s: %w", item, err)
 			}
 			hosts = append(hosts, cidrHosts...)
 		case strings.Contains(item, "-"):
-			// IP范围表示法  
+			// IP范围表示法
 			rangeHosts, err := tp.parseIPRange(item)
 			if err != nil {
-				return nil, fmt.Errorf("IP范围解析失败 %s: %v", item, err)
+				return nil, fmt.Errorf("IP范围解析失败 %s: %w", item, err)
 			}
 			hosts = append(hosts, rangeHosts...)
 		default:
@@ -535,14 +535,14 @@ func (tp *TargetParser) parsePortList(portStr string) ([]int, error) {
 			// 端口范围
 			rangePorts, err := tp.parsePortRange(item)
 			if err != nil {
-				return nil, fmt.Errorf("端口范围解析失败 %s: %v", item, err)
+				return nil, fmt.Errorf("端口范围解析失败 %s: %w", item, err)
 			}
-			
+
 			// 检查范围大小
 			if len(rangePorts) > tp.options.MaxPortRange {
 				return nil, fmt.Errorf("端口范围过大: %d, 最大允许: %d", len(rangePorts), tp.options.MaxPortRange)
 			}
-			
+
 			ports = append(ports, rangePorts...)
 		} else {
 			// 单个端口
@@ -749,7 +749,7 @@ func (tp *TargetParser) validateURL(rawURL string) (bool, error) {
 	// 进一步验证URL格式
 	_, err := url.Parse(rawURL)
 	if err != nil {
-		return false, fmt.Errorf("URL解析失败: %v", err)
+		return false, fmt.Errorf("URL解析失败: %w", err)
 	}
 
 	return true, nil
@@ -767,7 +767,7 @@ func (tp *TargetParser) validateHostPort(hostPort string) (bool, error) {
 
 	// 验证主机
 	if valid, err := tp.validateHost(host); !valid {
-		return false, fmt.Errorf("主机无效: %v", err)
+		return false, fmt.Errorf("主机无效: %w", err)
 	}
 
 	// 验证端口

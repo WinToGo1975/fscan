@@ -308,7 +308,7 @@ func (np *NetworkParser) validateProxyURL(proxyURL string) error {
 
 	parsedURL, err := url.Parse(proxyURL)
 	if err != nil {
-		return fmt.Errorf("代理URL格式无效: %v", err)
+		return fmt.Errorf("代理URL格式无效: %w", err)
 	}
 
 	// 检查协议

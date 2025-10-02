@@ -214,13 +214,13 @@ func executePoc(oReq *http.Request, p *Poc) (bool, error, string) {
 	// 创建执行环境
 	env, err := NewEnv(&config)
 	if err != nil {
-		return false, fmt.Errorf("执行环境错误 %s: %v", p.Name, err), ""
+		return false, fmt.Errorf("执行环境错误 %s: %w", p.Name, err), ""
 	}
 
 	// 解析请求
 	req, err := ParseRequest(oReq)
 	if err != nil {
-		return false, fmt.Errorf("请求解析错误 %s: %v", p.Name, err), ""
+		return false, fmt.Errorf("请求解析错误 %s: %w", p.Name, err), ""
 	}
 
 	// 初始化变量映射
@@ -292,7 +292,7 @@ func executeRules(oReq *http.Request, p *Poc, variableMap map[string]interface{}
 			strings.NewReader(rule.Body),
 		)
 		if err != nil {
-			return false, fmt.Errorf("请求创建错误: %v", err)
+			return false, fmt.Errorf("请求创建错误: %w", err)
 		}
 
 		// 设置请求头
@@ -772,7 +772,7 @@ func clustersend(oReq *http.Request, variableMap map[string]interface{}, req *Re
 	reqURL := fmt.Sprintf("%s://%s%s", req.Url.Scheme, req.Url.Host, req.Url.Path)
 	newRequest, err := http.NewRequest(rule.Method, reqURL, strings.NewReader(rule.Body))
 	if err != nil {
-		return false, fmt.Errorf("HTTP请求错误: %v", err)
+		return false, fmt.Errorf("HTTP请求错误: %w", err)
 	}
 	defer func() { newRequest = nil }()
 
@@ -785,7 +785,7 @@ func clustersend(oReq *http.Request, variableMap map[string]interface{}, req *Re
 	// 发送请求
 	resp, err := DoRequest(newRequest, rule.FollowRedirects)
 	if err != nil {
-		return false, fmt.Errorf("请求发送错误: %v", err)
+		return false, fmt.Errorf("请求发送错误: %w", err)
 	}
 
 	// 更新响应到变量映射

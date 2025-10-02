@@ -63,7 +63,7 @@ func (p *DCInfoPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanRes
 		return &ScanResult{
 			Success: false,
 			Output:  output.String(),
-			Error:   fmt.Errorf("域控连接失败: %v", err),
+			Error:   fmt.Errorf("域控连接失败: %w", err),
 		}
 	}
 	defer func() {
@@ -159,13 +159,13 @@ func (p *DCInfoPlugin) connectToDomain() (*DomainInfo, error) {
 	// 获取域控制器地址
 	dcHost, domain, err := p.getDomainController()
 	if err != nil {
-		return nil, fmt.Errorf("获取域控制器失败: %v", err)
+		return nil, fmt.Errorf("获取域控制器失败: %w", err)
 	}
 
 	// 建立LDAP连接
 	ldapConn, baseDN, err := p.connectToLDAP(dcHost, domain)
 	if err != nil {
-		return nil, fmt.Errorf("LDAP连接失败: %v", err)
+		return nil, fmt.Errorf("LDAP连接失败: %w", err)
 	}
 
 	return &DomainInfo{
@@ -186,7 +186,7 @@ func (p *DCInfoPlugin) getDomainController() (string, string, error) {
 			// 尝试使用环境变量
 			domain, err = p.getDomainNameFromEnv()
 			if err != nil {
-				return "", "", fmt.Errorf("获取域名失败: %v", err)
+				return "", "", fmt.Errorf("获取域名失败: %w", err)
 			}
 		}
 	}
@@ -293,7 +293,7 @@ func (p *DCInfoPlugin) connectToLDAP(dcHost, domain string) (*ldap.Conn, string,
 	// 创建SSPI客户端
 	ldapClient, err := gssapi.NewSSPIClient()
 	if err != nil {
-		return nil, "", fmt.Errorf("创建SSPI客户端失败: %v", err)
+		return nil, "", fmt.Errorf("创建SSPI客户端失败: %w", err)
 	}
 	defer ldapClient.Close()
 
@@ -318,14 +318,14 @@ func (p *DCInfoPlugin) connectToLDAP(dcHost, domain string) (*ldap.Conn, string,
 	}
 
 	if conn == nil {
-		return nil, "", fmt.Errorf("LDAP连接失败: %v", lastError)
+		return nil, "", fmt.Errorf("LDAP连接失败: %w", lastError)
 	}
 
 	// 使用GSSAPI进行绑定
 	err = conn.GSSAPIBind(ldapClient, fmt.Sprintf("ldap/%s", dcHost), "")
 	if err != nil {
 		conn.Close()
-		return nil, "", fmt.Errorf("GSSAPI绑定失败: %v", err)
+		return nil, "", fmt.Errorf("GSSAPI绑定失败: %w", err)
 	}
 
 	// 获取BaseDN
@@ -352,7 +352,7 @@ func (p *DCInfoPlugin) getBaseDN(conn *ldap.Conn, domain string) (string, error)
 
 	result, err := conn.Search(searchRequest)
 	if err != nil {
-		return "", fmt.Errorf("获取defaultNamingContext失败: %v", err)
+		return "", fmt.Errorf("获取defaultNamingContext失败: %w", err)
 	}
 
 	if len(result.Entries) == 0 {

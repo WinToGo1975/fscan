@@ -2,6 +2,7 @@ package local
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -77,7 +78,7 @@ func (p *Socks5ProxyPlugin) startSocks5Server(ctx context.Context, port int) err
 	// 监听指定端口
 	listener, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
 	if err != nil {
-		return fmt.Errorf("监听端口失败: %v", err)
+		return fmt.Errorf("监听端口失败: %w", err)
 	}
 	defer listener.Close()
 
@@ -108,7 +109,8 @@ func (p *Socks5ProxyPlugin) startSocks5Server(ctx context.Context, port int) err
 		conn, err := listener.Accept()
 		if err != nil {
 			// 检查是否是超时错误
-			if netErr, ok := err.(net.Error); ok && netErr.Timeout() {
+			var netErr net.Error
+			if errors.As(err, &netErr) && netErr.Timeout() {
 				continue // 超时继续循环
 			}
 			common.LogError(fmt.Sprintf("接受连接失败: %v", err))
@@ -150,7 +152,7 @@ func (p *Socks5ProxyPlugin) handleSocks5Handshake(conn net.Conn) error {
 	buffer := make([]byte, 256)
 	n, err := conn.Read(buffer)
 	if err != nil {
-		return fmt.Errorf("读取握手请求失败: %v", err)
+		return fmt.Errorf("读取握手请求失败: %w", err)
 	}
 
 	if n < 3 || buffer[0] != 0x05 { // SOCKS版本必须是5
@@ -161,7 +163,7 @@ func (p *Socks5ProxyPlugin) handleSocks5Handshake(conn net.Conn) error {
 	response := []byte{0x05, 0x00} // 版本5，无认证
 	_, err = conn.Write(response)
 	if err != nil {
-		return fmt.Errorf("发送握手响应失败: %v", err)
+		return fmt.Errorf("发送握手响应失败: %w", err)
 	}
 
 	return nil
@@ -173,7 +175,7 @@ func (p *Socks5ProxyPlugin) handleSocks5Request(clientConn net.Conn) (net.Conn, 
 	buffer := make([]byte, 256)
 	n, err := clientConn.Read(buffer)
 	if err != nil {
-		return nil, fmt.Errorf("读取连接请求失败: %v", err)
+		return nil, fmt.Errorf("读取连接请求失败: %w", err)
 	}
 
 	if n < 7 || buffer[0] != 0x05 {
@@ -231,7 +233,7 @@ func (p *Socks5ProxyPlugin) handleSocks5Request(clientConn net.Conn) (net.Conn, 
 		// 发送连接失败响应
 		response := []byte{0x05, 0x05, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}
 		clientConn.Write(response)
-		return nil, fmt.Errorf("连接目标服务器失败: %v", err)
+		return nil, fmt.Errorf("连接目标服务器失败: %w", err)
 	}
 
 	// 发送成功响应
@@ -248,7 +250,7 @@ func (p *Socks5ProxyPlugin) handleSocks5Request(clientConn net.Conn) (net.Conn, 
 	_, err = clientConn.Write(response)
 	if err != nil {
 		targetConn.Close()
-		return nil, fmt.Errorf("发送成功响应失败: %v", err)
+		return nil, fmt.Errorf("发送成功响应失败: %w", err)
 	}
 
 	common.LogDebug(fmt.Sprintf("建立代理连接: %s", targetAddr))

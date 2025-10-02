@@ -130,7 +130,7 @@ func (p *SmbGhostPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanR
 		return &ScanResult{
 			Success: false,
 			Service: "smbghost",
-			Error:   fmt.Errorf("检测失败: %v", err),
+			Error:   fmt.Errorf("检测失败: %w", err),
 		}
 	}
 
@@ -160,26 +160,26 @@ func (p *SmbGhostPlugin) detectVulnerability(ctx context.Context, info *common.H
 	conn, err := common.WrapperTcpWithTimeout("tcp", addr, timeout)
 	if err != nil {
 		common.IncrementTCPFailedPacketCount()
-		return false, fmt.Errorf("连接失败: %v", err)
+		return false, fmt.Errorf("连接失败: %w", err)
 	}
 	common.IncrementTCPSuccessPacketCount()
 	defer conn.Close()
 
 	// 设置连接超时
 	if err = conn.SetDeadline(time.Now().Add(timeout)); err != nil {
-		return false, fmt.Errorf("设置超时失败: %v", err)
+		return false, fmt.Errorf("设置超时失败: %w", err)
 	}
 
 	// 发送SMB Ghost检测数据包
 	if _, err = conn.Write([]byte(smbGhostPacket)); err != nil {
-		return false, fmt.Errorf("发送数据包失败: %v", err)
+		return false, fmt.Errorf("发送数据包失败: %w", err)
 	}
 
 	// 读取响应
 	buff := make([]byte, 1024)
 	n, err := conn.Read(buff)
 	if err != nil || n == 0 {
-		return false, fmt.Errorf("读取响应失败: %v", err)
+		return false, fmt.Errorf("读取响应失败: %w", err)
 	}
 
 	// 分析响应，检测CVE-2020-0796特征

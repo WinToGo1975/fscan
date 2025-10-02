@@ -5,12 +5,11 @@ import (
 	"strconv"
 )
 
-
 // DecodePattern 解码匹配模式
 func DecodePattern(s string) ([]byte, error) {
 	b := []byte(s)
 	var result []byte
-	
+
 	for i := 0; i < len(b); {
 		if b[i] == '\\' && i+1 < len(b) {
 			// 处理转义序列
@@ -18,7 +17,7 @@ func DecodePattern(s string) ([]byte, error) {
 			case 'x':
 				// 十六进制编码 \xNN
 				if i+3 < len(b) {
-					if hexStr := string(b[i+2:i+4]); isValidHex(hexStr) {
+					if hexStr := string(b[i+2 : i+4]); isValidHex(hexStr) {
 						if decoded, err := hex.DecodeString(hexStr); err == nil {
 							result = append(result, decoded...)
 							i += 4
@@ -72,12 +71,12 @@ func DecodePattern(s string) ([]byte, error) {
 				}
 			}
 		}
-		
+
 		// 普通字符
 		result = append(result, b[i])
 		i++
 	}
-	
+
 	return result, nil
 }
 
@@ -90,7 +89,7 @@ func DecodeData(s string) ([]byte, error) {
 	if len(s) > 0 && (s[len(s)-1] == '"' || s[len(s)-1] == '\'') {
 		s = s[:len(s)-1]
 	}
-	
+
 	return DecodePattern(s)
 }
 
@@ -103,4 +102,3 @@ func isValidHex(s string) bool {
 	}
 	return len(s) == 2
 }
-

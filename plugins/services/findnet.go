@@ -50,7 +50,7 @@ func (p *FindNetPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanRe
 		return &ScanResult{
 			Success: false,
 			Service: "findnet",
-			Error:   fmt.Errorf("连接RPC端口失败: %v", err),
+			Error:   fmt.Errorf("连接RPC端口失败: %w", err),
 		}
 	}
 	defer conn.Close()
@@ -183,24 +183,24 @@ var (
 func (p *FindNetPlugin) performNetworkDiscovery(conn net.Conn) (*NetworkInfo, error) {
 	// 发送第一个RPC请求
 	if _, err := conn.Write(rpcBuffer1); err != nil {
-		return nil, fmt.Errorf("发送RPC请求1失败: %v", err)
+		return nil, fmt.Errorf("发送RPC请求1失败: %w", err)
 	}
 
 	// 读取响应
 	reply := make([]byte, 4096)
 	if _, err := conn.Read(reply); err != nil {
-		return nil, fmt.Errorf("读取RPC响应1失败: %v", err)
+		return nil, fmt.Errorf("读取RPC响应1失败: %w", err)
 	}
 
 	// 发送第二个RPC请求
 	if _, err := conn.Write(rpcBuffer2); err != nil {
-		return nil, fmt.Errorf("发送RPC请求2失败: %v", err)
+		return nil, fmt.Errorf("发送RPC请求2失败: %w", err)
 	}
 
 	// 读取网络信息响应
 	n, err := conn.Read(reply)
 	if err != nil || n < 42 {
-		return nil, fmt.Errorf("读取RPC响应2失败: %v", err)
+		return nil, fmt.Errorf("读取RPC响应2失败: %w", err)
 	}
 
 	// 解析响应数据

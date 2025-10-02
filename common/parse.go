@@ -1,6 +1,7 @@
 package common
 
 import (
+	"errors"
 	"fmt"
 	"net"
 	"strconv"
@@ -131,7 +132,7 @@ func Parse(Info *HostInfo) error {
 	// 执行解析
 	result, err := parser.ParseAll(input)
 	if err != nil {
-		return fmt.Errorf(i18n.GetTextF("parse_error_config_failed", err))
+		return fmt.Errorf("%w", errors.New(i18n.GetTextF("parse_error_config_failed", err)))
 	}
 
 	// 检查解析结果中的错误（关键修复：防止静默失败）
@@ -145,7 +146,7 @@ func Parse(Info *HostInfo) error {
 
 	// 更新全局变量以保持兼容性
 	if err := updateGlobalVariables(result.Config, Info); err != nil {
-		return fmt.Errorf(i18n.GetTextF("parse_error_update_vars_failed", err))
+		return fmt.Errorf("%w", errors.New(i18n.GetTextF("parse_error_update_vars_failed", err)))
 	}
 
 	// 报告警告
@@ -169,14 +170,14 @@ type AllInputs struct {
 // ParseAll 解析所有配置
 func (p *Parser) ParseAll(input *AllInputs) (*parsers.ParseResult, error) {
 	if input == nil {
-		return nil, fmt.Errorf(i18n.GetText("parse_error_empty_input"))
+		return nil, errors.New(i18n.GetText("parse_error_empty_input"))
 	}
 
 	p.mu.Lock()
 	defer p.mu.Unlock()
 
 	if !p.initialized {
-		return nil, fmt.Errorf(i18n.GetText("parse_error_parser_not_init"))
+		return nil, errors.New(i18n.GetText("parse_error_parser_not_init"))
 	}
 
 	startTime := time.Now()

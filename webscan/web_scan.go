@@ -95,7 +95,7 @@ func buildTargetURL(info *common.HostInfo) (string, error) {
 	// 解析URL以提取基础部分
 	parsedURL, err := url.Parse(info.Url)
 	if err != nil {
-		return "", fmt.Errorf("%w: %v", ErrInvalidURL, err)
+		return "", fmt.Errorf("%w: %w", ErrInvalidURL, err)
 	}
 
 	return fmt.Sprintf("%s://%s", parsedURL.Scheme, parsedURL.Host), nil
