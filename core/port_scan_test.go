@@ -454,3 +454,119 @@ func BenchmarkBuildExcludeMap(b *testing.B) {
 		buildExcludeMap(excludePorts)
 	}
 }
+
+// =============================================================================
+// 重构后函数的单元测试
+// =============================================================================
+
+// TestBuildServiceLogMessage 测试服务日志消息构建
+func TestBuildServiceLogMessage(t *testing.T) {
+	tests := []struct {
+		name        string
+		addr        string
+		serviceInfo *ServiceInfo
+		isWeb       bool
+		wantContain []string // 期望包含的字符串片段
+	}{
+		{
+			name: "基础HTTP服务",
+			addr: "192.168.1.1:80",
+			serviceInfo: &ServiceInfo{
+				Name:    "http",
+				Version: "1.1",
+				Banner:  "",
+				Extras:  map[string]string{},
+			},
+			isWeb:       true,
+			wantContain: []string{"端口开放", "192.168.1.1:80", "[http]", "(Web服务)", "版本:1.1"},
+		},
+		{
+			name: "带Banner的SSH服务",
+			addr: "10.0.0.1:22",
+			serviceInfo: &ServiceInfo{
+				Name:    "ssh",
+				Version: "OpenSSH_8.0",
+				Banner:  "SSH-2.0-OpenSSH_8.0",
+				Extras:  map[string]string{},
+			},
+			isWeb:       false,
+			wantContain: []string{"端口开放", "10.0.0.1:22", "[ssh]", "版本:OpenSSH_8.0", "Banner:[SSH-2.0-OpenSSH_8.0]"},
+		},
+		{
+			name: "带扩展信息的服务",
+			addr: "172.16.0.1:3306",
+			serviceInfo: &ServiceInfo{
+				Name:    "mysql",
+				Version: "5.7.30",
+				Banner:  "",
+				Extras: map[string]string{
+					"vendor_product": "MySQL Community Server",
+					"os":             "Linux",
+					"info":           "utf8_general_ci",
+				},
+			},
+			isWeb:       false,
+			wantContain: []string{"端口开放", "172.16.0.1:3306", "[mysql]", "版本:5.7.30", "产品:MySQL Community Server", "系统:Linux", "信息:utf8_general_ci"},
+		},
+		{
+			name: "未知服务",
+			addr: "192.168.1.1:8888",
+			serviceInfo: &ServiceInfo{
+				Name:    "unknown",
+				Version: "",
+				Banner:  "",
+				Extras:  map[string]string{},
+			},
+			isWeb:       false,
+			wantContain: []string{"端口开放", "192.168.1.1:8888"},
+		},
+		{
+			name: "过长Banner应被截断",
+			addr: "10.0.0.1:21",
+			serviceInfo: &ServiceInfo{
+				Name:    "ftp",
+				Version: "2.0",
+				Banner:  string(make([]byte, 200)), // 超过100字符的banner
+				Extras:  map[string]string{},
+			},
+			isWeb:       false,
+			wantContain: []string{"端口开放", "10.0.0.1:21", "[ftp]", "版本:2.0"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result := buildServiceLogMessage(tt.addr, tt.serviceInfo, tt.isWeb)
+
+			// 验证所有期望的字符串片段都存在
+			for _, want := range tt.wantContain {
+				if !contains(result, want) {
+					t.Errorf("buildServiceLogMessage() 结果缺少期望内容\n期望包含: %q\n实际结果: %q", want, result)
+				}
+			}
+
+			// 验证过长Banner不出现在结果中
+			if len(tt.serviceInfo.Banner) >= 100 {
+				if contains(result, "Banner:") {
+					t.Errorf("buildServiceLogMessage() 不应包含过长的Banner\n实际结果: %q", result)
+				}
+			}
+		})
+	}
+}
+
+// contains 检查字符串是否包含子串
+func contains(s, substr string) bool {
+	return len(s) >= len(substr) && (s == substr || len(substr) == 0 ||
+		(len(s) > 0 && len(substr) > 0 && indexOf(s, substr) >= 0))
+}
+
+// indexOf 查找子串位置
+func indexOf(s, substr string) int {
+	for i := 0; i <= len(s)-len(substr); i++ {
+		if s[i:i+len(substr)] == substr {
+			return i
+		}
+	}
+	return -1
+}
