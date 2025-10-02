@@ -63,7 +63,8 @@ func DecodePattern(s string) ([]byte, error) {
 						octalStr += string(b[j])
 						j++
 					}
-					if octal, err := strconv.ParseInt(octalStr, 8, 8); err == nil {
+					// 使用16位解析避免int8溢出（\377=255超出int8范围）
+					if octal, err := strconv.ParseInt(octalStr, 8, 16); err == nil && octal <= 255 {
 						result = append(result, byte(octal))
 						i = j
 						continue

@@ -180,9 +180,14 @@ func TestDecodePattern_OctalEdgeCases(t *testing.T) {
 			expected: []byte{0101, '8'}, // 'A' + '8'
 		},
 		{
-			name:     "八进制超出int8范围-被忽略",
+			name:     "八进制最大值-255",
 			input:    `\377`,
-			expected: []byte{'\\', '3', '7', '7'}, // 超出范围，按原字符处理
+			expected: []byte{0xFF}, // 255, 八进制最大值
+		},
+		{
+			name:     "八进制超出255-按原字符",
+			input:    `\777`,
+			expected: []byte{'\\', '7', '7', '7'}, // 超出范围，按原字符处理
 		},
 	}
 
