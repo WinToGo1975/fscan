@@ -8,23 +8,18 @@ run:
   # 测试文件也检查
   tests: true
 
-  # 跳过自动生成的文件
-  skip-dirs:
-    - vendor
-    - testdocker
-    - image
-
-  skip-files:
-    - ".*\\.pb\\.go$"
-
 # 输出配置
 output:
-  # 输出格式: colored-line-number|line-number|json|tab|checkstyle|code-climate
-  format: colored-line-number
+  # 输出格式
+  formats:
+    - format: colored-line-number
 
-  # 显示所有问题
+  # 显示问题详情
   print-issued-lines: true
   print-linter-name: true
+
+  # 按严重程度排序
+  sort-results: true
 
 # Linter 配置
 linters:
@@ -129,12 +124,22 @@ linters-settings:
 
 # 问题配置
 issues:
-  # 显示所有问题
-  max-issues-per-linter: 0
-  max-same-issues: 0
+  # 限制问题输出（避免刷屏）
+  max-issues-per-linter: 50
+  max-same-issues: 3
 
   # 新代码检查
   new: false
+
+  # 排除目录
+  exclude-dirs:
+    - vendor
+    - testdocker
+    - image
+
+  # 排除文件
+  exclude-files:
+    - ".*\\.pb\\.go$"
 
   # 排除规则
   exclude-rules:
@@ -149,6 +154,16 @@ issues:
     - linters:
         - lll
       source: "^//go:generate "
+
+    # 排除 fieldalignment（结构体对齐优化，影响可读性）
+    - linters:
+        - govet
+      text: "fieldalignment:"
+
+    # 排除 revive 的包注释要求（太严格）
+    - linters:
+        - revive
+      text: "package-comments:"
 
   # 不排除默认的问题
   exclude-use-default: false
