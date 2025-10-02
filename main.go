@@ -67,7 +67,7 @@ func main() {
 	if err := common.InitOutput(); err != nil {
 		handleError("输出初始化失败", err)
 	}
-	defer common.CloseOutput()
+	defer func() { _ = common.CloseOutput() }() // 输出清理，Close错误可安全忽略
 	
 	// 执行扫描
 	core.RunScan(info)

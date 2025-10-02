@@ -283,7 +283,7 @@ func (s *socks5Dialer) DialContext(ctx context.Context, network, address string)
 		select {
 		case <-dialCtx.Done():
 			if conn != nil {
-				conn.Close()
+				_ = conn.Close() // context取消路径，Close错误可忽略
 			}
 		case connChan <- struct {
 			conn net.Conn

@@ -36,7 +36,7 @@ func (h *httpDialer) DialContext(ctx context.Context, network, address string) (
 	
 	// 发送CONNECT请求
 	if err := h.sendConnectRequest(proxyConn, address); err != nil {
-		proxyConn.Close()
+		_ = proxyConn.Close() // 错误处理路径，Close错误可忽略
 		atomic.AddInt64(&h.stats.FailedConnections, 1)
 		h.stats.LastError = err.Error()
 		return nil, err

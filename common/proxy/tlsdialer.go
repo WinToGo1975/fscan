@@ -48,7 +48,7 @@ func (t *tlsDialerWrapper) DialTLSContext(ctx context.Context, network, address 
 	
 	// 进行TLS握手
 	if err := tlsConn.Handshake(); err != nil {
-		tcpConn.Close()
+		_ = tcpConn.Close() // TLS握手失败，Close错误可忽略
 		atomic.AddInt64(&t.stats.FailedConnections, 1)
 		t.stats.LastError = err.Error()
 		return nil, NewProxyError(ErrTypeConnection, ErrMsgTLSHandshakeFailed, ErrCodeTLSHandshakeFailed, err)

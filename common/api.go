@@ -240,7 +240,7 @@ func WrapperTcpWithTimeout(network, address string, timeout time.Duration) (net.
 
 	// 创建代理管理器
 	proxyManager := proxy.NewProxyManager(proxyConfig)
-	defer proxyManager.Close()
+	defer func() { _ = proxyManager.Close() }() // 资源清理，Close错误可安全忽略
 
 	// 获取拨号器
 	dialer, err := proxyManager.GetDialer()

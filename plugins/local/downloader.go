@@ -217,7 +217,7 @@ func (p *DownloaderPlugin) downloadFile(ctx context.Context) (map[string]interfa
 	if err != nil {
 		return nil, fmt.Errorf("创建保存文件失败: %v", err)
 	}
-	defer outFile.Close()
+	defer func() { _ = outFile.Close() }() // 文件资源清理，Close错误可安全忽略
 
 	// 使用带限制的Reader防止过大文件
 	limitedReader := io.LimitReader(resp.Body, p.maxFileSize)
@@ -226,7 +226,7 @@ func (p *DownloaderPlugin) downloadFile(ctx context.Context) (map[string]interfa
 	written, err := io.Copy(outFile, limitedReader)
 	if err != nil {
 		// 清理部分下载的文件
-		os.Remove(p.savePath)
+		_ = os.Remove(p.savePath) // 清理临时文件，Remove错误可忽略
 		return nil, fmt.Errorf("文件下载失败: %v", err)
 	}
 
