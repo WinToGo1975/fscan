@@ -35,12 +35,15 @@ deps:
 ## test: 运行测试
 test:
 	@echo "$(BLUE)运行测试...$(NC)"
+	# 禁用go test内置的vet检查，因为i18n.GetTextF的间接格式化模式与vet的printf检查冲突
+	# golangci-lint会运行完整的vet检查（已在.golangci.yml中禁用printf）
 	$(GO) test -vet=off -race -v ./...
 	@echo "$(GREEN)✓ 测试通过$(NC)"
 
 ## test-cover: 运行测试并生成覆盖率报告
 test-cover:
 	@echo "$(BLUE)运行测试（带覆盖率）...$(NC)"
+	# 禁用go test内置的vet检查，原因同上
 	$(GO) test -vet=off -race -coverprofile=coverage.out -covermode=atomic ./...
 	@echo ""
 	@echo "$(BLUE)覆盖率报告:$(NC)"
