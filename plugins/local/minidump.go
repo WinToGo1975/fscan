@@ -259,7 +259,7 @@ func (pm *ProcessManager) createProcessSnapshot() (uintptr, error) {
 	handle, _, err := proc.Call(uintptr(TH32CS_SNAPPROCESS), 0)
 	if handle == uintptr(INVALID_HANDLE_VALUE) {
 		lastError := windows.GetLastError()
-		return 0, fmt.Errorf("创建进程快照失败: %w (LastError: %d)", err, lastError)
+		return 0, fmt.Errorf("创建进程快照失败: %v (LastError: %d)", err, lastError)
 	}
 	return handle, nil
 }
@@ -286,8 +286,7 @@ func (pm *ProcessManager) findProcessInSnapshot(snapshot uintptr, name string) (
 
 	ret, _, _ := proc32First.Call(snapshot, uintptr(unsafe.Pointer(&pe32)))
 	if ret == 0 {
-		lastError := windows.GetLastError()
-		return 0, fmt.Errorf("获取第一个进程失败 (LastError: %d)", lastError)
+		return 0, fmt.Errorf("获取第一个进程失败 (LastError: %d)", windows.GetLastError())
 	}
 
 	for {
@@ -429,7 +428,6 @@ func (pm *ProcessManager) dumpProcess(pid uint32, outputPath string) error {
 	)
 
 	if ret == 0 {
-		lastError := windows.GetLastError()
 		// 尝试使用较小的转储类型作为后备
 		fallbackDumpType := MiniDumpWithDataSegs | MiniDumpWithPrivateReadWriteMemory | MiniDumpWithHandleData
 
@@ -442,8 +440,8 @@ func (pm *ProcessManager) dumpProcess(pid uint32, outputPath string) error {
 		)
 
 		if ret == 0 {
-			lastError = windows.GetLastError()
-			return fmt.Errorf("写入转储文件失败: %w (LastError: %d)", callErr, lastError)
+			lastError := windows.GetLastError()
+			return fmt.Errorf("写入转储文件失败: %v (LastError: %d)", callErr, lastError)
 		}
 	}
 
@@ -497,7 +495,7 @@ func (pm *ProcessManager) createDumpFile(path string) (uintptr, error) {
 // closeHandle 关闭句柄
 func (pm *ProcessManager) closeHandle(handle uintptr) {
 	if proc, err := pm.kernel32.FindProc("CloseHandle"); err == nil {
-		proc.Call(handle)
+		_, _, _ = proc.Call(handle)
 	}
 }
 
