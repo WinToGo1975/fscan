@@ -445,11 +445,6 @@ func (p *NetBIOSPlugin) parseUnicodeString(data []byte) string {
 	return string(result)
 }
 
-// byteToInt 字节转整数
-func (p *NetBIOSPlugin) byteToInt(b byte) int {
-	return int(b)
-}
-
 // init 自动注册插件
 func init() {
 	// 使用高效注册方式：直接传递端口信息，避免实例创建

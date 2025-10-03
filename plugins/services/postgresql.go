@@ -352,7 +352,7 @@ func (p *PostgreSQLPlugin) testCredential(ctx context.Context, info *common.Host
 	if err != nil {
 		common.IncrementTCPFailedPacketCount()
 		common.LogDebug(fmt.Sprintf("PostgreSQL ping失败: %s %s:%s, 错误: %v", target, cred.Username, cred.Password, err))
-		db.Close()
+		_ = db.Close()
 		errorType := classifyPostgreSQLError(err)
 		return &PostgreSQLTestResult{
 			Client:    nil,
@@ -388,7 +388,7 @@ func (p *PostgreSQLPlugin) testUnauthorizedAccess(ctx context.Context, info *com
 		common.LogDebug(fmt.Sprintf("PostgreSQL无认证连接失败(打开): %s, 错误: %v", target, err))
 		return nil
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 
 	db.SetConnMaxLifetime(time.Duration(common.Timeout) * time.Second)
 	db.SetMaxOpenConns(1)

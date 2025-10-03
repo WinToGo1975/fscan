@@ -518,10 +518,10 @@ func (p *OraclePlugin) testCredential(ctx context.Context, info *common.HostInfo
 			common.LogDebug(fmt.Sprintf("Oracle连接创建失败: %s, 服务名: %s, 错误: %v", target, serviceName, err))
 			continue
 		}
-		defer db.Close()
+		defer func() { _ = db.Close() }()
 
 		// 设置连接参数
-		common.LogDebug(fmt.Sprintf("Oracle配置连接池: MaxOpenConns=1, MaxIdleConns=0"))
+		common.LogDebug("Oracle配置连接池: MaxOpenConns=1, MaxIdleConns=0")
 		db.SetMaxOpenConns(1)
 		db.SetMaxIdleConns(0)
 		db.SetConnMaxLifetime(time.Duration(common.Timeout) * time.Second)
@@ -595,7 +595,7 @@ func (p *OraclePlugin) testUnauthorizedAccess(ctx context.Context, info *common.
 	conn, err := common.WrapperTcpWithTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
 	if err != nil {
 		common.LogDebug(fmt.Sprintf("Oracle未授权检测TCP连接失败: %s, 错误: %v", target, err))
-		common.LogDebug(fmt.Sprintf("Oracle未授权检测结论: 服务不可达，返回null"))
+		common.LogDebug("Oracle未授权检测结论: 服务不可达，返回null")
 		return nil
 	}
 	defer func() { _ = conn.Close() }()
@@ -673,7 +673,7 @@ func (p *OraclePlugin) checkOraclePortSignature(target string) bool {
 	common.LogDebug(fmt.Sprintf("Oracle检查端口特征: %s", target))
 	// 这里可以添加Oracle特定的端口检测逻辑
 	// 例如发送TNS接继包等
-	common.LogDebug(fmt.Sprintf("Oracle端口特征检测: 当前为模拟实现"))
+	common.LogDebug("Oracle端口特征检测: 当前为模拟实现")
 	return false
 }
 
