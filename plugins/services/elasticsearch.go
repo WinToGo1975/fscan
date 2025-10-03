@@ -24,8 +24,6 @@ func NewElasticsearchPlugin() *ElasticsearchPlugin {
 	}
 }
 
-
-
 func (p *ElasticsearchPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
 
@@ -60,7 +58,6 @@ func (p *ElasticsearchPlugin) Scan(ctx context.Context, info *common.HostInfo) *
 		Error:   fmt.Errorf("未发现弱密码"),
 	}
 }
-
 
 func (p *ElasticsearchPlugin) testCredential(ctx context.Context, info *common.HostInfo, cred Credential) bool {
 	client := &http.Client{
@@ -107,9 +104,6 @@ func (p *ElasticsearchPlugin) testCredential(ctx context.Context, info *common.H
 
 	return false
 }
-
-
-
 
 func (p *ElasticsearchPlugin) identifyService(ctx context.Context, info *common.HostInfo) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)

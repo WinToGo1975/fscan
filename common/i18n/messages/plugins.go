@@ -38,7 +38,7 @@ var PluginMessages = map[string]map[string]string{
 		LangZH: "%s利用失败: %v",
 		LangEN: "%s exploitation failed: %v",
 	},
-	
+
 	// ========================= 通用成功消息模板 =========================
 	"plugin_login_success": {
 		LangZH: "%s弱密码: %s [%s:%s]",
@@ -52,7 +52,7 @@ var PluginMessages = map[string]map[string]string{
 		LangZH: "%s未授权访问: %s",
 		LangEN: "%s unauthorized access: %s",
 	},
-	
+
 	// ========================= 利用(Exploit)消息模板 =========================
 	"exploit_weak_password_success": {
 		LangZH: "%s %s 弱密码利用成功",
@@ -94,7 +94,7 @@ var PluginMessages = map[string]map[string]string{
 		LangZH: "获得Shell: %s %s:%d 用户:%s",
 		LangEN: "Shell obtained: %s %s:%d user:%s",
 	},
-	
+
 	// ========================= 利用方法执行消息 =========================
 	"exploit_method_trying": {
 		LangZH: "尝试利用方法: %s",
@@ -116,7 +116,7 @@ var PluginMessages = map[string]map[string]string{
 		LangZH: "所有利用方法都失败",
 		LangEN: "All exploit methods failed",
 	},
-	
+
 	// ========================= MySQL利用方法消息 =========================
 	"mysql_version_info": {
 		LangZH: "MySQL版本: %s",
@@ -158,7 +158,7 @@ var PluginMessages = map[string]map[string]string{
 		LangZH: "无法读取任何文件，可能没有FILE权限",
 		LangEN: "Cannot read any files, may lack FILE privilege",
 	},
-	
+
 	// ========================= Redis利用方法消息 =========================
 	"redis_server_info": {
 		LangZH: "Redis服务器信息: %s",
@@ -196,7 +196,7 @@ var PluginMessages = map[string]map[string]string{
 		LangZH: "Redis写入操作失败",
 		LangEN: "Redis write operation failed",
 	},
-	
+
 	// ========================= 插件架构消息 =========================
 	"plugin_new_arch_trying": {
 		LangZH: "尝试使用新插件架构: %s",
@@ -358,7 +358,7 @@ var PluginMessages = map[string]map[string]string{
 	},
 	"exploit_method_name_database_enumeration": {
 		LangZH: "数据库枚举",
-		LangEN: "database_enumeration", 
+		LangEN: "database_enumeration",
 	},
 	"exploit_method_name_privilege_check": {
 		LangZH: "权限检查",
@@ -396,7 +396,7 @@ var PluginMessages = map[string]map[string]string{
 		LangZH: "命令执行测试",
 		LangEN: "command_test",
 	},
-	
+
 	// ========================= SSH利用方法消息 =========================
 	"ssh_command_result": {
 		LangZH: "%s: %s",
@@ -418,7 +418,7 @@ var PluginMessages = map[string]map[string]string{
 		LangZH: "用户组: %s",
 		LangEN: "User groups: %s",
 	},
-	
+
 	// ========================= 利用结果消息 =========================
 	"exploit_result_saved": {
 		LangZH: "利用结果已保存: %s",
@@ -507,7 +507,7 @@ var PluginMessages = map[string]map[string]string{
 		LangEN: "Information Gathering",
 	},
 	"exploit_method_name_activemq_message_enum": {
-		LangZH: "消息枚举", 
+		LangZH: "消息枚举",
 		LangEN: "Message Enumeration",
 	},
 	"exploit_method_name_activemq_queue_mgmt": {
@@ -558,7 +558,7 @@ var PluginMessages = map[string]map[string]string{
 		LangZH: "FTP文件上传测试成功",
 		LangEN: "FTP file upload test successful",
 	},
-	
+
 	// ========================= IMAP插件消息 =========================
 	"imap_weak_pwd_success": {
 		LangZH: "IMAP弱密码: %s [%s:%s]",
@@ -576,7 +576,7 @@ var PluginMessages = map[string]map[string]string{
 		LangZH: "IMAP认证失败: %v",
 		LangEN: "IMAP authentication failed: %v",
 	},
-	
+
 	// ========================= Kafka插件消息 =========================
 	"kafka_weak_pwd_success": {
 		LangZH: "Kafka弱密码: %s [%s:%s]",

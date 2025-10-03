@@ -42,9 +42,9 @@ func isTelnetNetworkError(err error) bool {
 	if err == nil {
 		return false
 	}
-	
+
 	errStr := strings.ToLower(err.Error())
-	
+
 	// Telnet网络错误关键词
 	networkErrors := []string{
 		"connection refused",
@@ -80,13 +80,13 @@ func isTelnetNetworkError(err error) bool {
 		"connection dropped",
 		"remote host closed connection",
 	}
-	
+
 	for _, keyword := range networkErrors {
 		if strings.Contains(errStr, keyword) {
 			return true
 		}
 	}
-	
+
 	return false
 }
 
@@ -95,9 +95,9 @@ func isTelnetAuthError(err error) bool {
 	if err == nil {
 		return false
 	}
-	
+
 	errStr := strings.ToLower(err.Error())
-	
+
 	// Telnet认证错误关键词
 	authErrors := []string{
 		"authentication failed",
@@ -119,13 +119,13 @@ func isTelnetAuthError(err error) bool {
 		"unauthorized",
 		"credentials rejected",
 	}
-	
+
 	for _, keyword := range authErrors {
 		if strings.Contains(errStr, keyword) {
 			return true
 		}
 	}
-	
+
 	return false
 }
 
@@ -134,15 +134,15 @@ func classifyTelnetError(err error) TelnetErrorType {
 	if err == nil {
 		return TelnetErrorUnknown
 	}
-	
+
 	if isTelnetNetworkError(err) {
 		return TelnetErrorNetwork
 	}
-	
+
 	if isTelnetAuthError(err) {
 		return TelnetErrorAuth
 	}
-	
+
 	return TelnetErrorUnknown
 }
 
@@ -176,7 +176,7 @@ func (p *TelnetPlugin) Scan(ctx context.Context, info *common.HostInfo) *plugins
 	}
 
 	common.LogDebug(fmt.Sprintf("Telnet开始并发暴力破解: %s, 凭据数量: %d", target, len(credentials)))
-	
+
 	// 使用多线程并发测试凭据
 	return p.testCredentialsConcurrently(ctx, info, credentials)
 }
@@ -195,21 +195,21 @@ func (p *TelnetPlugin) testUnauthAccess(ctx context.Context, info *common.HostIn
 		return nil
 	}
 	defer conn.Close()
-	
+
 	common.LogDebug(fmt.Sprintf("Telnet连接成功: %s", target))
 	conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
 
 	common.LogDebug(fmt.Sprintf("Telnet读取初始响应: %s", target))
 	buffer := make([]byte, 1024)
-	
+
 	// 读取初始响应，检查是否直接获得shell
 	attempts := 0
 	maxAttempts := 10
-	
+
 	for attempts < maxAttempts {
 		attempts++
 		common.LogDebug(fmt.Sprintf("Telnet未授权检测第%d次尝试: %s", attempts, target))
-		
+
 		conn.SetReadDeadline(time.Now().Add(3 * time.Second))
 		n, err := conn.Read(buffer)
 		if err != nil {
@@ -217,14 +217,14 @@ func (p *TelnetPlugin) testUnauthAccess(ctx context.Context, info *common.HostIn
 			time.Sleep(500 * time.Millisecond)
 			continue
 		}
-		
+
 		response := string(buffer[:n])
 		cleaned := p.cleanResponse(response)
 		common.LogDebug(fmt.Sprintf("Telnet未授权检测响应: %s, 第%d次: %q -> %q", target, attempts, response, cleaned))
-		
+
 		// 处理IAC协商
 		p.handleIACNegotiation(conn, buffer[:n])
-		
+
 		// 检查是否直接获得shell提示符（无需认证）
 		if p.isShellPrompt(cleaned) {
 			common.LogDebug(fmt.Sprintf("Telnet检测到未授权shell访问: %s", target))
@@ -234,18 +234,18 @@ func (p *TelnetPlugin) testUnauthAccess(ctx context.Context, info *common.HostIn
 				Banner:  "Telnet远程终端服务 (未授权访问)",
 			}
 		}
-		
+
 		// 检查是否需要登录（正常情况）
 		if strings.Contains(strings.ToLower(cleaned), "login") ||
-		   strings.Contains(strings.ToLower(cleaned), "username") ||
-		   strings.Contains(cleaned, ":") {
+			strings.Contains(strings.ToLower(cleaned), "username") ||
+			strings.Contains(cleaned, ":") {
 			common.LogDebug(fmt.Sprintf("Telnet检测到需要认证: %s", target))
 			break
 		}
-		
+
 		time.Sleep(500 * time.Millisecond)
 	}
-	
+
 	common.LogDebug(fmt.Sprintf("Telnet未授权访问检测完成，需要认证: %s", target))
 	return nil
 }
@@ -253,59 +253,59 @@ func (p *TelnetPlugin) testUnauthAccess(ctx context.Context, info *common.HostIn
 // testCredentialsConcurrently 并发测试多个凭据
 func (p *TelnetPlugin) testCredentialsConcurrently(ctx context.Context, info *common.HostInfo, credentials []plugins.Credential) *plugins.Result {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
-	
+
 	// 使用ModuleThreadNum控制并发度，Telnet默认20并发
 	concurrency := common.ModuleThreadNum
 	if concurrency <= 0 {
-		concurrency = 20  // Telnet默认并发度
+		concurrency = 20 // Telnet默认并发度
 	}
 	if concurrency > len(credentials) {
 		concurrency = len(credentials)
 	}
 	common.LogDebug(fmt.Sprintf("Telnet并发暴力破解开始: %s, 凭据数量: %d, 并发度: %d", target, len(credentials), concurrency))
-	
+
 	// 创建工作协程池
 	credChan := make(chan plugins.Credential, len(credentials))
 	resultChan := make(chan *plugins.Result, concurrency)
-	
+
 	// 发送所有凭据到通道
 	for _, cred := range credentials {
 		credChan <- cred
 	}
 	close(credChan)
-	
+
 	// 启动worker协程
 	for i := 0; i < concurrency; i++ {
 		go func() {
 			for cred := range credChan {
 				common.LogDebug(fmt.Sprintf("Telnet测试凭据: %s %s:%s", target, cred.Username, cred.Password))
-				
+
 				// 检查Context是否被取消
 				select {
 				case <-ctx.Done():
 					common.LogDebug(fmt.Sprintf("Telnet上下文取消: %s", target))
 					resultChan <- &plugins.Result{
 						Success: false,
-						Service: "telnet", 
+						Service: "telnet",
 						Error:   ctx.Err(),
 					}
 					return
 				default:
 				}
-				
+
 				// 带重试机制的凭据测试
 				maxRetries := 3
 				retryDelay := 1 * time.Second
-				
+
 				for attempt := 0; attempt < maxRetries; attempt++ {
 					// 测试凭据
 					testResult := p.testCredentialWithResult(ctx, info, cred)
-					
+
 					if testResult != nil && testResult.Success {
 						// Telnet认证成功
 						common.LogDebug(fmt.Sprintf("Telnet认证成功: %s %s:%s", target, cred.Username, cred.Password))
 						common.LogSuccess(fmt.Sprintf("Telnet %s %s:%s", target, cred.Username, cred.Password))
-						
+
 						resultChan <- &plugins.Result{
 							Success:  true,
 							Service:  "telnet",
@@ -314,7 +314,7 @@ func (p *TelnetPlugin) testCredentialsConcurrently(ctx context.Context, info *co
 						}
 						return
 					}
-					
+
 					// 失败了，判断错误类型
 					if testResult != nil {
 						if testResult.ErrorType == TelnetErrorAuth {
@@ -325,7 +325,7 @@ func (p *TelnetPlugin) testCredentialsConcurrently(ctx context.Context, info *co
 							// 网络错误，可以重试
 							if attempt < maxRetries-1 {
 								common.LogDebug(fmt.Sprintf("Telnet网络错误(重试 %d/%d): %s %s:%s, 错误: %v", attempt+1, maxRetries, target, cred.Username, cred.Password, testResult.Error))
-								
+
 								// 检查Context是否被取消
 								select {
 								case <-ctx.Done():
@@ -353,7 +353,7 @@ func (p *TelnetPlugin) testCredentialsConcurrently(ctx context.Context, info *co
 			}
 		}()
 	}
-	
+
 	// 等待第一个成功结果或所有协程完成
 	completedWorkers := 0
 	for completedWorkers < concurrency {
@@ -364,7 +364,7 @@ func (p *TelnetPlugin) testCredentialsConcurrently(ctx context.Context, info *co
 				return result
 			}
 			completedWorkers++
-			
+
 		case <-ctx.Done():
 			common.LogDebug(fmt.Sprintf("Telnet并发破解被取消: %s", target))
 			return &plugins.Result{
@@ -374,7 +374,7 @@ func (p *TelnetPlugin) testCredentialsConcurrently(ctx context.Context, info *co
 			}
 		}
 	}
-	
+
 	common.LogDebug(fmt.Sprintf("Telnet并发破解完成，未发现弱密码: %s", target))
 	return &plugins.Result{
 		Success: false,
@@ -400,9 +400,9 @@ func (p *TelnetPlugin) testCredentialWithResult(ctx context.Context, info *commo
 		}
 	}
 	defer conn.Close()
-	
+
 	conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
-	
+
 	common.LogDebug(fmt.Sprintf("Telnet开始认证流程: %s %s:%s", target, cred.Username, cred.Password))
 	if p.performTelnetAuth(conn, cred.Username, cred.Password) {
 		common.LogDebug(fmt.Sprintf("Telnet认证成功: %s %s:%s", target, cred.Username, cred.Password))
@@ -433,17 +433,17 @@ func (p *TelnetPlugin) testTelnetCredential(ctx context.Context, info *common.Ho
 func (p *TelnetPlugin) performTelnetAuth(conn net.Conn, username, password string) bool {
 	buffer := make([]byte, 1024)
 	common.LogDebug(fmt.Sprintf("Telnet认证开始: 用户%s, 密码%s", username, password))
-	
+
 	// 处理IAC协商并等待真正的登录提示
 	loginPromptReceived := false
 	attempts := 0
 	maxAttempts := 10 // 最多尝试10次读取
 	common.LogDebug(fmt.Sprintf("Telnet开始等待登录提示: 最大尝试%d次", maxAttempts))
-	
+
 	for attempts < maxAttempts && !loginPromptReceived {
 		attempts++
 		common.LogDebug(fmt.Sprintf("Telnet等待登录提示第%d次尝试", attempts))
-		
+
 		// 设置较短的读取超时
 		conn.SetReadDeadline(time.Now().Add(2 * time.Second))
 		n, err := conn.Read(buffer)
@@ -452,40 +452,40 @@ func (p *TelnetPlugin) performTelnetAuth(conn net.Conn, username, password strin
 			time.Sleep(200 * time.Millisecond)
 			continue
 		}
-		
+
 		response := string(buffer[:n])
 		common.LogDebug(fmt.Sprintf("Telnet登录提示第%d次原始响应: %q", attempts, response))
-		
+
 		// 处理IAC协商
 		p.handleIACNegotiation(conn, buffer[:n])
-		
+
 		// 清理响应
 		cleaned := p.cleanResponse(response)
 		common.LogDebug(fmt.Sprintf("Telnet登录提示第%d次清理后: %q", attempts, cleaned))
-		
+
 		// 检查是否为shell提示符（无需认证）
 		if p.isShellPrompt(cleaned) {
 			common.LogDebug(fmt.Sprintf("Telnet检测到shell提示符，无需认证: %s", cleaned))
 			return true
 		}
-		
+
 		// 检查是否收到登录提示
 		if strings.Contains(strings.ToLower(cleaned), "login") ||
-		   strings.Contains(strings.ToLower(cleaned), "username") ||
-		   strings.Contains(cleaned, ":") { // 简单的提示符检测
+			strings.Contains(strings.ToLower(cleaned), "username") ||
+			strings.Contains(cleaned, ":") { // 简单的提示符检测
 			loginPromptReceived = true
 			common.LogDebug(fmt.Sprintf("Telnet检测到登录提示: %s", cleaned))
 			break
 		}
-		
+
 		time.Sleep(200 * time.Millisecond)
 	}
-	
+
 	if !loginPromptReceived {
 		common.LogDebug(fmt.Sprintf("Telnet未在%d次尝试中检测到登录提示", maxAttempts))
 		return false
 	}
-	
+
 	// 发送用户名
 	common.LogDebug(fmt.Sprintf("Telnet发送用户名: %s", username))
 	_, err := conn.Write([]byte(username + "\r\n"))
@@ -493,18 +493,18 @@ func (p *TelnetPlugin) performTelnetAuth(conn net.Conn, username, password strin
 		common.LogDebug(fmt.Sprintf("Telnet发送用户名失败: %v", err))
 		return false
 	}
-	
+
 	// 等待密码提示
 	time.Sleep(500 * time.Millisecond)
 	passwordPromptReceived := false
 	attempts = 0
 	maxPasswordAttempts := 5
 	common.LogDebug(fmt.Sprintf("Telnet开始等待密码提示: 最大尝试%d次", maxPasswordAttempts))
-	
+
 	for attempts < maxPasswordAttempts && !passwordPromptReceived {
 		attempts++
 		common.LogDebug(fmt.Sprintf("Telnet等待密码提示第%d次尝试", attempts))
-		
+
 		conn.SetReadDeadline(time.Now().Add(2 * time.Second))
 		n, err := conn.Read(buffer)
 		if err != nil {
@@ -512,26 +512,26 @@ func (p *TelnetPlugin) performTelnetAuth(conn net.Conn, username, password strin
 			time.Sleep(200 * time.Millisecond)
 			continue
 		}
-		
+
 		response := string(buffer[:n])
 		cleaned := p.cleanResponse(response)
 		common.LogDebug(fmt.Sprintf("Telnet密码提示第%d次响应: %q -> %q", attempts, response, cleaned))
-		
+
 		if strings.Contains(strings.ToLower(cleaned), "password") ||
-		   strings.Contains(cleaned, ":") {
+			strings.Contains(cleaned, ":") {
 			passwordPromptReceived = true
 			common.LogDebug(fmt.Sprintf("Telnet检测到密码提示: %s", cleaned))
 			break
 		}
-		
+
 		time.Sleep(200 * time.Millisecond)
 	}
-	
+
 	if !passwordPromptReceived {
 		common.LogDebug(fmt.Sprintf("Telnet未检测到密码提示"))
 		return false
 	}
-	
+
 	// 发送密码
 	common.LogDebug(fmt.Sprintf("Telnet发送密码: %s", password))
 	_, err = conn.Write([]byte(password + "\r\n"))
@@ -539,17 +539,17 @@ func (p *TelnetPlugin) performTelnetAuth(conn net.Conn, username, password strin
 		common.LogDebug(fmt.Sprintf("Telnet发送密码失败: %v", err))
 		return false
 	}
-	
+
 	// 检查登录结果
 	time.Sleep(1000 * time.Millisecond)
 	attempts = 0
 	maxResultAttempts := 5
 	common.LogDebug(fmt.Sprintf("Telnet开始检查登录结果: 最大尝试%d次", maxResultAttempts))
-	
+
 	for attempts < maxResultAttempts {
 		attempts++
 		common.LogDebug(fmt.Sprintf("Telnet检查登录结果第%d次尝试", attempts))
-		
+
 		conn.SetReadDeadline(time.Now().Add(2 * time.Second))
 		n, err := conn.Read(buffer)
 		if err != nil {
@@ -557,25 +557,25 @@ func (p *TelnetPlugin) performTelnetAuth(conn net.Conn, username, password strin
 			time.Sleep(200 * time.Millisecond)
 			continue
 		}
-		
+
 		response := string(buffer[:n])
 		cleaned := p.cleanResponse(response)
 		common.LogDebug(fmt.Sprintf("Telnet登录结果第%d次响应: %q -> %q", attempts, response, cleaned))
-		
+
 		// 检查登录成功或失败
 		if p.isLoginSuccess(cleaned) {
 			common.LogDebug(fmt.Sprintf("Telnet登录成功! 响应: %s", cleaned))
 			return true
 		}
-		
+
 		if p.isLoginFailed(cleaned) {
 			common.LogDebug(fmt.Sprintf("Telnet登录失败! 响应: %s", cleaned))
 			return false
 		}
-		
+
 		time.Sleep(200 * time.Millisecond)
 	}
-	
+
 	common.LogDebug(fmt.Sprintf("Telnet无法确定登录结果。最后一次响应: %s", p.cleanResponse(string(buffer[:0]))))
 	return false
 }
@@ -589,15 +589,15 @@ func (p *TelnetPlugin) performSimpleTelnetAuth(conn net.Conn, username, password
 // performTelnetAuthLegacy 原有的认证实现逻辑（保留以备故障排除）
 func (p *TelnetPlugin) performTelnetAuthLegacy(conn net.Conn, username, password string) bool {
 	buffer := make([]byte, 1024)
-	
+
 	// 处理IAC协商并等待真正的登录提示
 	loginPromptReceived := false
 	attempts := 0
 	maxAttempts := 10 // 最多尝试10次读取
-	
+
 	for attempts < maxAttempts && !loginPromptReceived {
 		attempts++
-		
+
 		// 设置较短的读取超时
 		conn.SetReadDeadline(time.Now().Add(2 * time.Second))
 		n, err := conn.Read(buffer)
@@ -606,54 +606,54 @@ func (p *TelnetPlugin) performTelnetAuthLegacy(conn net.Conn, username, password
 			time.Sleep(200 * time.Millisecond)
 			continue
 		}
-		
+
 		response := string(buffer[:n])
-		
+
 		// 处理IAC协商
 		p.handleIACNegotiation(conn, buffer[:n])
-		
+
 		// 清理响应
 		cleaned := p.cleanResponse(response)
 		common.LogDebug(fmt.Sprintf("第%d次响应[%s:%s]: %q -> %q", attempts, username, password, response, cleaned))
-		
+
 		// 检查是否为shell提示符（无需认证）
 		if p.isShellPrompt(cleaned) {
 			common.LogDebug(fmt.Sprintf("检测到shell提示符，无需认证"))
 			return true
 		}
-		
+
 		// 检查是否收到登录提示
 		if strings.Contains(strings.ToLower(cleaned), "login") ||
-		   strings.Contains(strings.ToLower(cleaned), "username") ||
-		   strings.Contains(cleaned, ":") { // 简单的提示符检测
+			strings.Contains(strings.ToLower(cleaned), "username") ||
+			strings.Contains(cleaned, ":") { // 简单的提示符检测
 			loginPromptReceived = true
 			common.LogDebug(fmt.Sprintf("检测到登录提示"))
 			break
 		}
-		
+
 		time.Sleep(200 * time.Millisecond)
 	}
-	
+
 	if !loginPromptReceived {
 		common.LogDebug(fmt.Sprintf("未在%d次尝试中检测到登录提示", maxAttempts))
 		return false
 	}
-	
+
 	// 发送用户名
 	common.LogDebug(fmt.Sprintf("发送用户名: %s", username))
 	_, err := conn.Write([]byte(username + "\r\n"))
 	if err != nil {
 		return false
 	}
-	
+
 	// 等待密码提示
 	time.Sleep(500 * time.Millisecond)
 	passwordPromptReceived := false
 	attempts = 0
-	
+
 	for attempts < 5 && !passwordPromptReceived {
 		attempts++
-		
+
 		conn.SetReadDeadline(time.Now().Add(2 * time.Second))
 		n, err := conn.Read(buffer)
 		if err != nil {
@@ -661,40 +661,40 @@ func (p *TelnetPlugin) performTelnetAuthLegacy(conn net.Conn, username, password
 			time.Sleep(200 * time.Millisecond)
 			continue
 		}
-		
+
 		response := string(buffer[:n])
 		cleaned := p.cleanResponse(response)
 		common.LogDebug(fmt.Sprintf("密码提示第%d次响应: %q -> %q", attempts, response, cleaned))
-		
+
 		if strings.Contains(strings.ToLower(cleaned), "password") ||
-		   strings.Contains(cleaned, ":") {
+			strings.Contains(cleaned, ":") {
 			passwordPromptReceived = true
 			common.LogDebug(fmt.Sprintf("检测到密码提示"))
 			break
 		}
-		
+
 		time.Sleep(200 * time.Millisecond)
 	}
-	
+
 	if !passwordPromptReceived {
 		common.LogDebug(fmt.Sprintf("未检测到密码提示"))
 		return false
 	}
-	
+
 	// 发送密码
 	common.LogDebug(fmt.Sprintf("发送密码: %s", password))
 	_, err = conn.Write([]byte(password + "\r\n"))
 	if err != nil {
 		return false
 	}
-	
+
 	// 检查登录结果
 	time.Sleep(1000 * time.Millisecond)
 	attempts = 0
-	
+
 	for attempts < 5 {
 		attempts++
-		
+
 		conn.SetReadDeadline(time.Now().Add(2 * time.Second))
 		n, err := conn.Read(buffer)
 		if err != nil {
@@ -702,25 +702,25 @@ func (p *TelnetPlugin) performTelnetAuthLegacy(conn net.Conn, username, password
 			time.Sleep(200 * time.Millisecond)
 			continue
 		}
-		
+
 		response := string(buffer[:n])
 		cleaned := p.cleanResponse(response)
 		common.LogDebug(fmt.Sprintf("登录结果第%d次响应: %q -> %q", attempts, response, cleaned))
-		
+
 		// 检查登录成功或失败
 		if p.isLoginSuccess(cleaned) {
 			common.LogDebug(fmt.Sprintf("登录成功!"))
 			return true
 		}
-		
+
 		if p.isLoginFailed(cleaned) {
 			common.LogDebug(fmt.Sprintf("登录失败!"))
 			return false
 		}
-		
+
 		time.Sleep(200 * time.Millisecond)
 	}
-	
+
 	common.LogDebug(fmt.Sprintf("无法确定登录结果"))
 	return false
 }
@@ -733,9 +733,9 @@ func (p *TelnetPlugin) handleIACNegotiation(conn net.Conn, data []byte) {
 			cmd := data[i+1]
 			opt := data[i+2]
 			iacCommands++
-			
+
 			common.LogDebug(fmt.Sprintf("Telnet检测到IAC命令: cmd=%d, opt=%d", cmd, opt))
-			
+
 			// 简单响应策略：拒绝所有选项
 			switch cmd {
 			case 251: // WILL
@@ -772,7 +772,7 @@ func (p *TelnetPlugin) cleanResponse(data string) string {
 	originalLen := len(data)
 	var result strings.Builder
 	skippedIAC := 0
-	
+
 	for i := 0; i < len(data); i++ {
 		b := data[i]
 		// 跳过IAC命令序列
@@ -789,12 +789,12 @@ func (p *TelnetPlugin) cleanResponse(data string) string {
 			common.LogDebug(fmt.Sprintf("Telnet检测到控制字符: %d (0x%02x)", b, b))
 		}
 	}
-	
+
 	cleaned := result.String()
 	if skippedIAC > 0 || len(cleaned) != originalLen {
 		common.LogDebug(fmt.Sprintf("Telnet数据清理: 原始长度=%d, 跳过IAC=%d, 清理后=%d", originalLen, skippedIAC, len(cleaned)))
 	}
-	
+
 	return strings.TrimSpace(cleaned)
 }
 
@@ -803,30 +803,30 @@ func (p *TelnetPlugin) isShellPrompt(data string) bool {
 	if data == "" {
 		return false
 	}
-	
+
 	data = strings.ToLower(strings.TrimSpace(data))
 	common.LogDebug(fmt.Sprintf("Telnet检查shell提示符: %q", data))
-	
+
 	// 常见的shell提示符模式
 	shellPrompts := []string{
-		"$",      // Unix/Linux shell
-		"#",      // Root shell
-		">",      // Windows command
-		"~$",     // Home directory
-		"]$",     // Some shells
-		")#",     // Some root shells
-		"bash",   // Bash prompt
-		"shell",  // Generic shell
-		"cmd",    // Windows
+		"$",     // Unix/Linux shell
+		"#",     // Root shell
+		">",     // Windows command
+		"~$",    // Home directory
+		"]$",    // Some shells
+		")#",    // Some root shells
+		"bash",  // Bash prompt
+		"shell", // Generic shell
+		"cmd",   // Windows
 	}
-	
+
 	for _, prompt := range shellPrompts {
 		if strings.Contains(data, prompt) {
 			common.LogDebug(fmt.Sprintf("Telnet检测到shell提示符: %s", prompt))
 			return true
 		}
 	}
-	
+
 	return false
 }
 
@@ -835,16 +835,16 @@ func (p *TelnetPlugin) isLoginSuccess(data string) bool {
 	if data == "" {
 		return false
 	}
-	
+
 	data = strings.ToLower(strings.TrimSpace(data))
 	common.LogDebug(fmt.Sprintf("Telnet检查登录成功标识: %q", data))
-	
+
 	// 检查shell提示符（最可靠的成功标识）
 	if p.isShellPrompt(data) {
 		common.LogDebug(fmt.Sprintf("Telnet通过shell提示符确认成功"))
 		return true
 	}
-	
+
 	// 检查成功欢迎信息
 	successIndicators := []string{
 		"welcome",
@@ -859,14 +859,14 @@ func (p *TelnetPlugin) isLoginSuccess(data string) bool {
 		"connected to",
 		"logged on",
 	}
-	
+
 	for _, indicator := range successIndicators {
 		if strings.Contains(data, indicator) {
 			common.LogDebug(fmt.Sprintf("Telnet通过成功标识确认: %s", indicator))
 			return true
 		}
 	}
-	
+
 	return false
 }
 
@@ -875,10 +875,10 @@ func (p *TelnetPlugin) isLoginFailed(data string) bool {
 	if data == "" {
 		return false
 	}
-	
+
 	data = strings.ToLower(strings.TrimSpace(data))
 	common.LogDebug(fmt.Sprintf("Telnet检查登录失败标识: %q", data))
-	
+
 	// 检查失败标识
 	failureIndicators := []string{
 		"incorrect",
@@ -900,14 +900,14 @@ func (p *TelnetPlugin) isLoginFailed(data string) bool {
 		"login failure",
 		"connection refused",
 	}
-	
+
 	for _, indicator := range failureIndicators {
 		if strings.Contains(data, indicator) {
 			common.LogDebug(fmt.Sprintf("Telnet通过失败标识确认: %s", indicator))
 			return true
 		}
 	}
-	
+
 	// 检查是否重新出现登录提示（表示上一次尝试失败）
 	repeatPrompts := []string{
 		"login:",
@@ -915,14 +915,14 @@ func (p *TelnetPlugin) isLoginFailed(data string) bool {
 		"user:",
 		"name:",
 	}
-	
+
 	for _, prompt := range repeatPrompts {
 		if strings.Contains(data, prompt) {
 			common.LogDebug(fmt.Sprintf("Telnet检测到重复登录提示，表示失败: %s", prompt))
 			return true
 		}
 	}
-	
+
 	return false
 }
 
@@ -961,25 +961,25 @@ func (p *TelnetPlugin) identifyService(ctx context.Context, info *common.HostInf
 
 	rawData := string(buffer[:n])
 	common.LogDebug(fmt.Sprintf("Telnet服务识别原始响应: %s, 长度: %d, 内容: %q", target, len(rawData), rawData))
-	
+
 	// 处理IAC协商
 	p.handleIACNegotiation(conn, buffer[:n])
-	
+
 	// 清理telnet数据
 	cleaned := p.cleanResponse(rawData)
 	common.LogDebug(fmt.Sprintf("Telnet服务识别清理后: %s, 内容: %q", target, cleaned))
-	
+
 	var banner string
 	var serviceType string
-	
+
 	// 分析服务类型
 	if p.isShellPrompt(cleaned) {
 		banner = "Telnet远程终端服务 (未授权访问)"
 		serviceType = "unauthorized"
 		common.LogDebug(fmt.Sprintf("Telnet服务识别: 检测到未授权访问 - %s", target))
-	} else if strings.Contains(strings.ToLower(cleaned), "login") || 
-			  strings.Contains(strings.ToLower(cleaned), "username") ||
-			  strings.Contains(strings.ToLower(cleaned), "user") {
+	} else if strings.Contains(strings.ToLower(cleaned), "login") ||
+		strings.Contains(strings.ToLower(cleaned), "username") ||
+		strings.Contains(strings.ToLower(cleaned), "user") {
 		banner = "Telnet远程终端服务 (需要认证)"
 		serviceType = "authenticated"
 		common.LogDebug(fmt.Sprintf("Telnet服务识别: 检测到需要认证 - %s", target))

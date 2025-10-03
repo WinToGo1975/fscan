@@ -39,14 +39,14 @@ func (s *ServiceScanStrategy) LogPluginInfo() {
 // showPluginsForSpecifiedPorts 显示指定端口的匹配插件
 func (s *ServiceScanStrategy) showPluginsForSpecifiedPorts() {
 	allPlugins, isCustomMode := s.GetPlugins()
-	
+
 	// 解析端口
 	ports := s.parsePortList(common.Ports)
 	if len(ports) == 0 {
 		s.BaseScanStrategy.LogPluginInfo()
 		return
 	}
-	
+
 	// 收集所有匹配的插件（去重）
 	pluginSet := make(map[string]bool)
 	for _, port := range ports {
@@ -58,13 +58,13 @@ func (s *ServiceScanStrategy) showPluginsForSpecifiedPorts() {
 			}
 		}
 	}
-	
+
 	// 转换为列表
 	var applicablePlugins []string
 	for pluginName := range pluginSet {
 		applicablePlugins = append(applicablePlugins, pluginName)
 	}
-	
+
 	// 输出结果
 	if len(applicablePlugins) > 0 {
 		if isCustomMode {
@@ -347,4 +347,3 @@ func (s *ServiceScanStrategy) handleUDPPorts(hosts []string) []string {
 
 	return udpPorts
 }
-

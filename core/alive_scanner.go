@@ -104,7 +104,7 @@ func (s *AliveScanStrategy) performAliveScan(info common.HostInfo) {
 	s.stats.DeadHosts = s.stats.TotalHosts - s.stats.AliveHosts
 	s.stats.ScanDuration = time.Since(s.startTime)
 	s.stats.AliveHostList = aliveList // 存储存活主机列表
-	
+
 	if s.stats.TotalHosts > 0 {
 		s.stats.SuccessRate = float64(s.stats.AliveHosts) / float64(s.stats.TotalHosts) * 100
 	}
@@ -114,10 +114,10 @@ func (s *AliveScanStrategy) performAliveScan(info common.HostInfo) {
 func (s *AliveScanStrategy) outputStats() {
 	// 输出分隔线
 	common.LogBase("=" + strings.Repeat("=", 60))
-	
+
 	// 输出扫描结果摘要
 	common.LogBase(i18n.GetText("scan_alive_summary_title"))
-	
+
 	// 基础统计
 	common.LogBase(fmt.Sprintf("总主机数: %d", s.stats.TotalHosts))
 	common.LogBase(fmt.Sprintf("存活主机: %d", s.stats.AliveHosts))
@@ -129,12 +129,12 @@ func (s *AliveScanStrategy) outputStats() {
 	if s.stats.AliveHosts > 0 {
 		common.LogBase("")
 		common.LogBase(i18n.GetText("scan_alive_hosts_list"))
-		
+
 		for i, host := range s.stats.AliveHostList {
 			common.LogSuccess(fmt.Sprintf("  [%d] %s", i+1, host))
 		}
 	}
-	
+
 	// 输出分隔线
 	common.LogBase("=" + strings.Repeat("=", 60))
 }

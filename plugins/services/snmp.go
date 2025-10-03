@@ -20,8 +20,6 @@ func NewSNMPPlugin() *SNMPPlugin {
 	}
 }
 
-
-
 func (p *SNMPPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
 
@@ -60,7 +58,7 @@ func (p *SNMPPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResul
 
 func (p *SNMPPlugin) testCredential(ctx context.Context, info *common.HostInfo, cred Credential) bool {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
-	
+
 	// 使用统一UDP包装器
 	conn, err := common.SafeUDPDial("udp", target, time.Duration(common.Timeout)*time.Second)
 	if err != nil {
@@ -69,7 +67,7 @@ func (p *SNMPPlugin) testCredential(ctx context.Context, info *common.HostInfo, 
 	defer conn.Close()
 
 	packet := p.buildSNMPGetRequest(cred.Username, "1.3.6.1.2.1.1.1.0")
-	
+
 	conn.SetWriteDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
 	if _, err := conn.Write(packet); err != nil {
 		return false
@@ -87,12 +85,12 @@ func (p *SNMPPlugin) testCredential(ctx context.Context, info *common.HostInfo, 
 
 func (p *SNMPPlugin) buildSNMPGetRequest(community, oid string) []byte {
 	template := "302902010004067075626c6963a01c02020f7102010002010030113015060a2b060102010101000500"
-	
+
 	packet, err := hex.DecodeString(template)
 	if err != nil {
 		return nil
 	}
-	
+
 	return packet
 }
 
@@ -100,10 +98,9 @@ func (p *SNMPPlugin) isValidSNMPResponse(data []byte) bool {
 	if len(data) < 10 {
 		return false
 	}
-	
+
 	return data[0] == 0x30
 }
-
 
 func (p *SNMPPlugin) identifyService(ctx context.Context, info *common.HostInfo) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
@@ -112,7 +109,7 @@ func (p *SNMPPlugin) identifyService(ctx context.Context, info *common.HostInfo)
 	if p.testCredential(ctx, info, cred) {
 		banner := "SNMP网络管理服务 (public团体可访问)"
 		common.LogSuccess(fmt.Sprintf("SNMP %s %s", target, banner))
-		
+
 		return &ScanResult{
 			Success: true,
 			Service: "snmp",

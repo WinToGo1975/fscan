@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-	
+
 	"github.com/shadow1ng/fscan/common"
 )
 
@@ -108,7 +108,7 @@ func (e *Extras) ToMap() map[string]string {
 func TrimBanner(banner string) string {
 	// 移除开头和结尾的空白字符
 	banner = strings.TrimSpace(banner)
-	
+
 	// 移除控制字符，但保留换行符和制表符
 	var result strings.Builder
 	for _, r := range banner {
@@ -120,12 +120,11 @@ func TrimBanner(banner string) string {
 			result.WriteRune(' ') // 其他控制字符替换为空格
 		}
 	}
-	
+
 	// 压缩多个连续空格为单个空格
 	resultStr := result.String()
 	spaceRe := regexp.MustCompile(`\s+`)
 	resultStr = spaceRe.ReplaceAllString(resultStr, " ")
-	
+
 	return strings.TrimSpace(resultStr)
 }
-

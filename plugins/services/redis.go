@@ -41,8 +41,6 @@ func NewRedisPlugin() *RedisPlugin {
 	}
 }
 
-
-
 // Scan 执行Redis扫描 - 未授权访问检测和弱密码检测
 func (p *RedisPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
@@ -65,12 +63,11 @@ func (p *RedisPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResu
 	return p.testCredentialsConcurrently(ctx, info, credentials)
 }
 
-
 // testUnauthorizedAccess 测试未授权访问
 func (p *RedisPlugin) testUnauthorizedAccess(ctx context.Context, info *common.HostInfo) *ScanResult {
 	// 尝试无密码连接
 	emptyCred := Credential{Username: "", Password: ""}
-	
+
 	if result := p.testCredential(ctx, info, emptyCred); result.Conn != nil {
 		result.Conn.Close()
 		return &ScanResult{
@@ -107,7 +104,7 @@ func (p *RedisPlugin) testCredential(ctx context.Context, info *common.HostInfo,
 		// 如果有密码，进行认证
 		if cred.Password != "" {
 			authCmd := fmt.Sprintf("AUTH %s\r\n", cred.Password)
-			
+
 			conn.SetWriteDeadline(time.Now().Add(timeout))
 			if _, err := conn.Write([]byte(authCmd)); err != nil {
 				conn.Close()
@@ -123,15 +120,15 @@ func (p *RedisPlugin) testCredential(ctx context.Context, info *common.HostInfo,
 				connChan <- connResult{nil, err}
 				return
 			}
-			
+
 			responseStr := string(response[:n])
 			if !strings.Contains(responseStr, "+OK") {
 				conn.Close()
 				// 检查是否为认证错误
-				if strings.Contains(responseStr, "WRONGPASS") || 
-				   strings.Contains(responseStr, "invalid password") ||
-				   strings.Contains(responseStr, "ERR AUTH") ||
-				   strings.Contains(responseStr, "NOAUTH") {
+				if strings.Contains(responseStr, "WRONGPASS") ||
+					strings.Contains(responseStr, "invalid password") ||
+					strings.Contains(responseStr, "ERR AUTH") ||
+					strings.Contains(responseStr, "NOAUTH") {
 					connChan <- connResult{nil, fmt.Errorf("Redis认证失败: %s", strings.TrimSpace(responseStr))}
 				} else {
 					connChan <- connResult{nil, fmt.Errorf("Redis认证响应异常: %s", strings.TrimSpace(responseStr))}
@@ -157,7 +154,7 @@ func (p *RedisPlugin) testCredential(ctx context.Context, info *common.HostInfo,
 			connChan <- connResult{nil, err}
 			return
 		}
-		
+
 		responseStr := string(response[:n])
 		if !strings.Contains(responseStr, "PONG") {
 			conn.Close()
@@ -200,22 +197,22 @@ func (p *RedisPlugin) testCredential(ctx context.Context, info *common.HostInfo,
 // testCredentialsConcurrently 并发测试多个凭据
 func (p *RedisPlugin) testCredentialsConcurrently(ctx context.Context, info *common.HostInfo, credentials []Credential) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
-	
+
 	// 使用ModuleThreadNum控制并发度
 	concurrency := common.ModuleThreadNum
 	if concurrency <= 0 {
-		concurrency = 20  // 默认并发度
+		concurrency = 20 // 默认并发度
 	}
 	if concurrency > len(credentials) {
 		concurrency = len(credentials)
 	}
 
 	common.LogDebug(fmt.Sprintf("Redis并发暴力破解开始: %s, 凭据数量: %d, 并发度: %d", target, len(credentials), concurrency))
-	
+
 	// 创建工作协程池
 	credChan := make(chan Credential, len(credentials))
 	resultChan := make(chan *ScanResult, concurrency)
-	
+
 	// 发送所有凭据到通道
 	for _, cred := range credentials {
 		credChan <- cred
@@ -227,14 +224,14 @@ func (p *RedisPlugin) testCredentialsConcurrently(ctx context.Context, info *com
 		go func() {
 			for cred := range credChan {
 				common.LogDebug(fmt.Sprintf("Redis测试凭据: %s %s:%s", target, cred.Username, cred.Password))
-				
+
 				// 检查Context是否被取消
 				select {
 				case <-ctx.Done():
 					common.LogDebug(fmt.Sprintf("Redis上下文取消: %s", target))
 					resultChan <- &ScanResult{
 						Success: false,
-						Service: "redis", 
+						Service: "redis",
 						Error:   ctx.Err(),
 					}
 					return
@@ -244,15 +241,15 @@ func (p *RedisPlugin) testCredentialsConcurrently(ctx context.Context, info *com
 				// 带重试机制的凭据测试
 				maxRetries := 3
 				retryDelay := 1 * time.Second
-				
+
 				for attempt := 0; attempt < maxRetries; attempt++ {
 					// 测试凭据
 					result := p.testCredential(ctx, info, cred)
-					
+
 					if result.Conn != nil {
 						// Redis认证成功，关闭连接
 						result.Conn.Close()
-						
+
 						common.LogDebug(fmt.Sprintf("Redis认证成功: %s %s:%s", target, cred.Username, cred.Password))
 						// 记录成功发现弱密码
 						common.LogSuccess(i18n.GetTextF("redis_scan_success", target, cred.Password))
@@ -265,7 +262,7 @@ func (p *RedisPlugin) testCredentialsConcurrently(ctx context.Context, info *com
 						}
 						return
 					}
-					
+
 					// 失败了，判断错误类型
 					if result.ErrorType == RedisErrorAuth {
 						// 认证错误，不重试
@@ -275,7 +272,7 @@ func (p *RedisPlugin) testCredentialsConcurrently(ctx context.Context, info *com
 						// 网络错误，可以重试
 						if attempt < maxRetries-1 {
 							common.LogDebug(fmt.Sprintf("Redis网络错误(重试 %d/%d): %s %s:%s, 错误: %v", attempt+1, maxRetries, target, cred.Username, cred.Password, result.Error))
-							
+
 							// 检查Context是否被取消
 							select {
 							case <-ctx.Done():
@@ -340,10 +337,10 @@ func (p *RedisPlugin) testCredentialsConcurrently(ctx context.Context, info *com
 // getRedisInfo 获取Redis服务器信息
 func (p *RedisPlugin) getRedisInfo(conn net.Conn) string {
 	timeout := time.Duration(common.Timeout) * time.Second
-	
+
 	// 发送INFO命令
 	infoCmd := "INFO server\r\n"
-	
+
 	conn.SetWriteDeadline(time.Now().Add(timeout))
 	if _, err := conn.Write([]byte(infoCmd)); err != nil {
 		return ""
@@ -358,13 +355,13 @@ func (p *RedisPlugin) getRedisInfo(conn net.Conn) string {
 
 	responseStr := string(response[:n])
 	lines := strings.Split(responseStr, "\r\n")
-	
+
 	var info strings.Builder
 	for _, line := range lines {
 		if strings.HasPrefix(line, "redis_version:") ||
-		   strings.HasPrefix(line, "redis_mode:") ||
-		   strings.HasPrefix(line, "os:") ||
-		   strings.HasPrefix(line, "arch_bits:") {
+			strings.HasPrefix(line, "redis_mode:") ||
+			strings.HasPrefix(line, "os:") ||
+			strings.HasPrefix(line, "arch_bits:") {
 			info.WriteString(line + "\n")
 		}
 	}
@@ -375,10 +372,10 @@ func (p *RedisPlugin) getRedisInfo(conn net.Conn) string {
 // getRedisKeys 获取Redis键列表
 func (p *RedisPlugin) getRedisKeys(conn net.Conn) []string {
 	timeout := time.Duration(common.Timeout) * time.Second
-	
+
 	// 发送KEYS命令获取所有键
 	keysCmd := "KEYS *\r\n"
-	
+
 	conn.SetWriteDeadline(time.Now().Add(timeout))
 	if _, err := conn.Write([]byte(keysCmd)); err != nil {
 		return nil
@@ -392,7 +389,7 @@ func (p *RedisPlugin) getRedisKeys(conn net.Conn) []string {
 
 	responseStr := string(response)
 	lines := strings.Split(responseStr, "\r\n")
-	
+
 	var keys []string
 	for _, line := range lines {
 		line = strings.TrimSpace(line)
@@ -407,10 +404,10 @@ func (p *RedisPlugin) getRedisKeys(conn net.Conn) []string {
 // getKeyValue 获取键的值
 func (p *RedisPlugin) getKeyValue(conn net.Conn, key string) string {
 	timeout := time.Duration(common.Timeout) * time.Second
-	
+
 	// 发送GET命令
 	getCmd := fmt.Sprintf("GET %s\r\n", key)
-	
+
 	conn.SetWriteDeadline(time.Now().Add(timeout))
 	if _, err := conn.Write([]byte(getCmd)); err != nil {
 		return "[error]"
@@ -425,7 +422,7 @@ func (p *RedisPlugin) getKeyValue(conn net.Conn, key string) string {
 
 	responseStr := string(response[:n])
 	lines := strings.Split(responseStr, "\r\n")
-	
+
 	if len(lines) > 1 && lines[1] != "" {
 		if len(lines[1]) > 50 {
 			return lines[1][:50] + "..."
@@ -439,14 +436,14 @@ func (p *RedisPlugin) getKeyValue(conn net.Conn, key string) string {
 // getRedisConfig 获取Redis配置信息
 func (p *RedisPlugin) getRedisConfig(conn net.Conn) string {
 	timeout := time.Duration(common.Timeout) * time.Second
-	
+
 	// 获取关键配置
 	configs := []string{"dir", "dbfilename", "save", "requirepass"}
 	var result strings.Builder
-	
+
 	for _, config := range configs {
 		configCmd := fmt.Sprintf("CONFIG GET %s\r\n", config)
-		
+
 		conn.SetWriteDeadline(time.Now().Add(timeout))
 		if _, err := conn.Write([]byte(configCmd)); err != nil {
 			continue
@@ -461,7 +458,7 @@ func (p *RedisPlugin) getRedisConfig(conn net.Conn) string {
 
 		responseStr := string(response[:n])
 		lines := strings.Split(responseStr, "\r\n")
-		
+
 		if len(lines) > 3 && lines[3] != "" {
 			result.WriteString(fmt.Sprintf("%s: %s\n", config, lines[3]))
 		}
@@ -473,10 +470,10 @@ func (p *RedisPlugin) getRedisConfig(conn net.Conn) string {
 // testFileWrite 测试文件写入功能
 func (p *RedisPlugin) testFileWrite(conn net.Conn) string {
 	timeout := time.Duration(common.Timeout) * time.Second
-	
+
 	// 尝试设置一个测试键
 	setCmd := "SET fscan_test \"FScan Security Test\"\r\n"
-	
+
 	conn.SetWriteDeadline(time.Now().Add(timeout))
 	if _, err := conn.Write([]byte(setCmd)); err != nil {
 		return "❌ 无写权限: " + err.Error()
@@ -537,7 +534,7 @@ func (p *RedisPlugin) identifyService(ctx context.Context, info *common.HostInfo
 
 	responseStr := string(response[:n])
 	var banner string
-	
+
 	if strings.Contains(responseStr, "PONG") {
 		banner = "Redis服务 (PONG响应)"
 	} else if strings.Contains(responseStr, "-NOAUTH") {
@@ -562,9 +559,9 @@ func isRedisAuthError(err error) bool {
 	if err == nil {
 		return false
 	}
-	
+
 	errStr := strings.ToLower(err.Error())
-	
+
 	// Redis认证错误特征
 	authErrors := []string{
 		"wrongpass",
@@ -574,13 +571,13 @@ func isRedisAuthError(err error) bool {
 		"err auth called without any password configured",
 		"认证失败",
 	}
-	
+
 	for _, authErr := range authErrors {
 		if strings.Contains(errStr, authErr) {
 			return true
 		}
 	}
-	
+
 	return false
 }
 
@@ -589,9 +586,9 @@ func isRedisNetworkError(err error) bool {
 	if err == nil {
 		return false
 	}
-	
+
 	errStr := strings.ToLower(err.Error())
-	
+
 	// 网络连接错误特征
 	networkErrors := []string{
 		"connection refused",
@@ -604,13 +601,13 @@ func isRedisNetworkError(err error) bool {
 		"connection timed out",
 		"i/o timeout",
 	}
-	
+
 	for _, netErr := range networkErrors {
 		if strings.Contains(errStr, netErr) {
 			return true
 		}
 	}
-	
+
 	return false
 }
 
@@ -619,15 +616,15 @@ func classifyRedisError(err error) RedisErrorType {
 	if err == nil {
 		return RedisErrorUnknown
 	}
-	
+
 	if isRedisAuthError(err) {
 		return RedisErrorAuth
 	}
-	
+
 	if isRedisNetworkError(err) {
 		return RedisErrorNetwork
 	}
-	
+
 	return RedisErrorUnknown
 }
 

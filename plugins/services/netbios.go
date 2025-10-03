@@ -24,7 +24,6 @@ func NewNetBIOSPlugin() *NetBIOSPlugin {
 	}
 }
 
-
 // GetPorts 实现Plugin接口
 
 // Scan 执行NetBIOS扫描 - 收集Windows主机和域信息
@@ -81,18 +80,17 @@ func (p *NetBIOSPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanRe
 	}
 }
 
-
 // NetBIOSInfo NetBIOS信息结构
 type NetBIOSInfo struct {
-	Valid                bool
-	ComputerName         string
-	DomainName           string
-	WorkstationService   string
-	ServerService        string
-	DomainControllers    string
-	OSVersion            string
-	NetBIOSComputerName  string
-	NetBIOSDomainName    string
+	Valid               bool
+	ComputerName        string
+	DomainName          string
+	WorkstationService  string
+	ServerService       string
+	DomainControllers   string
+	OSVersion           string
+	NetBIOSComputerName string
+	NetBIOSDomainName   string
 }
 
 // Summary 返回NetBIOS信息摘要
@@ -151,9 +149,9 @@ func (ni *NetBIOSInfo) Summary() string {
 func (p *NetBIOSPlugin) queryNetBIOSNames(host string) (*NetBIOSInfo, error) {
 	// NetBIOS名称查询数据包
 	queryPacket := []byte{
-		0x66, 0x66, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 
-		0x20, 0x43, 0x4B, 0x41, 0x41, 0x41, 0x41, 0x41, 0x41, 0x41, 0x41, 0x41, 
-		0x41, 0x41, 0x41, 0x41, 0x41, 0x41, 0x41, 0x41, 0x41, 0x41, 0x41, 0x41, 
+		0x66, 0x66, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+		0x20, 0x43, 0x4B, 0x41, 0x41, 0x41, 0x41, 0x41, 0x41, 0x41, 0x41, 0x41,
+		0x41, 0x41, 0x41, 0x41, 0x41, 0x41, 0x41, 0x41, 0x41, 0x41, 0x41, 0x41,
 		0x41, 0x41, 0x41, 0x41, 0x41, 0x41, 0x41, 0x41, 0x41, 0x00, 0x00, 0x21, 0x00, 0x01,
 	}
 
@@ -268,7 +266,7 @@ func (p *NetBIOSPlugin) parseNetBIOSNames(data []byte) (*NetBIOSInfo, error) {
 	}
 
 	nameData := data[57:]
-	
+
 	// 服务类型映射
 	uniqueNames := map[byte]string{
 		0x00: "WorkstationService",
@@ -294,10 +292,10 @@ func (p *NetBIOSPlugin) parseNetBIOSNames(data []byte) (*NetBIOSInfo, error) {
 		offset := 18 * i
 		name := strings.TrimSpace(string(nameData[offset : offset+15]))
 		flagByte := nameData[offset+15]
-		
+
 		if len(nameData) >= 18*(i+1) {
 			nameFlags := nameData[offset+16]
-			
+
 			if nameFlags >= 128 {
 				// 组名称
 				if service, exists := groupNames[flagByte]; exists {
@@ -363,7 +361,7 @@ func (p *NetBIOSPlugin) parseNTLMInfo(data []byte, info *NetBIOSInfo) {
 	// 获取Target Info偏移和长度
 	targetInfoLength := int(data[40]) + int(data[41])*256
 	targetInfoOffset := int(data[44])
-	
+
 	if targetInfoOffset+targetInfoLength > len(data) {
 		return
 	}
@@ -406,22 +404,22 @@ func (p *NetBIOSPlugin) cleanOSString(data []byte) string {
 	// 移除NULL字节并分割
 	cleaned := bytes.ReplaceAll(data, []byte{0x00, 0x00}, []byte{124})
 	cleaned = bytes.ReplaceAll(cleaned, []byte{0x00}, []byte{})
-	
+
 	if len(cleaned) == 0 {
 		return ""
 	}
-	
+
 	// 移除最后的分隔符
 	if cleaned[len(cleaned)-1] == 124 {
 		cleaned = cleaned[:len(cleaned)-1]
 	}
-	
+
 	osText := string(cleaned)
 	parts := strings.Split(osText, "|")
 	if len(parts) > 0 {
 		return parts[0]
 	}
-	
+
 	return ""
 }
 

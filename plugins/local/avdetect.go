@@ -1,8 +1,8 @@
 package local
 
 import (
-	_ "embed"
 	"context"
+	_ "embed"
 	"encoding/json"
 	"fmt"
 	"os/exec"
@@ -39,26 +39,24 @@ func NewAVDetectPlugin() *AVDetectPlugin {
 		BasePlugin: plugins.NewBasePlugin("avdetect"),
 		avProducts: make(map[string]AVProduct),
 	}
-	
+
 	// 加载AV数据库
 	if err := json.Unmarshal(avDatabase, &plugin.avProducts); err != nil {
 		common.LogError(fmt.Sprintf("加载AV数据库失败: %v", err))
 	} else {
 		common.LogInfo(fmt.Sprintf("加载了 %d 个AV产品信息", len(plugin.avProducts)))
 	}
-	
+
 	return plugin
 }
-
-
 
 // Scan 执行AV/EDR检测 - 直接、有效
 func (p *AVDetectPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
 	var output strings.Builder
 	var detectedAVs []string
-	
+
 	output.WriteString("=== AV/EDR检测 ===\n")
-	
+
 	// 获取运行进程
 	processes := p.getRunningProcesses()
 	if len(processes) == 0 {
@@ -68,13 +66,13 @@ func (p *AVDetectPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanR
 			Error:   fmt.Errorf("进程列表获取失败"),
 		}
 	}
-	
+
 	output.WriteString(fmt.Sprintf("扫描进程数: %d\n\n", len(processes)))
-	
+
 	// 检测AV产品 - 使用JSON数据库
 	for avName, avProduct := range p.avProducts {
 		var foundProcesses []string
-		
+
 		for _, avProcess := range avProduct.Processes {
 			for _, runningProcess := range processes {
 				// 提取进程名部分进行匹配（去除PID信息）
@@ -89,7 +87,7 @@ func (p *AVDetectPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanR
 				}
 			}
 		}
-		
+
 		if len(foundProcesses) > 0 {
 			detectedAVs = append(detectedAVs, avName)
 			output.WriteString(fmt.Sprintf("✓ 检测到 %s:\n", avName))
@@ -104,17 +102,17 @@ func (p *AVDetectPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanR
 			output.WriteString("\n")
 		}
 	}
-	
+
 	// 统计结果
 	output.WriteString("=== 检测结果 ===\n")
 	output.WriteString(fmt.Sprintf("检测到的AV产品: %d个\n", len(detectedAVs)))
-	
+
 	if len(detectedAVs) > 0 {
 		output.WriteString("检测到的产品: " + strings.Join(detectedAVs, ", ") + "\n")
 	} else {
 		output.WriteString("未检测到已知的AV/EDR产品\n")
 	}
-	
+
 	return &ScanResult{
 		Success: len(detectedAVs) > 0,
 		Output:  output.String(),
@@ -125,7 +123,7 @@ func (p *AVDetectPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanR
 // getRunningProcesses 获取运行进程列表 - 跨平台适配
 func (p *AVDetectPlugin) getRunningProcesses() []string {
 	var processes []string
-	
+
 	switch runtime.GOOS {
 	case "windows":
 		processes = p.getWindowsProcesses()
@@ -135,7 +133,7 @@ func (p *AVDetectPlugin) getRunningProcesses() []string {
 		// 不支持的平台，返回空列表
 		return processes
 	}
-	
+
 	return processes
 }
 
@@ -178,14 +176,14 @@ func (p *AVDetectPlugin) getWindowsProcesses() []string {
 // getUnixProcesses 获取Unix进程 - 简化实现
 func (p *AVDetectPlugin) getUnixProcesses() []string {
 	var processes []string
-	
+
 	// 使用ps命令
 	cmd := exec.Command("ps", "-eo", "comm")
 	output, err := cmd.Output()
 	if err != nil {
 		return processes
 	}
-	
+
 	lines := strings.Split(string(output), "\n")
 	for _, line := range lines {
 		line = strings.TrimSpace(line)
@@ -193,10 +191,9 @@ func (p *AVDetectPlugin) getUnixProcesses() []string {
 			processes = append(processes, line)
 		}
 	}
-	
+
 	return processes
 }
-
 
 // 注册插件
 func init() {

@@ -131,46 +131,46 @@ func TestLogger_AllLevels(t *testing.T) {
 	logger, capture := createTestLogger(LevelAll, false)
 
 	tests := []struct {
-		name     string
-		logFunc  func(string)
-		message  string
-		wantMsg  string
-		wantPfx  string
+		name    string
+		logFunc func(string)
+		message string
+		wantMsg string
+		wantPfx string
 	}{
 		{
-			name:     "Debug级别",
-			logFunc:  logger.Debug,
-			message:  "debug message",
-			wantMsg:  "debug message",
-			wantPfx:  PrefixDefault,
+			name:    "Debug级别",
+			logFunc: logger.Debug,
+			message: "debug message",
+			wantMsg: "debug message",
+			wantPfx: PrefixDefault,
 		},
 		{
-			name:     "Base级别",
-			logFunc:  logger.Base,
-			message:  "base message",
-			wantMsg:  "base message",
-			wantPfx:  PrefixDefault,
+			name:    "Base级别",
+			logFunc: logger.Base,
+			message: "base message",
+			wantMsg: "base message",
+			wantPfx: PrefixDefault,
 		},
 		{
-			name:     "Info级别",
-			logFunc:  logger.Info,
-			message:  "info message",
-			wantMsg:  "info message",
-			wantPfx:  PrefixInfo,
+			name:    "Info级别",
+			logFunc: logger.Info,
+			message: "info message",
+			wantMsg: "info message",
+			wantPfx: PrefixInfo,
 		},
 		{
-			name:     "Success级别",
-			logFunc:  logger.Success,
-			message:  "success message",
-			wantMsg:  "success message",
-			wantPfx:  PrefixSuccess,
+			name:    "Success级别",
+			logFunc: logger.Success,
+			message: "success message",
+			wantMsg: "success message",
+			wantPfx: PrefixSuccess,
 		},
 		{
-			name:     "Error级别",
-			logFunc:  logger.Error,
-			message:  "error message",
-			wantMsg:  "error message",
-			wantPfx:  PrefixError,
+			name:    "Error级别",
+			logFunc: logger.Error,
+			message: "error message",
+			wantMsg: "error message",
+			wantPfx: PrefixError,
 		},
 	}
 
@@ -310,64 +310,64 @@ func TestLogger_LevelFiltering(t *testing.T) {
 // Linus: "边界条件是bug的温床。时间格式化必须测试所有边界。"
 func TestLogger_TimeFormatting(t *testing.T) {
 	tests := []struct {
-		name     string
-		elapsed  time.Duration
-		wantStr  string
+		name    string
+		elapsed time.Duration
+		wantStr string
 	}{
 		{
-			name:     "0毫秒",
-			elapsed:  0,
-			wantStr:  "0ms",
+			name:    "0毫秒",
+			elapsed: 0,
+			wantStr: "0ms",
 		},
 		{
-			name:     "500毫秒",
-			elapsed:  500 * time.Millisecond,
-			wantStr:  "500ms",
+			name:    "500毫秒",
+			elapsed: 500 * time.Millisecond,
+			wantStr: "500ms",
 		},
 		{
-			name:     "999毫秒",
-			elapsed:  999 * time.Millisecond,
-			wantStr:  "999ms",
+			name:    "999毫秒",
+			elapsed: 999 * time.Millisecond,
+			wantStr: "999ms",
 		},
 		{
-			name:     "1秒",
-			elapsed:  1 * time.Second,
-			wantStr:  "1.0s",
+			name:    "1秒",
+			elapsed: 1 * time.Second,
+			wantStr: "1.0s",
 		},
 		{
-			name:     "30秒",
-			elapsed:  30 * time.Second,
-			wantStr:  "30.0s",
+			name:    "30秒",
+			elapsed: 30 * time.Second,
+			wantStr: "30.0s",
 		},
 		{
-			name:     "59秒",
-			elapsed:  59 * time.Second,
-			wantStr:  "59.0s",
+			name:    "59秒",
+			elapsed: 59 * time.Second,
+			wantStr: "59.0s",
 		},
 		{
-			name:     "1分钟",
-			elapsed:  1 * time.Minute,
-			wantStr:  "1m0s",
+			name:    "1分钟",
+			elapsed: 1 * time.Minute,
+			wantStr: "1m0s",
 		},
 		{
-			name:     "5分30秒",
-			elapsed:  5*time.Minute + 30*time.Second,
-			wantStr:  "5m30s",
+			name:    "5分30秒",
+			elapsed: 5*time.Minute + 30*time.Second,
+			wantStr: "5m30s",
 		},
 		{
-			name:     "59分59秒",
-			elapsed:  59*time.Minute + 59*time.Second,
-			wantStr:  "59m59s",
+			name:    "59分59秒",
+			elapsed: 59*time.Minute + 59*time.Second,
+			wantStr: "59m59s",
 		},
 		{
-			name:     "1小时",
-			elapsed:  1 * time.Hour,
-			wantStr:  "1h0m0s",
+			name:    "1小时",
+			elapsed: 1 * time.Hour,
+			wantStr: "1h0m0s",
 		},
 		{
-			name:     "2小时30分45秒",
-			elapsed:  2*time.Hour + 30*time.Minute + 45*time.Second,
-			wantStr:  "2h30m45s",
+			name:    "2小时30分45秒",
+			elapsed: 2*time.Hour + 30*time.Minute + 45*time.Second,
+			wantStr: "2h30m45s",
 		},
 	}
 

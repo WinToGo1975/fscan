@@ -36,11 +36,9 @@ func NewSocks5ProxyPlugin() *Socks5ProxyPlugin {
 
 	return &Socks5ProxyPlugin{
 		BasePlugin: plugins.NewBasePlugin("socks5proxy"),
-		port: port,
+		port:       port,
 	}
 }
-
-
 
 // Scan 执行SOCKS5代理扫描 - 直接实现
 func (p *Socks5ProxyPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {

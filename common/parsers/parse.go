@@ -77,10 +77,10 @@ func ParsePort(ports string) []int {
 	}
 
 	var result []int
-	
+
 	// 处理预定义端口组
 	ports = expandPortGroups(ports)
-	
+
 	// 按逗号分割
 	for _, portStr := range strings.Split(ports, ",") {
 		portStr = strings.TrimSpace(portStr)
@@ -169,7 +169,6 @@ func parseHostString(host string) ([]string, error) {
 	return hosts, nil
 }
 
-
 // parsePortRange 解析端口范围
 func parsePortRange(rangeStr string) []int {
 	parts := strings.Split(rangeStr, "-")
@@ -179,7 +178,7 @@ func parsePortRange(rangeStr string) []int {
 
 	start, err1 := strconv.Atoi(strings.TrimSpace(parts[0]))
 	end, err2 := strconv.Atoi(strings.TrimSpace(parts[1]))
-	
+
 	if err1 != nil || err2 != nil || start < MinPort || end > MaxPort || start > end {
 		return nil
 	}
@@ -230,14 +229,14 @@ func excludeHosts(hosts, excludeList []string) []string {
 func removeDuplicates(slice []string) []string {
 	keys := make(map[string]struct{})
 	var result []string
-	
+
 	for _, item := range slice {
 		if _, found := keys[item]; !found {
 			keys[item] = struct{}{}
 			result = append(result, item)
 		}
 	}
-	
+
 	return result
 }
 
@@ -245,14 +244,13 @@ func removeDuplicates(slice []string) []string {
 func removeDuplicatePorts(slice []int) []int {
 	keys := make(map[int]struct{})
 	var result []int
-	
+
 	for _, item := range slice {
 		if _, found := keys[item]; !found {
 			keys[item] = struct{}{}
 			result = append(result, item)
 		}
 	}
-	
+
 	return result
 }
-

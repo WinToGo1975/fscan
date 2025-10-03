@@ -14,9 +14,9 @@ import (
 	"time"
 	"unsafe"
 
-	"golang.org/x/sys/windows"
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/plugins"
+	"golang.org/x/sys/windows"
 )
 
 const (
@@ -81,8 +81,6 @@ func NewMiniDumpPlugin() *MiniDumpPlugin {
 		BasePlugin: plugins.NewBasePlugin("minidump"),
 	}
 }
-
-
 
 // Scan 执行内存转储 - 直接实现
 func (p *MiniDumpPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {

@@ -3,18 +3,17 @@ package core
 import (
 	"context"
 	"fmt"
-	"os"
-	"os/signal"
-	"syscall"
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/common/i18n"
-	"github.com/shadow1ng/fscan/webscan/lib"
 	"github.com/shadow1ng/fscan/plugins"
+	"github.com/shadow1ng/fscan/webscan/lib"
+	"os"
+	"os/signal"
 	"strconv"
 	"sync"
 	"sync/atomic"
+	"syscall"
 )
-
 
 // ScanStrategy 定义扫描策略接口（简化版）
 type ScanStrategy interface {
@@ -95,7 +94,7 @@ func finishScan() {
 	if common.IsProgressActive() {
 		common.FinishProgressBar()
 	}
-	
+
 	// 输出扫描完成信息
 	common.LogBase(fmt.Sprintf("扫描任务完成，耗时 %v，已扫描 %d 个目标", common.End, common.Num))
 }
@@ -129,7 +128,7 @@ func ExecuteScanTasks(targets []common.HostInfo, strategy ScanStrategy, ch chan 
 
 	// 预计算任务数量用于进度条
 	taskCount := countApplicableTasks(targets, pluginsToRun, isCustomMode, strategy)
-	
+
 	// 初始化进度条
 	if taskCount > 0 && common.ShowProgress {
 		description := i18n.GetText("progress_scanning_description")
@@ -162,15 +161,14 @@ func countApplicableTasks(targets []common.HostInfo, pluginsToRun []string, isCu
 
 		for _, pluginName := range pluginsToRun {
 			// 使用Exists检查避免不必要的插件实例创建
-			if plugins.Exists(pluginName) && 
-			   strategy.IsPluginApplicableByName(pluginName, target.Host, targetPort, isCustomMode) {
+			if plugins.Exists(pluginName) &&
+				strategy.IsPluginApplicableByName(pluginName, target.Host, targetPort, isCustomMode) {
 				count++
 			}
 		}
 	}
 	return count
 }
-
 
 // executeScanTask 执行单个扫描任务（合并原 scheduleScanTask 和 executeSingleScan）
 func executeScanTask(pluginName string, target common.HostInfo, ch chan struct{}, wg *sync.WaitGroup) {
@@ -181,7 +179,7 @@ func executeScanTask(pluginName string, target common.HostInfo, ch chan struct{}
 		// 开始监控插件任务
 		monitor := common.GetConcurrencyMonitor()
 		monitor.StartPluginTask()
-		
+
 		defer func() {
 			// 捕获并记录任何可能的panic
 			if r := recover(); r != nil {
@@ -209,6 +207,5 @@ func executeScanTask(pluginName string, target common.HostInfo, ch chan struct{}
 		}
 	}()
 }
-
 
 // 已移除未使用的 Scan 方法

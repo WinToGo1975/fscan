@@ -44,13 +44,13 @@ type Result struct {
 	Banner   string
 	Output   string // web/local插件使用
 	Error    error
-	
+
 	// Web插件字段
-	Title    string // 网页标题
-	Status   int    // HTTP状态码
-	Server   string // 服务器信息  
-	Length   int    // 响应长度
-	VulInfo  string // 漏洞信息
+	Title   string // 网页标题
+	Status  int    // HTTP状态码
+	Server  string // 服务器信息
+	Length  int    // 响应长度
+	VulInfo string // 漏洞信息
 }
 
 // Exploiter 利用接口 - 保持向后兼容
@@ -146,7 +146,7 @@ func GetTypes(pluginName string) []string {
 func Get(name string) Plugin {
 	mutex.RLock()
 	defer mutex.RUnlock()
-	
+
 	if info, exists := plugins[name]; exists {
 		return info.factory()
 	}
@@ -157,7 +157,7 @@ func Get(name string) Plugin {
 func All() []string {
 	mutex.RLock()
 	defer mutex.RUnlock()
-	
+
 	names := make([]string, 0, len(plugins))
 	for name := range plugins {
 		names = append(names, name)
@@ -169,7 +169,7 @@ func All() []string {
 func Exists(name string) bool {
 	mutex.RLock()
 	defer mutex.RUnlock()
-	
+
 	_, exists := plugins[name]
 	return exists
 }
@@ -178,7 +178,7 @@ func Exists(name string) bool {
 func GetPluginPorts(name string) []int {
 	mutex.RLock()
 	defer mutex.RUnlock()
-	
+
 	if info, exists := plugins[name]; exists {
 		return info.ports
 	}

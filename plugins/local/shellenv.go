@@ -39,8 +39,6 @@ func NewShellEnvPlugin() *ShellEnvPlugin {
 	}
 }
 
-
-
 // Scan 执行Shell环境变量持久化 - 直接实现
 func (p *ShellEnvPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
 	var output strings.Builder

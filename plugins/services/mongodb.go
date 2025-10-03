@@ -8,10 +8,10 @@ import (
 	"strings"
 	"time"
 
-	"go.mongodb.org/mongo-driver/mongo"
-	"go.mongodb.org/mongo-driver/mongo/options"
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/plugins"
+	"go.mongodb.org/mongo-driver/mongo"
+	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
 // MongoDBErrorType MongoDB错误分类
@@ -35,14 +35,14 @@ func isMongoDBNetworkError(err error) bool {
 	if err == nil {
 		return false
 	}
-	
+
 	errStr := strings.ToLower(err.Error())
-	
+
 	// MongoDB网络错误关键词
 	networkErrors := []string{
 		"connection refused",
 		"timeout",
-		"connection timed out", 
+		"connection timed out",
 		"i/o timeout",
 		"network unreachable",
 		"broken pipe",
@@ -59,13 +59,13 @@ func isMongoDBNetworkError(err error) bool {
 		"topology",
 		"network error",
 	}
-	
+
 	for _, keyword := range networkErrors {
 		if strings.Contains(errStr, keyword) {
 			return true
 		}
 	}
-	
+
 	return false
 }
 
@@ -74,9 +74,9 @@ func isMongoDBAuthError(err error) bool {
 	if err == nil {
 		return false
 	}
-	
+
 	errStr := strings.ToLower(err.Error())
-	
+
 	// MongoDB认证错误关键词
 	authErrors := []string{
 		"authentication failed",
@@ -94,13 +94,13 @@ func isMongoDBAuthError(err error) bool {
 		"bad auth",
 		"wrong credentials",
 	}
-	
+
 	for _, keyword := range authErrors {
 		if strings.Contains(errStr, keyword) {
 			return true
 		}
 	}
-	
+
 	return false
 }
 
@@ -109,15 +109,15 @@ func classifyMongoDBError(err error) MongoDBErrorType {
 	if err == nil {
 		return MongoDBErrorUnknown
 	}
-	
+
 	if isMongoDBAuthError(err) {
 		return MongoDBErrorAuth
 	}
-	
+
 	if isMongoDBNetworkError(err) {
 		return MongoDBErrorNetwork
 	}
-	
+
 	return MongoDBErrorUnknown
 }
 
@@ -134,22 +134,22 @@ func NewMongoDBPlugin() *MongoDBPlugin {
 // testCredentialsConcurrently 并发测试多个凭据
 func (p *MongoDBPlugin) testCredentialsConcurrently(ctx context.Context, info *common.HostInfo, credentials []plugins.Credential) *plugins.Result {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
-	
+
 	// 使用ModuleThreadNum控制并发度，MongoDB默认20并发
 	concurrency := common.ModuleThreadNum
 	if concurrency <= 0 {
-		concurrency = 20  // MongoDB默认并发度
+		concurrency = 20 // MongoDB默认并发度
 	}
 	if concurrency > len(credentials) {
 		concurrency = len(credentials)
 	}
 
 	common.LogDebug(fmt.Sprintf("MongoDB并发暴力破解开始: %s, 凭据数量: %d, 并发度: %d", target, len(credentials), concurrency))
-	
+
 	// 创建工作协程池
 	credChan := make(chan plugins.Credential, len(credentials))
 	resultChan := make(chan *plugins.Result, concurrency)
-	
+
 	// 发送所有凭据到通道
 	for _, cred := range credentials {
 		credChan <- cred
@@ -161,14 +161,14 @@ func (p *MongoDBPlugin) testCredentialsConcurrently(ctx context.Context, info *c
 		go func() {
 			for cred := range credChan {
 				common.LogDebug(fmt.Sprintf("MongoDB测试凭据: %s %s:%s", target, cred.Username, cred.Password))
-				
+
 				// 检查Context是否被取消
 				select {
 				case <-ctx.Done():
 					common.LogDebug(fmt.Sprintf("MongoDB上下文取消: %s", target))
 					resultChan <- &plugins.Result{
 						Success: false,
-						Service: "mongodb", 
+						Service: "mongodb",
 						Error:   ctx.Err(),
 					}
 					return
@@ -178,15 +178,15 @@ func (p *MongoDBPlugin) testCredentialsConcurrently(ctx context.Context, info *c
 				// 带重试机制的凭据测试
 				maxRetries := 3
 				retryDelay := 1 * time.Second
-				
+
 				for attempt := 0; attempt < maxRetries; attempt++ {
 					// 测试凭据
 					testResult := p.testCredential(ctx, info, cred)
-					
+
 					if testResult != nil && testResult.Client != nil {
 						// MongoDB认证成功，关闭连接
 						testResult.Client.Disconnect(ctx)
-						
+
 						common.LogDebug(fmt.Sprintf("MongoDB认证成功: %s %s:%s", target, cred.Username, cred.Password))
 						common.LogSuccess(fmt.Sprintf("MongoDB %s %s:%s", target, cred.Username, cred.Password))
 
@@ -198,7 +198,7 @@ func (p *MongoDBPlugin) testCredentialsConcurrently(ctx context.Context, info *c
 						}
 						return
 					}
-					
+
 					// 失败了，判断错误类型
 					if testResult != nil {
 						if testResult.ErrorType == MongoDBErrorAuth {
@@ -209,7 +209,7 @@ func (p *MongoDBPlugin) testCredentialsConcurrently(ctx context.Context, info *c
 							// 网络错误，可以重试
 							if attempt < maxRetries-1 {
 								common.LogDebug(fmt.Sprintf("MongoDB网络错误(重试 %d/%d): %s %s:%s, 错误: %v", attempt+1, maxRetries, target, cred.Username, cred.Password, testResult.Error))
-								
+
 								// 检查Context是否被取消
 								select {
 								case <-ctx.Done():
@@ -313,7 +313,7 @@ func (p *MongoDBPlugin) Scan(ctx context.Context, info *common.HostInfo) *plugin
 	}
 
 	common.LogDebug(fmt.Sprintf("MongoDB开始并发暴力破解: %s, 凭据数量: %d", target, len(credentials)))
-	
+
 	// 使用多线程并发测试凭据
 	return p.testCredentialsConcurrently(ctx, info, credentials)
 }
@@ -355,7 +355,7 @@ func (p *MongoDBPlugin) mongodbUnauth(ctx context.Context, info *common.HostInfo
 	queryPacket := p.createOpQueryPacket()
 
 	realhost := fmt.Sprintf("%s:%s", info.Host, info.Ports)
-	
+
 	// 尝试OP_MSG查询
 	reply, err := p.checkMongoAuth(ctx, realhost, msgPacket)
 	if err != nil {
@@ -460,7 +460,7 @@ func (p *MongoDBPlugin) testCredential(ctx context.Context, info *common.HostInf
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
 
 	common.LogDebug(fmt.Sprintf("MongoDB开始连接: %s %s:%s", target, cred.Username, cred.Password))
-	
+
 	// 构建MongoDB连接URI
 	var uri string
 	if cred.Username != "" && cred.Password != "" {
@@ -481,13 +481,13 @@ func (p *MongoDBPlugin) testCredential(ctx context.Context, info *common.HostInf
 
 	// 创建客户端选项
 	clientOptions := options.Client().ApplyURI(uri)
-	
+
 	// 创建带超时的上下文
 	authCtx, cancel := context.WithTimeout(ctx, time.Duration(common.Timeout)*time.Second)
 	defer cancel()
 
 	common.LogDebug(fmt.Sprintf("MongoDB尝试连接: %s", target))
-	
+
 	// 连接到MongoDB
 	client, err := mongo.Connect(authCtx, clientOptions)
 	if err != nil {
@@ -500,7 +500,7 @@ func (p *MongoDBPlugin) testCredential(ctx context.Context, info *common.HostInf
 			Error:     err,
 		}
 	}
-	
+
 	// 连接成功，计数TCP成功包
 	common.IncrementTCPSuccessPacketCount()
 	common.LogDebug(fmt.Sprintf("MongoDB连接建立成功: %s", target))
@@ -521,7 +521,7 @@ func (p *MongoDBPlugin) testCredential(ctx context.Context, info *common.HostInf
 	}
 
 	common.LogDebug(fmt.Sprintf("MongoDB ping成功: %s", target))
-	
+
 	return &MongoDBTestResult{
 		Client:    client,
 		ErrorType: MongoDBErrorUnknown, // 成功时错误类型无意义

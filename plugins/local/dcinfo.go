@@ -39,8 +39,6 @@ func NewDCInfoPlugin() *DCInfoPlugin {
 	}
 }
 
-
-
 // Scan 执行域控信息收集 - 直接实现
 func (p *DCInfoPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
 	var output strings.Builder

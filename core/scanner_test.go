@@ -39,10 +39,10 @@ Linus式评价：
 // TestSelectStrategy 测试策略选择逻辑
 func TestSelectStrategy(t *testing.T) {
 	tests := []struct {
-		name           string
-		setupGlobals   func()
-		expectedType   string
-		info           common.HostInfo
+		name         string
+		setupGlobals func()
+		expectedType string
+		info         common.HostInfo
 	}{
 		{
 			name: "存活检测模式-AliveOnly优先级最高",
@@ -247,7 +247,7 @@ func TestParsePortFromHostInfo(t *testing.T) {
 		{"有效端口-65535", "65535", 65535},
 		{"非法端口-字母", "abc", 0},
 		{"非法端口-混合", "80abc", 0},
-		{"非法端口-负数", "-80", -80}, // BUG: strconv.Atoi接受负数，应该验证
+		{"非法端口-负数", "-80", -80},       // BUG: strconv.Atoi接受负数，应该验证
 		{"非法端口-超出范围", "99999", 99999}, // BUG: strconv.Atoi不验证范围
 		{"非法端口-浮点数", "80.5", 0},
 		{"非法端口-多端口", "80,443", 0}, // 只取第一个会失败
@@ -484,4 +484,3 @@ func TestCountApplicableTasks_EmptyPlugins(t *testing.T) {
 		t.Errorf("空插件列表应返回0任务, 实际 %d", count)
 	}
 }
-

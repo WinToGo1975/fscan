@@ -175,7 +175,7 @@ func (l *Logger) outputMessage(level LogLevel, logMsg string) {
 		if l.config.EnableColor {
 			if colorAttr, ok := l.config.LevelColors[level]; ok {
 				if attr, ok := colorAttr.(color.Attribute); ok {
-					color.New(attr).Println(logMsg)
+					_, _ = color.New(attr).Println(logMsg)
 					return
 				}
 			}

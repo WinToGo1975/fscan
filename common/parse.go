@@ -83,7 +83,7 @@ func Parse(Info *HostInfo) error {
 			if port, portErr := strconv.Atoi(portStr); portErr == nil && port >= 1 && port <= 65535 {
 				// 这是有效的host:port格式，清空端口字段和全局变量
 				ports = ""
-				Ports = ""  // 也清空全局变量，避免插件适用性检查使用默认端口
+				Ports = "" // 也清空全局变量，避免插件适用性检查使用默认端口
 			}
 		}
 	}
@@ -109,13 +109,13 @@ func Parse(Info *HostInfo) error {
 			ExcludeHosts:     ExcludeHosts,
 			ExcludeHostsFile: ExcludeHostsFile,
 			Ports:            ports,
-			PortsFile:    PortsFile,
-			AddPorts:     AddPorts,
-			ExcludePorts: ExcludePorts,
-			TargetURL:    TargetURL,
-			URLsFile:     URLsFile,
-			HostPort:     HostPort,
-			LocalMode:    LocalMode,
+			PortsFile:        PortsFile,
+			AddPorts:         AddPorts,
+			ExcludePorts:     ExcludePorts,
+			TargetURL:        TargetURL,
+			URLsFile:         URLsFile,
+			HostPort:         HostPort,
+			LocalMode:        LocalMode,
 		},
 		Network: &parsers.NetworkInput{
 			HttpProxy:   HttpProxy,
@@ -356,7 +356,7 @@ func RemoveDuplicate(old []string) []string {
 	if len(old) <= 1 {
 		return old
 	}
-	
+
 	temp := make(map[string]struct{}, len(old))
 	result := make([]string, 0, len(old))
 
@@ -518,13 +518,13 @@ func applyLogLevel() {
 			SlowOutput:   false,
 			ShowProgress: ShowProgress,
 			StartTime:    StartTime,
-			LevelColors: logging.GetDefaultLevelColors(),
+			LevelColors:  logging.GetDefaultLevelColors(),
 		}
 
 		newLogger := logging.NewLogger(config)
 		// ProgressBar设置已简化
 		newLogger.SetOutputMutex(&OutputMutex)
-		
+
 		// 设置协调输出函数，使用LogWithProgress
 		newLogger.SetCoordinatedOutput(LogWithProgress)
 

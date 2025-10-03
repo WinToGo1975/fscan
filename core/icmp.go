@@ -25,7 +25,7 @@ func CheckLive(hostslist []string, Ping bool) []string {
 	// 创建局部存活主机列表，预分配容量避免频繁扩容
 	aliveHosts := make([]string, 0, len(hostslist))
 	existHosts := make(map[string]struct{}, len(hostslist))
-	
+
 	// 创建主机通道
 	chanHosts := make(chan string, len(hostslist))
 
@@ -123,13 +123,13 @@ func probeWithICMP(hostslist []string, chanHosts chan string, aliveHosts *[]stri
 // getOptimalTopCount 根据扫描规模智能决定显示数量
 func getOptimalTopCount(totalHosts int) int {
 	switch {
-	case totalHosts > 50000:  // 超大规模扫描
+	case totalHosts > 50000: // 超大规模扫描
 		return 20
-	case totalHosts > 10000:  // 大规模扫描
+	case totalHosts > 10000: // 大规模扫描
 		return 15
-	case totalHosts > 1000:   // 中等规模扫描
+	case totalHosts > 1000: // 中等规模扫描
 		return 10
-	case totalHosts > 256:    // 小规模扫描
+	case totalHosts > 256: // 小规模扫描
 		return 5
 	default:
 		return 3
@@ -140,7 +140,7 @@ func getOptimalTopCount(totalHosts int) int {
 func printAliveStats(aliveHosts []string, hostslist []string) {
 	// 智能计算显示数量
 	topCount := getOptimalTopCount(len(hostslist))
-	
+
 	// 大规模扫描时输出 /16 网段统计
 	if len(hostslist) > 1000 {
 		arrTop, arrLen := ArrayCountValueTop(aliveHosts, topCount, true)

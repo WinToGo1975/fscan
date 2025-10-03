@@ -33,9 +33,9 @@ func isRabbitMQNetworkError(err error) bool {
 	if err == nil {
 		return false
 	}
-	
+
 	errStr := strings.ToLower(err.Error())
-	
+
 	// RabbitMQ网络错误关键词
 	networkErrors := []string{
 		"connection refused",
@@ -64,13 +64,13 @@ func isRabbitMQNetworkError(err error) bool {
 		"tls handshake timeout",
 		"net/http: timeout awaiting response headers",
 	}
-	
+
 	for _, keyword := range networkErrors {
 		if strings.Contains(errStr, keyword) {
 			return true
 		}
 	}
-	
+
 	return false
 }
 
@@ -79,9 +79,9 @@ func isRabbitMQAuthError(err error) bool {
 	if err == nil {
 		return false
 	}
-	
+
 	errStr := strings.ToLower(err.Error())
-	
+
 	// RabbitMQ认证错误关键词
 	authErrors := []string{
 		"authentication failed",
@@ -109,13 +109,13 @@ func isRabbitMQAuthError(err error) bool {
 		"403 forbidden",
 		"invalid authorization",
 	}
-	
+
 	for _, keyword := range authErrors {
 		if strings.Contains(errStr, keyword) {
 			return true
 		}
 	}
-	
+
 	return false
 }
 
@@ -124,15 +124,15 @@ func classifyRabbitMQError(err error) RabbitMQErrorType {
 	if err == nil {
 		return RabbitMQErrorUnknown
 	}
-	
+
 	if isRabbitMQAuthError(err) {
 		return RabbitMQErrorAuth
 	}
-	
+
 	if isRabbitMQNetworkError(err) {
 		return RabbitMQErrorNetwork
 	}
-	
+
 	return RabbitMQErrorUnknown
 }
 
@@ -145,8 +145,6 @@ func NewRabbitMQPlugin() *RabbitMQPlugin {
 		BasePlugin: plugins.NewBasePlugin("rabbitmq"),
 	}
 }
-
-
 
 func (p *RabbitMQPlugin) Scan(ctx context.Context, info *common.HostInfo) *plugins.Result {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
@@ -176,7 +174,7 @@ func (p *RabbitMQPlugin) Scan(ctx context.Context, info *common.HostInfo) *plugi
 	}
 
 	common.LogDebug(fmt.Sprintf("RabbitMQ开始并发暴力破解: %s, 凭据数量: %d", target, len(credentials)))
-	
+
 	// 使用多线程并发测试凭据
 	return p.testCredentialsConcurrently(ctx, info, credentials)
 }
@@ -184,22 +182,22 @@ func (p *RabbitMQPlugin) Scan(ctx context.Context, info *common.HostInfo) *plugi
 // testCredentialsConcurrently 并发测试多个凭据
 func (p *RabbitMQPlugin) testCredentialsConcurrently(ctx context.Context, info *common.HostInfo, credentials []plugins.Credential) *plugins.Result {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
-	
+
 	// 使用ModuleThreadNum控制并发度，RabbitMQ默认20并发
 	concurrency := common.ModuleThreadNum
 	if concurrency <= 0 {
-		concurrency = 20  // RabbitMQ默认并发度
+		concurrency = 20 // RabbitMQ默认并发度
 	}
 	if concurrency > len(credentials) {
 		concurrency = len(credentials)
 	}
 
 	common.LogDebug(fmt.Sprintf("RabbitMQ并发暴力破解开始: %s, 凭据数量: %d, 并发度: %d", target, len(credentials), concurrency))
-	
+
 	// 创建工作协程池
 	credChan := make(chan plugins.Credential, len(credentials))
 	resultChan := make(chan *plugins.Result, concurrency)
-	
+
 	// 发送所有凭据到通道
 	for _, cred := range credentials {
 		credChan <- cred
@@ -211,14 +209,14 @@ func (p *RabbitMQPlugin) testCredentialsConcurrently(ctx context.Context, info *
 		go func() {
 			for cred := range credChan {
 				common.LogDebug(fmt.Sprintf("RabbitMQ测试凭据: %s %s:%s", target, cred.Username, cred.Password))
-				
+
 				// 检查Context是否被取消
 				select {
 				case <-ctx.Done():
 					common.LogDebug(fmt.Sprintf("RabbitMQ上下文取消: %s", target))
 					resultChan <- &plugins.Result{
 						Success: false,
-						Service: "rabbitmq", 
+						Service: "rabbitmq",
 						Error:   ctx.Err(),
 					}
 					return
@@ -228,11 +226,11 @@ func (p *RabbitMQPlugin) testCredentialsConcurrently(ctx context.Context, info *
 				// 带重试机制的凭据测试
 				maxRetries := 3
 				retryDelay := 1 * time.Second
-				
+
 				for attempt := 0; attempt < maxRetries; attempt++ {
 					// 测试凭据
 					testResult := p.testCredentialWithResult(ctx, info, cred)
-					
+
 					if testResult != nil && testResult.Client != nil {
 						// RabbitMQ认证成功
 						common.LogDebug(fmt.Sprintf("RabbitMQ认证成功: %s %s:%s", target, cred.Username, cred.Password))
@@ -246,7 +244,7 @@ func (p *RabbitMQPlugin) testCredentialsConcurrently(ctx context.Context, info *
 						}
 						return
 					}
-					
+
 					// 失败了，判断错误类型
 					if testResult != nil {
 						if testResult.ErrorType == RabbitMQErrorAuth {
@@ -257,7 +255,7 @@ func (p *RabbitMQPlugin) testCredentialsConcurrently(ctx context.Context, info *
 							// 网络错误，可以重试
 							if attempt < maxRetries-1 {
 								common.LogDebug(fmt.Sprintf("RabbitMQ网络错误(重试 %d/%d): %s %s:%s, 错误: %v", attempt+1, maxRetries, target, cred.Username, cred.Password, testResult.Error))
-								
+
 								// 检查Context是否被取消
 								select {
 								case <-ctx.Done():
@@ -319,7 +317,6 @@ func (p *RabbitMQPlugin) testCredentialsConcurrently(ctx context.Context, info *
 		Error:   fmt.Errorf("未发现弱密码"),
 	}
 }
-
 
 // testAMQPProtocol 检测AMQP协议
 func (p *RabbitMQPlugin) testAMQPProtocol(ctx context.Context, info *common.HostInfo) *plugins.Result {
@@ -432,7 +429,7 @@ func (p *RabbitMQPlugin) testCredentialWithResult(ctx context.Context, info *com
 	if info.Ports == "5672" || info.Ports == "5671" {
 		return p.testCredentialHTTPManagement(ctx, info, cred)
 	}
-	
+
 	// 对于HTTP管理端口，直接使用HTTP API测试
 	return p.testCredentialHTTP(ctx, info, cred)
 }
@@ -440,34 +437,34 @@ func (p *RabbitMQPlugin) testCredentialWithResult(ctx context.Context, info *com
 // testCredentialHTTPManagement 通过HTTP管理接口测试AMQP端口的凭据
 func (p *RabbitMQPlugin) testCredentialHTTPManagement(ctx context.Context, info *common.HostInfo, cred plugins.Credential) *RabbitMQTestResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
-	
+
 	// 对于AMQP端口5672，尝试HTTP管理端口15672
 	// 对于AMQP端口5671（SSL），尝试HTTP管理端口15671
 	managementPort := "15672"
 	if info.Ports == "5671" {
 		managementPort = "15671"
 	}
-	
+
 	managementTarget := fmt.Sprintf("%s:%s", info.Host, managementPort)
 	common.LogDebug(fmt.Sprintf("RabbitMQ AMQP端口 %s 通过管理端口测试: %s %s:%s", target, managementTarget, cred.Username, cred.Password))
-	
+
 	// 创建新的HostInfo用于管理端口测试
 	managementInfo := &common.HostInfo{
 		Host:  info.Host,
 		Ports: managementPort,
 	}
-	
+
 	return p.testCredentialHTTP(ctx, managementInfo, cred)
 }
 
 // testCredentialHTTP 通过HTTP API测试凭据
 func (p *RabbitMQPlugin) testCredentialHTTP(ctx context.Context, info *common.HostInfo, cred plugins.Credential) *RabbitMQTestResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
-	
+
 	common.LogDebug(fmt.Sprintf("RabbitMQ开始HTTP连接: %s %s:%s", target, cred.Username, cred.Password))
-	
+
 	baseURL := fmt.Sprintf("http://%s:%s", info.Host, info.Ports)
-	
+
 	client := &http.Client{
 		Timeout: time.Duration(common.Timeout) * time.Second,
 	}
@@ -527,21 +524,14 @@ func (p *RabbitMQPlugin) testCredentialHTTP(ctx context.Context, info *common.Ho
 	}
 }
 
-
-
-
-
-
-
-
 // testUnauthorizedAccess 测试RabbitMQ未授权访问
 func (p *RabbitMQPlugin) testUnauthorizedAccess(ctx context.Context, info *common.HostInfo) *plugins.Result {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
 
 	common.LogDebug(fmt.Sprintf("RabbitMQ开始未授权访问检测: %s", target))
-	
+
 	baseURL := fmt.Sprintf("http://%s:%s", info.Host, info.Ports)
-	
+
 	client := &http.Client{
 		Timeout: time.Duration(common.Timeout) * time.Second,
 	}
@@ -561,7 +551,7 @@ func (p *RabbitMQPlugin) testUnauthorizedAccess(ctx context.Context, info *commo
 	} else {
 		common.IncrementTCPSuccessPacketCount()
 		defer resp.Body.Close()
-		
+
 		if resp.StatusCode == 200 {
 			common.LogDebug(fmt.Sprintf("RabbitMQ检测到未授权访问: %s", target))
 			return &plugins.Result{
@@ -577,7 +567,7 @@ func (p *RabbitMQPlugin) testUnauthorizedAccess(ctx context.Context, info *commo
 	guestReq, err := http.NewRequestWithContext(ctx, "GET", baseURL+"/api/overview", nil)
 	if err == nil {
 		guestReq.SetBasicAuth("guest", "guest")
-		
+
 		guestResp, err := client.Do(guestReq)
 		if err != nil {
 			common.IncrementTCPFailedPacketCount()
@@ -585,7 +575,7 @@ func (p *RabbitMQPlugin) testUnauthorizedAccess(ctx context.Context, info *commo
 		} else {
 			common.IncrementTCPSuccessPacketCount()
 			defer guestResp.Body.Close()
-			
+
 			if guestResp.StatusCode == 200 {
 				common.LogDebug(fmt.Sprintf("RabbitMQ检测到guest用户未授权访问: %s", target))
 				return &plugins.Result{
@@ -608,7 +598,7 @@ func (p *RabbitMQPlugin) testUnauthorizedAccess(ctx context.Context, info *commo
 		} else {
 			common.IncrementTCPSuccessPacketCount()
 			defer infoResp.Body.Close()
-			
+
 			if infoResp.StatusCode == 200 {
 				body, err := io.ReadAll(infoResp.Body)
 				if err == nil {
@@ -630,7 +620,7 @@ func (p *RabbitMQPlugin) testUnauthorizedAccess(ctx context.Context, info *commo
 
 func (p *RabbitMQPlugin) identifyService(ctx context.Context, info *common.HostInfo) *plugins.Result {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
-	
+
 	common.LogDebug(fmt.Sprintf("RabbitMQ开始服务识别: %s", target))
 
 	// 对于AMQP端口，检测AMQP协议
@@ -654,7 +644,7 @@ func (p *RabbitMQPlugin) testManagementInterface(ctx context.Context, info *comm
 
 	baseURL := fmt.Sprintf("http://%s:%s", info.Host, info.Ports)
 	common.LogDebug(fmt.Sprintf("RabbitMQ访问管理界面URL: %s", baseURL))
-	
+
 	client := &http.Client{
 		Timeout: time.Duration(common.Timeout) * time.Second,
 	}
@@ -690,7 +680,7 @@ func (p *RabbitMQPlugin) testManagementInterface(ctx context.Context, info *comm
 		body, _ := io.ReadAll(resp.Body)
 		bodyStr := strings.ToLower(string(body))
 		common.LogDebug(fmt.Sprintf("RabbitMQ管理界面内容分析: %s, 包含rabbitmq: %v, 包含management: %v", target, strings.Contains(bodyStr, "rabbitmq"), strings.Contains(bodyStr, "management")))
-		
+
 		if strings.Contains(bodyStr, "rabbitmq") {
 			banner = "RabbitMQ Management"
 		} else if strings.Contains(bodyStr, "management") {

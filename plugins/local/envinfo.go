@@ -28,32 +28,30 @@ func NewEnvInfoPlugin() *EnvInfoPlugin {
 	}
 }
 
-
-
 // Scan 执行环境变量收集 - 直接、有效
 func (p *EnvInfoPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
 	var output strings.Builder
 	var sensitiveVars []string
-	
+
 	output.WriteString("=== 环境变量信息收集 ===\n")
-	
+
 	// 获取所有环境变量
 	envs := os.Environ()
 	output.WriteString(fmt.Sprintf("总环境变量数: %d\n\n", len(envs)))
-	
+
 	// 敏感关键词 - 直接硬编码，简单有效
 	sensitiveKeywords := []string{
-		"password", "passwd", "pwd", "secret", "key", "token", 
+		"password", "passwd", "pwd", "secret", "key", "token",
 		"auth", "credential", "api", "access", "session",
 		"密码", "令牌", "密钥", "认证",
 	}
-	
+
 	// 重要环境变量 - 系统相关
 	importantVars := []string{
 		"PATH", "HOME", "USER", "USERNAME", "USERPROFILE", "TEMP", "TMP",
 		"HOMEPATH", "COMPUTERNAME", "USERDOMAIN", "PROCESSOR_ARCHITECTURE",
 	}
-	
+
 	output.WriteString("=== 重要环境变量 ===\n")
 	for _, envVar := range importantVars {
 		if value := os.Getenv(envVar); value != "" {
@@ -66,7 +64,7 @@ func (p *EnvInfoPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanRe
 			}
 		}
 	}
-	
+
 	// 扫描所有环境变量寻找敏感信息
 	output.WriteString("\n=== 潜在敏感环境变量 ===\n")
 	for _, env := range envs {
@@ -74,10 +72,10 @@ func (p *EnvInfoPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanRe
 		if len(parts) != 2 {
 			continue
 		}
-		
+
 		envName := strings.ToLower(parts[0])
 		envValue := parts[1]
-		
+
 		// 检查是否包含敏感关键词
 		for _, keyword := range sensitiveKeywords {
 			if strings.Contains(envName, keyword) {
@@ -86,7 +84,7 @@ func (p *EnvInfoPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanRe
 				if len(envValue) > 10 {
 					displayValue = envValue[:10] + "..."
 				}
-				
+
 				sensitiveInfo := fmt.Sprintf("%s: %s", parts[0], displayValue)
 				sensitiveVars = append(sensitiveVars, sensitiveInfo)
 				output.WriteString(sensitiveInfo + "\n")
@@ -95,16 +93,16 @@ func (p *EnvInfoPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanRe
 			}
 		}
 	}
-	
+
 	if len(sensitiveVars) == 0 {
 		output.WriteString("未发现明显的敏感环境变量\n")
 	}
-	
+
 	// 统计信息
 	output.WriteString(fmt.Sprintf("\n=== 统计结果 ===\n"))
 	output.WriteString(fmt.Sprintf("总环境变量: %d个\n", len(envs)))
 	output.WriteString(fmt.Sprintf("潜在敏感变量: %d个\n", len(sensitiveVars)))
-	
+
 	// 按长度统计
 	shortVars, longVars := 0, 0
 	for _, env := range envs {
@@ -116,7 +114,7 @@ func (p *EnvInfoPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanRe
 	}
 	output.WriteString(fmt.Sprintf("短变量(<50字符): %d个\n", shortVars))
 	output.WriteString(fmt.Sprintf("长变量(≥50字符): %d个\n", longVars))
-	
+
 	return &ScanResult{
 		Success: len(sensitiveVars) > 0,
 		Output:  output.String(),
@@ -128,7 +126,7 @@ func (p *EnvInfoPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanRe
 func (p *EnvInfoPlugin) getAllEnvsByPrefix(prefix string) map[string]string {
 	result := make(map[string]string)
 	prefix = strings.ToUpper(prefix)
-	
+
 	for _, env := range os.Environ() {
 		parts := strings.SplitN(env, "=", 2)
 		if len(parts) == 2 {
@@ -138,7 +136,7 @@ func (p *EnvInfoPlugin) getAllEnvsByPrefix(prefix string) map[string]string {
 			}
 		}
 	}
-	
+
 	return result
 }
 
@@ -151,7 +149,7 @@ func (p *EnvInfoPlugin) getSortedEnvNames() []string {
 			names = append(names, parts[0])
 		}
 	}
-	
+
 	sort.Strings(names)
 	return names
 }

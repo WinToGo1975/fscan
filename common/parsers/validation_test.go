@@ -20,21 +20,6 @@ Linus式评价：
 */
 
 // =============================================================================
-// 测试辅助函数
-// =============================================================================
-
-// createTestValidationInput 创建测试用ValidationInput
-func createTestValidationInput() *ValidationInput {
-	return &ValidationInput{
-		ScanMode:       "all",
-		HasHosts:       true,
-		HasPorts:       true,
-		DisablePing:    false,
-		HasCredentials: false,
-	}
-}
-
-// =============================================================================
 // ValidationParser - 构造函数测试
 // =============================================================================
 
@@ -212,8 +197,8 @@ func TestValidationParser_Parse_ConflictMultipleScanModes(t *testing.T) {
 	})
 
 	tests := []struct {
-		name      string
-		input     *ValidationInput
+		name        string
+		input       *ValidationInput
 		hasConflict bool
 	}{
 		{

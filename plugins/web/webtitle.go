@@ -11,8 +11,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/shadow1ng/fscan/common"
-	"github.com/shadow1ng/fscan/plugins"
 	"github.com/shadow1ng/fscan/core"
+	"github.com/shadow1ng/fscan/plugins"
 	WebScan "github.com/shadow1ng/fscan/webscan"
 	"github.com/shadow1ng/fscan/webscan/lib"
 )
@@ -29,11 +29,10 @@ func NewWebTitlePlugin() *WebTitlePlugin {
 	}
 }
 
-
 // Scan 执行WebTitle扫描
 func (p *WebTitlePlugin) Scan(ctx context.Context, info *common.HostInfo) *WebScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
-	
+
 	title, status, server, err := p.getWebTitle(ctx, info)
 	if err != nil {
 		return &WebScanResult{
@@ -61,7 +60,6 @@ func (p *WebTitlePlugin) Scan(ctx context.Context, info *common.HostInfo) *WebSc
 		Server:  server,
 	}
 }
-
 
 func (p *WebTitlePlugin) getWebTitle(ctx context.Context, info *common.HostInfo) (string, int, string, error) {
 	// 智能协议检测
@@ -129,13 +127,13 @@ func (p *WebTitlePlugin) formatHeaders(headers http.Header) string {
 func (p *WebTitlePlugin) detectProtocol(info *common.HostInfo) string {
 	host := info.Host
 	port := info.Ports
-	
+
 	// 第一优先级：检查是否通过服务识别已确定协议
 	if portInt, err := strconv.Atoi(port); err == nil {
 		if serviceInfo, exists := core.GetWebServiceInfo(host, portInt); exists {
 			serviceName := strings.ToLower(serviceInfo.Name)
-			if strings.Contains(serviceName, "https") || strings.Contains(serviceName, "ssl") || 
-			   strings.Contains(serviceName, "tls") {
+			if strings.Contains(serviceName, "https") || strings.Contains(serviceName, "ssl") ||
+				strings.Contains(serviceName, "tls") {
 				return "https"
 			}
 			if strings.Contains(serviceName, "http") {
@@ -143,12 +141,12 @@ func (p *WebTitlePlugin) detectProtocol(info *common.HostInfo) string {
 			}
 		}
 	}
-	
+
 	// 第二优先级：已知的HTTPS端口
 	if port == "443" || port == "8443" || port == "9443" {
 		return "https"
 	}
-	
+
 	// 其他情况优先尝试HTTP（更常见）
 	return "http"
 }
@@ -156,20 +154,20 @@ func (p *WebTitlePlugin) detectProtocol(info *common.HostInfo) string {
 func (p *WebTitlePlugin) extractTitle(html string) string {
 	titleRe := regexp.MustCompile(`(?i)<title[^>]*>([^<]+)</title>`)
 	matches := titleRe.FindStringSubmatch(html)
-	
+
 	if len(matches) > 1 {
 		title := strings.TrimSpace(matches[1])
 		title = regexp.MustCompile(`\s+`).ReplaceAllString(title, " ")
-		
+
 		if len(title) > 100 {
 			title = title[:100] + "..."
 		}
-		
+
 		if utf8.ValidString(title) {
 			return title
 		}
 	}
-	
+
 	return ""
 }
 

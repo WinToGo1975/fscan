@@ -25,7 +25,6 @@ const (
 	SMBErrorUnknown                     // 未知错误
 )
 
-
 // NewSmbPlugin 创建SMB插件
 func NewSmbPlugin() *SmbPlugin {
 	return &SmbPlugin{
@@ -219,7 +218,6 @@ func (p *SmbPlugin) classifySMBError(err error) SMBErrorType {
 	return SMBErrorUnknown
 }
 
-
 // GetName 实现Plugin接口
 
 // GetPorts 实现Plugin接口
@@ -234,7 +232,7 @@ func (p *SmbPlugin) testCredentialsConcurrently(ctx context.Context, info *commo
 	common.LogDebug(fmt.Sprintf("SMB并发度配置: ModuleThreadNum=%d", concurrency))
 
 	if concurrency <= 0 {
-		concurrency = 20  // SMB默认并发度
+		concurrency = 20 // SMB默认并发度
 		common.LogDebug(fmt.Sprintf("SMB使用默认并发度: %d", concurrency))
 	}
 	if concurrency > len(credentials) {
@@ -458,7 +456,6 @@ func (p *SmbPlugin) Scan(ctx context.Context, info *common.HostInfo) *plugins.Re
 	return result
 }
 
-
 // testCredential 测试单个凭据 - 返回详细测试结果
 func (p *SmbPlugin) testCredential(ctx context.Context, info *common.HostInfo, cred plugins.Credential) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
@@ -628,9 +625,9 @@ func (p *SmbPlugin) testUnauthorizedAccess(ctx context.Context, info *common.Hos
 
 	// 测试常见的匿名登录组合
 	unauthorizedCreds := []plugins.Credential{
-		{Username: "", Password: ""},           // 空用户名密码
-		{Username: "guest", Password: ""},       // guest空密码
-		{Username: "anonymous", Password: ""},  // anonymous空密码
+		{Username: "", Password: ""},          // 空用户名密码
+		{Username: "guest", Password: ""},     // guest空密码
+		{Username: "anonymous", Password: ""}, // anonymous空密码
 	}
 
 	for i, cred := range unauthorizedCreds {

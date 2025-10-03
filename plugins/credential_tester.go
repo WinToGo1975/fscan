@@ -23,10 +23,10 @@ type CredentialTester interface {
 
 // ConcurrentTestConfig 并发测试配置
 type ConcurrentTestConfig struct {
-	MaxRetries   int           // 最大重试次数，默认3
-	RetryDelay   time.Duration // 重试延迟，默认1秒
-	Concurrency  int           // 并发度，0表示使用默认值
-	EnableRetry  bool          // 是否启用重试，默认true
+	MaxRetries  int           // 最大重试次数，默认3
+	RetryDelay  time.Duration // 重试延迟，默认1秒
+	Concurrency int           // 并发度，0表示使用默认值
+	EnableRetry bool          // 是否启用重试，默认true
 }
 
 // DefaultConcurrentTestConfig 返回默认配置

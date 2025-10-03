@@ -36,10 +36,10 @@ type ServiceInfo struct {
 // Result 定义单次探测的结果
 type Result struct {
 	Service Service           // 识别出的服务信息
-	Banner  string           // 服务横幅
+	Banner  string            // 服务横幅
 	Extras  map[string]string // 额外信息
-	Send    []byte           // 发送的探测数据
-	Recv    []byte           // 接收到的响应数据
+	Send    []byte            // 发送的探测数据
+	Recv    []byte            // 接收到的响应数据
 }
 
 // Service 定义服务的基本信息
@@ -50,11 +50,11 @@ type Service struct {
 
 // Info 定义单个端口探测的上下文信息
 type Info struct {
-	Address string    // 目标IP地址
-	Port    int       // 目标端口
-	Conn    net.Conn  // 网络连接
-	Result  Result    // 探测结果
-	Found   bool      // 是否成功识别服务
+	Address string   // 目标IP地址
+	Port    int      // 目标端口
+	Conn    net.Conn // 网络连接
+	Result  Result   // 探测结果
+	Found   bool     // 是否成功识别服务
 }
 
 // SmartPortInfoScanner 智能服务识别器：保持nmap准确性，优化网络交互
@@ -300,7 +300,7 @@ func (i *Info) processPortMapProbes(usedProbes map[string]struct{}) bool {
 	// 遍历端口专用探测器
 	for _, name := range common.PortMap[i.Port] {
 		common.LogDebug(fmt.Sprintf("尝试端口专用探测器: %s", name))
-		usedProbes[name] = struct{}{} 
+		usedProbes[name] = struct{}{}
 		probe := v.ProbesMapKName[name]
 
 		// 解码探测数据

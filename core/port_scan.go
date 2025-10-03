@@ -3,12 +3,12 @@ package core
 import (
 	"context"
 	"fmt"
-	"net"
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/common/output"
 	"github.com/shadow1ng/fscan/common/parsers"
 	"golang.org/x/sync/errgroup"
 	"golang.org/x/sync/semaphore"
+	"net"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -148,11 +148,11 @@ func isResourceExhaustedError(err error) bool {
 
 	// 检测常见的资源耗尽错误
 	resourceErrors := []string{
-		"too many open files",           // 文件描述符耗尽
-		"no buffer space available",     // 缓冲区耗尽
+		"too many open files",             // 文件描述符耗尽
+		"no buffer space available",       // 缓冲区耗尽
 		"cannot assign requested address", // 本地端口耗尽
-		"connection reset by peer",      // 可能是并发过高导致
-		"发包受限",                        // 自定义的发包限制
+		"connection reset by peer",        // 可能是并发过高导致
+		"发包受限",                            // 自定义的发包限制
 	}
 
 	for _, pattern := range resourceErrors {
@@ -320,4 +320,3 @@ func tryHTTPFallbackDetection(host string, port int, addr string) bool {
 	common.LogInfo("端口开放 " + addr + " [http](HTTP探测)")
 	return true
 }
-

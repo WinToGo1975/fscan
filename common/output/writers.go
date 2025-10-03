@@ -25,9 +25,9 @@ func sortStrings(s []string) {
 func escapeControlChars(s string) string {
 	replacer := strings.NewReplacer(
 		"\r\n", "\\r\\n", // Windows 换行（必须在 \n 之前处理）
-		"\n", "\\n",      // Unix 换行
-		"\r", "\\r",      // 回车
-		"\t", "\\t",      // 制表符
+		"\n", "\\n", // Unix 换行
+		"\r", "\\r", // 回车
+		"\t", "\\t", // 制表符
 	)
 	return replacer.Replace(s)
 }

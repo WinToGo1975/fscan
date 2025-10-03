@@ -22,7 +22,6 @@ func NewRDPPlugin() *RDPPlugin {
 	}
 }
 
-
 // GetPorts 实现Plugin接口
 
 // Scan 执行RDP扫描 - 基础服务识别
@@ -75,7 +74,7 @@ func (p *RDPPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult
 		// 简化的RDP连接测试（实际需要完整的RDP协议实现）
 		if p.testRDPConnection(ctx, info) {
 			common.LogSuccess(fmt.Sprintf("RDP %s 服务可用", target))
-			
+
 			return &ScanResult{
 				Success:  true,
 				Service:  "rdp",
@@ -93,7 +92,6 @@ func (p *RDPPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult
 		Error:   fmt.Errorf("RDP认证失败"),
 	}
 }
-
 
 // testRDPConnection 测试RDP连接
 func (p *RDPPlugin) testRDPConnection(ctx context.Context, info *common.HostInfo) bool {
@@ -169,7 +167,7 @@ func (p *RDPPlugin) checkNLAStatus(ctx context.Context, info *common.HostInfo) s
 	if bytes.Contains(response, []byte("SSL")) || bytes.Contains(response, []byte("TLS")) {
 		return "已启用"
 	}
-	
+
 	return "未启用"
 }
 

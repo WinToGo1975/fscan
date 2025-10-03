@@ -60,9 +60,9 @@ func TestAliveScanStrategy_GetPlugins(t *testing.T) {
 // TestAliveStats_SuccessRateCalculation 测试成功率计算逻辑
 func TestAliveStats_SuccessRateCalculation(t *testing.T) {
 	tests := []struct {
-		name        string
-		totalHosts  int
-		aliveHosts  int
+		name         string
+		totalHosts   int
+		aliveHosts   int
 		expectedRate float64
 	}{
 		{"全部存活", 10, 10, 100.0},
@@ -95,9 +95,9 @@ func TestAliveStats_SuccessRateCalculation(t *testing.T) {
 // TestAliveStats_DeadHostsCalculation 测试死亡主机数计算
 func TestAliveStats_DeadHostsCalculation(t *testing.T) {
 	tests := []struct {
-		name       string
-		totalHosts int
-		aliveHosts int
+		name         string
+		totalHosts   int
+		aliveHosts   int
 		expectedDead int
 	}{
 		{"全部存活", 10, 10, 0},

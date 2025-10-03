@@ -3,7 +3,7 @@ package portfinger
 import (
 	_ "embed"
 	"fmt"
-	
+
 	"github.com/shadow1ng/fscan/common"
 )
 
@@ -22,7 +22,6 @@ func (vs *VScan) Init() {
 	vs.SetusedProbes()
 	common.LogDebug("VScan初始化完成")
 }
-
 
 // InitializeGlobalVScan 初始化全局VScan实例
 func InitializeGlobalVScan() {
@@ -64,7 +63,6 @@ func GetNullProbe() *Probe {
 func GetCommonProbe() *Probe {
 	return commonProbe
 }
-
 
 func init() {
 	InitializeGlobalVScan()

@@ -43,8 +43,6 @@ func NewKeyloggerPlugin() *KeyloggerPlugin {
 	}
 }
 
-
-
 // Scan 执行键盘记录 - 直接实现
 func (p *KeyloggerPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
 	var output strings.Builder
@@ -206,7 +204,7 @@ func (p *KeyloggerPlugin) startWindowsKeylogging(ctx context.Context) error {
 	// Windows平台键盘记录实现
 	// 在实际实现中需要使用Windows API
 	p.addKeyToBuffer("演示键盘记录 - Windows平台")
-	
+
 	// 模拟记录一段时间
 	select {
 	case <-ctx.Done():
@@ -214,7 +212,7 @@ func (p *KeyloggerPlugin) startWindowsKeylogging(ctx context.Context) error {
 	case <-time.After(5 * time.Second):
 		// 模拟结束
 	}
-	
+
 	return nil
 }
 
@@ -222,7 +220,7 @@ func (p *KeyloggerPlugin) startLinuxKeylogging(ctx context.Context) error {
 	// Linux平台键盘记录实现
 	// 在实际实现中需要访问/dev/input/event*设备
 	p.addKeyToBuffer("演示键盘记录 - Linux平台")
-	
+
 	// 模拟记录一段时间
 	select {
 	case <-ctx.Done():
@@ -230,7 +228,7 @@ func (p *KeyloggerPlugin) startLinuxKeylogging(ctx context.Context) error {
 	case <-time.After(5 * time.Second):
 		// 模拟结束
 	}
-	
+
 	return nil
 }
 
@@ -238,7 +236,7 @@ func (p *KeyloggerPlugin) startDarwinKeylogging(ctx context.Context) error {
 	// macOS平台键盘记录实现
 	// 在实际实现中需要使用Core Graphics框架
 	p.addKeyToBuffer("演示键盘记录 - macOS平台")
-	
+
 	// 模拟记录一段时间
 	select {
 	case <-ctx.Done():
@@ -246,7 +244,7 @@ func (p *KeyloggerPlugin) startDarwinKeylogging(ctx context.Context) error {
 	case <-time.After(5 * time.Second):
 		// 模拟结束
 	}
-	
+
 	return nil
 }
 

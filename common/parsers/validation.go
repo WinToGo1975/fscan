@@ -14,12 +14,12 @@ type ValidationParser struct {
 
 // ValidationParserOptions 验证解析器选项
 type ValidationParserOptions struct {
-	StrictMode       bool `json:"strict_mode"`       // 严格模式
-	AllowEmpty       bool `json:"allow_empty"`       // 允许空配置
-	CheckConflicts   bool `json:"check_conflicts"`   // 检查参数冲突
-	ValidateTargets  bool `json:"validate_targets"`  // 验证目标有效性
-	ValidateNetwork  bool `json:"validate_network"`  // 验证网络配置
-	MaxErrorCount    int  `json:"max_error_count"`   // 最大错误数量
+	StrictMode      bool `json:"strict_mode"`      // 严格模式
+	AllowEmpty      bool `json:"allow_empty"`      // 允许空配置
+	CheckConflicts  bool `json:"check_conflicts"`  // 检查参数冲突
+	ValidateTargets bool `json:"validate_targets"` // 验证目标有效性
+	ValidateNetwork bool `json:"validate_network"` // 验证网络配置
+	MaxErrorCount   int  `json:"max_error_count"`  // 最大错误数量
 }
 
 // DefaultValidationParserOptions 默认验证解析器选项
@@ -50,23 +50,23 @@ type ValidationInput struct {
 	// 扫描模式
 	ScanMode  string `json:"scan_mode"`
 	LocalMode bool   `json:"local_mode"`
-	
+
 	// 目标配置
-	HasHosts  bool `json:"has_hosts"`
-	HasURLs   bool `json:"has_urls"`
-	HasPorts  bool `json:"has_ports"`
-	
+	HasHosts bool `json:"has_hosts"`
+	HasURLs  bool `json:"has_urls"`
+	HasPorts bool `json:"has_ports"`
+
 	// 网络配置
-	HasProxy     bool `json:"has_proxy"`
-	DisablePing  bool `json:"disable_ping"`
-	
+	HasProxy    bool `json:"has_proxy"`
+	DisablePing bool `json:"disable_ping"`
+
 	// 凭据配置
 	HasCredentials bool `json:"has_credentials"`
-	
+
 	// 特殊模式
-	PocScan    bool `json:"poc_scan"`
-	BruteScan  bool `json:"brute_scan"`
-	LocalScan  bool `json:"local_scan"`
+	PocScan   bool `json:"poc_scan"`
+	BruteScan bool `json:"brute_scan"`
+	LocalScan bool `json:"local_scan"`
 }
 
 // ConflictRule 冲突规则
@@ -79,10 +79,10 @@ type ConflictRule struct {
 
 // ValidationRule 验证规则
 type ValidationRule struct {
-	Name        string                 `json:"name"`
-	Description string                 `json:"description"`
+	Name        string                             `json:"name"`
+	Description string                             `json:"description"`
 	Validator   func(input *ValidationInput) error `json:"-"`
-	Severity    string                 `json:"severity"`
+	Severity    string                             `json:"severity"`
 }
 
 // Parse 执行参数验证
@@ -121,7 +121,6 @@ func (vp *ValidationParser) Parse(input *ValidationInput, config *ParsedConfig, 
 	logicErrors, logicWarnings := vp.validateLogic(input, config)
 	errors = append(errors, logicErrors...)
 	warnings = append(warnings, logicWarnings...)
-
 
 	// 性能建议
 	performanceWarnings := vp.checkPerformance(input, config)
@@ -206,7 +205,7 @@ func (vp *ValidationParser) checkConflicts(input *ValidationInput) ([]error, []s
 	}
 
 	if scanModes > 1 {
-		errors = append(errors, NewParseError("CONFLICT_ERROR", 
+		errors = append(errors, NewParseError("CONFLICT_ERROR",
 			"不能同时指定多种扫描模式(主机扫描、URL扫描、本地模式)", "validation", 0, nil))
 	}
 
@@ -232,10 +231,8 @@ func (vp *ValidationParser) validateLogic(input *ValidationInput, config *Parsed
 		}
 	}
 
-
 	return errors, warnings
 }
-
 
 // checkPerformance 性能检查
 func (vp *ValidationParser) checkPerformance(input *ValidationInput, config *ParsedConfig) []string {
@@ -274,19 +271,18 @@ func (vp *ValidationParser) checkPerformance(input *ValidationInput, config *Par
 // validateScanMode 验证扫描模式
 func (vp *ValidationParser) validateScanMode(scanMode string) error {
 	validModes := []string{"all", "icmp"}
-	
+
 	// 检查是否为预定义模式
 	for _, mode := range validModes {
 		if scanMode == mode {
 			return nil
 		}
 	}
-	
+
 	// 允许插件名称作为扫描模式，实际插件验证在运行时进行
 	// 这里不做严格验证，避免维护两套插件列表
 	return nil
 }
-
 
 // =============================================================================================
 // 已删除的死代码（未使用）：Validate 和 GetStatistics 方法

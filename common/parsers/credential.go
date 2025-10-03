@@ -14,10 +14,10 @@ import (
 
 // CredentialParser 凭据解析器
 type CredentialParser struct {
-	fileReader   *FileReader
-	mu           sync.RWMutex //nolint:unused // reserved for future thread safety
-	hashRegex    *regexp.Regexp
-	options      *CredentialParserOptions
+	fileReader *FileReader
+	mu         sync.RWMutex //nolint:unused // reserved for future thread safety
+	hashRegex  *regexp.Regexp
+	options    *CredentialParserOptions
 }
 
 // CredentialParserOptions 凭据解析器选项
@@ -47,10 +47,10 @@ func NewCredentialParser(fileReader *FileReader, options *CredentialParserOption
 	if options == nil {
 		options = DefaultCredentialParserOptions()
 	}
-	
+
 	// 编译哈希验证正则表达式 (MD5: 32位十六进制)
 	hashRegex := CompiledHashRegex
-	
+
 	return &CredentialParser{
 		fileReader: fileReader,
 		hashRegex:  hashRegex,
@@ -61,13 +61,13 @@ func NewCredentialParser(fileReader *FileReader, options *CredentialParserOption
 // CredentialInput 凭据输入参数
 type CredentialInput struct {
 	// 直接输入
-	Username      string `json:"username"`
-	Password      string `json:"password"`
-	AddUsers      string `json:"add_users"`
-	AddPasswords  string `json:"add_passwords"`
-	HashValue     string `json:"hash_value"`
-	SshKeyPath    string `json:"ssh_key_path"`
-	Domain        string `json:"domain"`
+	Username     string `json:"username"`
+	Password     string `json:"password"`
+	AddUsers     string `json:"add_users"`
+	AddPasswords string `json:"add_passwords"`
+	HashValue    string `json:"hash_value"`
+	SshKeyPath   string `json:"ssh_key_path"`
+	Domain       string `json:"domain"`
 
 	// 文件输入
 	UsersFile     string `json:"users_file"`
@@ -347,7 +347,6 @@ func (cp *CredentialParser) removeDuplicateStrings(slice []string) []string {
 
 	return result
 }
-
 
 // parseUserPassPairs 解析用户名密码对
 func (cp *CredentialParser) parseUserPassPairs(input *CredentialInput) ([]config.CredentialPair, []error, []string) {

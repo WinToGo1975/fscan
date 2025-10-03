@@ -18,7 +18,7 @@ func createTestFile(t *testing.T, content string) string {
 	tmpDir := t.TempDir()
 	tmpFile := filepath.Join(tmpDir, "test.txt")
 
-	if err := os.WriteFile(tmpFile, []byte(content), 0644); err != nil {
+	if err := os.WriteFile(tmpFile, []byte(content), 0600); err != nil {
 		t.Fatalf("创建测试文件失败: %v", err)
 	}
 
@@ -85,13 +85,13 @@ func TestTargetParser_Parse(t *testing.T) {
 	parser := NewTargetParser(fileReader, nil)
 
 	tests := []struct {
-		name         string
-		input        *TargetInput
-		wantSuccess  bool
-		wantHosts    int
-		wantPorts    int
-		wantURLs     int
-		wantError    bool
+		name        string
+		input       *TargetInput
+		wantSuccess bool
+		wantHosts   int
+		wantPorts   int
+		wantURLs    int
+		wantError   bool
 	}{
 		{
 			name:        "空输入",
@@ -648,8 +648,8 @@ func TestTargetParser_IsPrivateIP(t *testing.T) {
 	parser := NewTargetParser(fileReader, nil)
 
 	tests := []struct {
-		name      string
-		ip        string
+		name        string
+		ip          string
 		wantPrivate bool
 	}{
 		{
@@ -1164,11 +1164,11 @@ func TestTargetParser_EdgeCases(t *testing.T) {
 			port      string
 			wantError bool
 		}{
-			{"1", false},       // 最小端口
-			{"65535", false},   // 最大端口
-			{"0", true},        // 无效端口
-			{"65536", true},    // 超出范围
-			{"-1", true},       // 负数
+			{"1", false},     // 最小端口
+			{"65535", false}, // 最大端口
+			{"0", true},      // 无效端口
+			{"65536", true},  // 超出范围
+			{"-1", true},     // 负数
 		}
 
 		for _, tt := range tests {
@@ -1193,8 +1193,8 @@ func TestTargetParser_EdgeCases(t *testing.T) {
 			{"sub.example.com", true},
 			{"example-with-dash.com", true},
 			{"123.com", true},
-			{"-invalid.com", false},    // 以连字符开头
-			{"invalid-.com", false},    // 以连字符结尾
+			{"-invalid.com", false}, // 以连字符开头
+			{"invalid-.com", false}, // 以连字符结尾
 			{"too..many.dots.com", false},
 		}
 

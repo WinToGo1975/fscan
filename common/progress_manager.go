@@ -21,38 +21,38 @@ ProgressManager.go - 固定底部进度条管理器
 
 // ProgressManager 进度条管理器
 type ProgressManager struct {
-	mu               sync.RWMutex
-	enabled          bool
-	total            int64
-	current          int64
-	description      string
-	startTime        time.Time
-	isActive         bool
-	terminalHeight   int
-	reservedLines    int // 为进度条保留的行数
-	lastContentLine  int // 最后一行内容的位置
-	
+	mu              sync.RWMutex
+	enabled         bool
+	total           int64
+	current         int64
+	description     string
+	startTime       time.Time
+	isActive        bool
+	terminalHeight  int
+	reservedLines   int // 为进度条保留的行数
+	lastContentLine int // 最后一行内容的位置
+
 	// 输出缓冲相关
-	outputMutex      sync.Mutex
-	
+	outputMutex sync.Mutex
+
 	// 活跃指示器相关
 	spinnerIndex     int
 	lastActivity     time.Time
 	activityTicker   *time.Ticker
 	stopActivityChan chan struct{}
-	
+
 	// 内存监控相关
-	lastMemUpdate    time.Time
-	memStats         runtime.MemStats
+	lastMemUpdate time.Time
+	memStats      runtime.MemStats
 }
 
 var (
 	globalProgressManager *ProgressManager
 	progressMutex         sync.Mutex
-	
+
 	// 活跃指示器字符序列（旋转动画）
 	spinnerChars = []string{"|", "/", "-", "\\"}
-	
+
 	// 活跃指示器更新间隔
 	activityUpdateInterval = 500 * time.Millisecond
 )
@@ -61,11 +61,11 @@ var (
 func GetProgressManager() *ProgressManager {
 	progressMutex.Lock()
 	defer progressMutex.Unlock()
-	
+
 	if globalProgressManager == nil {
 		globalProgressManager = &ProgressManager{
-			enabled:       true,
-			reservedLines: 2, // 保留2行：进度条 + 空行
+			enabled:        true,
+			reservedLines:  2, // 保留2行：进度条 + 空行
 			terminalHeight: getTerminalHeight(),
 		}
 	}
@@ -78,10 +78,10 @@ func (pm *ProgressManager) InitProgress(total int64, description string) {
 		pm.enabled = false
 		return
 	}
-	
+
 	pm.mu.Lock()
 	defer pm.mu.Unlock()
-	
+
 	pm.total = total
 	pm.current = 0
 	pm.description = description
@@ -91,13 +91,13 @@ func (pm *ProgressManager) InitProgress(total int64, description string) {
 	pm.lastActivity = time.Now()
 	pm.spinnerIndex = 0
 	pm.lastMemUpdate = time.Now().Add(-2 * time.Second) // 强制首次更新内存
-	
+
 	// 为进度条保留空间
 	pm.setupProgressSpace()
-	
+
 	// 启动活跃指示器
 	pm.startActivityIndicator()
-	
+
 	// 初始显示进度条
 	pm.renderProgress()
 }
@@ -107,18 +107,18 @@ func (pm *ProgressManager) UpdateProgress(increment int64) {
 	if !pm.enabled || !pm.isActive {
 		return
 	}
-	
+
 	pm.mu.Lock()
 	defer pm.mu.Unlock()
-	
+
 	pm.current += increment
 	if pm.current > pm.total {
 		pm.current = pm.total
 	}
-	
+
 	// 更新活跃时间
 	pm.lastActivity = time.Now()
-	
+
 	pm.renderProgress()
 }
 
@@ -131,19 +131,19 @@ func (pm *ProgressManager) FinishProgress() {
 	if !pm.enabled || !pm.isActive {
 		return
 	}
-	
+
 	pm.mu.Lock()
 	defer pm.mu.Unlock()
-	
+
 	pm.current = pm.total
 	pm.renderProgress()
-	
+
 	// 停止活跃指示器
 	pm.stopActivityIndicator()
-	
+
 	// 显示完成信息
 	pm.showCompletionInfo()
-	
+
 	// 清理进度条区域，恢复正常输出
 	pm.clearProgressArea()
 	pm.isActive = false
@@ -164,7 +164,7 @@ func (pm *ProgressManager) setupProgressSpace() {
 func (pm *ProgressManager) renderProgress() {
 	pm.outputMutex.Lock()
 	defer pm.outputMutex.Unlock()
-	
+
 	pm.renderProgressUnsafe()
 }
 
@@ -173,13 +173,13 @@ func (pm *ProgressManager) generateProgressBar() string {
 	if pm.total == 0 {
 		spinner := pm.getActivityIndicator()
 		memInfo := pm.getMemoryInfo()
-		
+
 		// 获取TCP包统计（包含原HTTP请求）
 		packetCount := GetPacketCount()
 		tcpSuccess := GetTCPSuccessPacketCount()
 		tcpFailed := GetTCPFailedPacketCount()
 		udpCount := GetUDPPacketCount()
-		
+
 		packetInfo := ""
 		if packetCount > 0 {
 			// 构建简化的包统计信息：只显示TCP和UDP
@@ -190,23 +190,23 @@ func (pm *ProgressManager) generateProgressBar() string {
 			if udpCount > 0 {
 				details = append(details, fmt.Sprintf("UDP:%d", udpCount))
 			}
-			
+
 			if len(details) > 0 {
 				packetInfo = fmt.Sprintf(" 发包:%d[%s]", packetCount, strings.Join(details, ","))
 			} else {
 				packetInfo = fmt.Sprintf(" 发包:%d", packetCount)
 			}
 		}
-		
+
 		return fmt.Sprintf("%s %s 等待中...%s %s", pm.description, spinner, packetInfo, memInfo)
 	}
-	
+
 	percentage := float64(pm.current) / float64(pm.total) * 100
 	elapsed := time.Since(pm.startTime)
-	
+
 	// 获取并发状态
 	concurrencyStatus := GetConcurrencyMonitor().GetConcurrencyStatus()
-	
+
 	// 计算预估剩余时间
 	var eta string
 	if pm.current > 0 {
@@ -216,25 +216,25 @@ func (pm *ProgressManager) generateProgressBar() string {
 			eta = fmt.Sprintf(" ETA:%s", formatDuration(remaining))
 		}
 	}
-	
+
 	// 计算速度
 	speed := float64(pm.current) / elapsed.Seconds()
 	speedStr := ""
 	if speed > 0 {
 		speedStr = fmt.Sprintf(" (%.1f/s)", speed)
 	}
-	
+
 	// 生成进度条
 	barWidth := 30
 	filled := int(percentage * float64(barWidth) / 100)
 	bar := ""
-	
+
 	if NoColor {
 		// 无颜色版本
-		bar = "[" + 
-			fmt.Sprintf("%s%s", 
-				string(make([]rune, filled)), 
-				string(make([]rune, barWidth-filled))) + 
+		bar = "[" +
+			fmt.Sprintf("%s%s",
+				string(make([]rune, filled)),
+				string(make([]rune, barWidth-filled))) +
 			"]"
 		for i := 0; i < filled; i++ {
 			bar = bar[:i+1] + "=" + bar[i+2:]
@@ -254,16 +254,16 @@ func (pm *ProgressManager) generateProgressBar() string {
 		}
 		bar += "|"
 	}
-	
+
 	// 生成活跃指示器
 	spinner := pm.getActivityIndicator()
-	
+
 	// 获取TCP包统计（包含原HTTP请求）
 	packetCount := GetPacketCount()
 	tcpSuccess := GetTCPSuccessPacketCount()
 	tcpFailed := GetTCPFailedPacketCount()
 	udpCount := GetUDPPacketCount()
-	
+
 	packetInfo := ""
 	if packetCount > 0 {
 		// 构建简化的包统计信息：只显示TCP和UDP
@@ -274,42 +274,42 @@ func (pm *ProgressManager) generateProgressBar() string {
 		if udpCount > 0 {
 			details = append(details, fmt.Sprintf("UDP:%d", udpCount))
 		}
-		
+
 		if len(details) > 0 {
 			packetInfo = fmt.Sprintf(" 发包:%d[%s]", packetCount, strings.Join(details, ","))
 		} else {
 			packetInfo = fmt.Sprintf(" 发包:%d", packetCount)
 		}
 	}
-	
+
 	// 构建基础进度条
-	baseProgress := fmt.Sprintf("%s %s %6.1f%% %s (%d/%d)%s%s%s", 
+	baseProgress := fmt.Sprintf("%s %s %6.1f%% %s (%d/%d)%s%s%s",
 		pm.description, spinner, percentage, bar, pm.current, pm.total, speedStr, eta, packetInfo)
-	
+
 	// 添加内存信息
 	memInfo := pm.getMemoryInfo()
-	
+
 	// 添加并发状态
 	if concurrencyStatus != "" {
 		return fmt.Sprintf("%s [%s] %s", baseProgress, concurrencyStatus, memInfo)
 	}
-	
+
 	return fmt.Sprintf("%s %s", baseProgress, memInfo)
 }
 
 // showCompletionInfo 显示完成信息
 func (pm *ProgressManager) showCompletionInfo() {
 	elapsed := time.Since(pm.startTime)
-	
+
 	// 换行并显示完成信息
 	fmt.Print("\n")
-	
+
 	completionMsg := i18n.GetText("progress_scan_completed")
 	if NoColor {
-		fmt.Printf("[完成] %s %d/%d (耗时: %s)\n", 
+		fmt.Printf("[完成] %s %d/%d (耗时: %s)\n",
 			completionMsg, pm.total, pm.total, formatDuration(elapsed))
 	} else {
-		fmt.Printf("\033[32m[完成] %s %d/%d\033[0m \033[90m(耗时: %s)\033[0m\n", 
+		fmt.Printf("\033[32m[完成] %s %d/%d\033[0m \033[90m(耗时: %s)\033[0m\n",
 			completionMsg, pm.total, pm.total, formatDuration(elapsed))
 	}
 }
@@ -379,16 +379,16 @@ func LogWithProgress(message string) {
 		fmt.Println(message)
 		return
 	}
-	
+
 	pm.outputMutex.Lock()
 	defer pm.outputMutex.Unlock()
-	
+
 	// 清除当前行（清除进度条）
 	fmt.Print("\033[2K\r")
-	
+
 	// 输出日志消息
 	fmt.Println(message)
-	
+
 	// 重绘进度条
 	pm.renderProgressUnsafe()
 }
@@ -398,22 +398,22 @@ func (pm *ProgressManager) renderProgressUnsafe() {
 	if !pm.enabled || !pm.isActive {
 		return
 	}
-	
+
 	// 移动到行首并清除当前行
 	fmt.Print("\033[2K\r")
-	
+
 	// 生成进度条内容
 	progressBar := pm.generateProgressBar()
-	
+
 	// 输出进度条（带颜色，如果启用）
 	if NoColor {
 		fmt.Print(progressBar)
 	} else {
 		fmt.Printf("\033[36m%s\033[0m", progressBar) // 青色
 	}
-	
+
 	// 刷新输出
-	os.Stdout.Sync()
+	_ = os.Stdout.Sync()
 }
 
 // =============================================================================
@@ -426,10 +426,10 @@ func (pm *ProgressManager) startActivityIndicator() {
 	if pm.activityTicker != nil {
 		return
 	}
-	
+
 	pm.activityTicker = time.NewTicker(activityUpdateInterval)
 	pm.stopActivityChan = make(chan struct{})
-	
+
 	go func() {
 		for {
 			select {
@@ -439,7 +439,7 @@ func (pm *ProgressManager) startActivityIndicator() {
 					pm.mu.Lock()
 					pm.spinnerIndex = (pm.spinnerIndex + 1) % len(spinnerChars)
 					pm.mu.Unlock()
-					
+
 					// 只有在长时间没有进度更新时才重新渲染
 					// 这样可以避免频繁更新时的性能问题
 					if time.Since(pm.lastActivity) > 2*time.Second {
@@ -459,7 +459,7 @@ func (pm *ProgressManager) stopActivityIndicator() {
 		pm.activityTicker.Stop()
 		pm.activityTicker = nil
 	}
-	
+
 	if pm.stopActivityChan != nil {
 		close(pm.stopActivityChan)
 		pm.stopActivityChan = nil
@@ -472,7 +472,7 @@ func (pm *ProgressManager) getActivityIndicator() string {
 	if time.Since(pm.lastActivity) <= 2*time.Second {
 		return "●" // 实心圆表示活跃
 	}
-	
+
 	// 如果长时间没有活动，显示旋转指示器表明程序仍在运行
 	return spinnerChars[pm.spinnerIndex]
 }
@@ -485,16 +485,16 @@ func (pm *ProgressManager) getMemoryInfo() string {
 		runtime.ReadMemStats(&pm.memStats)
 		pm.lastMemUpdate = now
 	}
-	
+
 	// 获取当前使用的内存（以MB为单位）
 	memUsedMB := float64(pm.memStats.Alloc) / 1024 / 1024
-	
+
 	// 根据内存使用量选择颜色
 	var colorCode string
 	if NoColor {
 		return fmt.Sprintf("内存:%.1fMB", memUsedMB)
 	}
-	
+
 	// 根据内存使用量设置颜色
 	if memUsedMB < 50 {
 		colorCode = "\033[32m" // 绿色 - 内存使用较低
@@ -503,7 +503,7 @@ func (pm *ProgressManager) getMemoryInfo() string {
 	} else {
 		colorCode = "\033[31m" // 红色 - 内存使用较高
 	}
-	
+
 	return fmt.Sprintf("%s内存:%.1fMB\033[0m", colorCode, memUsedMB)
 }
 
@@ -522,12 +522,10 @@ ConcurrencyMonitor - 并发监控器
 // ConcurrencyMonitor 并发监控器
 type ConcurrencyMonitor struct {
 	// 主扫描器层级
-	activePluginTasks  int64 // 当前活跃的插件任务数
-	totalPluginTasks   int64 // 总插件任务数
+	activePluginTasks int64 // 当前活跃的插件任务数
+	totalPluginTasks  int64 // 总插件任务数
 
 	// 插件内连接层级已移除 - 原代码为死代码，无任何调用者
-
-	mu sync.RWMutex
 }
 
 // 已移除 PluginConnectionInfo 结构体 - 原为死代码，无任何使用

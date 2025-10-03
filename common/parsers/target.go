@@ -25,23 +25,23 @@ type TargetParser struct {
 
 // TargetParserOptions 目标解析器选项
 type TargetParserOptions struct {
-	MaxTargets       int    `json:"max_targets"`
-	MaxPortRange     int    `json:"max_port_range"`
-	AllowPrivateIPs  bool   `json:"allow_private_ips"`
-	AllowLoopback    bool   `json:"allow_loopback"`
-	ValidateURLs     bool   `json:"validate_urls"`
-	ResolveDomains   bool   `json:"resolve_domains"`
+	MaxTargets      int  `json:"max_targets"`
+	MaxPortRange    int  `json:"max_port_range"`
+	AllowPrivateIPs bool `json:"allow_private_ips"`
+	AllowLoopback   bool `json:"allow_loopback"`
+	ValidateURLs    bool `json:"validate_urls"`
+	ResolveDomains  bool `json:"resolve_domains"`
 }
 
 // DefaultTargetParserOptions 默认目标解析器选项
 func DefaultTargetParserOptions() *TargetParserOptions {
 	return &TargetParserOptions{
-		MaxTargets:       DefaultTargetMaxTargets,
-		MaxPortRange:     DefaultMaxPortRange,
-		AllowPrivateIPs:  DefaultAllowPrivateIPs,
-		AllowLoopback:    DefaultAllowLoopback,
-		ValidateURLs:     DefaultValidateURLs,
-		ResolveDomains:   DefaultResolveDomains,
+		MaxTargets:      DefaultTargetMaxTargets,
+		MaxPortRange:    DefaultMaxPortRange,
+		AllowPrivateIPs: DefaultAllowPrivateIPs,
+		AllowLoopback:   DefaultAllowLoopback,
+		ValidateURLs:    DefaultValidateURLs,
+		ResolveDomains:  DefaultResolveDomains,
 	}
 }
 
@@ -68,26 +68,26 @@ func NewTargetParser(fileReader *FileReader, options *TargetParserOptions) *Targ
 // TargetInput 目标输入参数
 type TargetInput struct {
 	// 主机相关
-	Host              string `json:"host"`
-	HostsFile         string `json:"hosts_file"`
-	ExcludeHosts      string `json:"exclude_hosts"`
-	ExcludeHostsFile  string `json:"exclude_hosts_file"`
-	
+	Host             string `json:"host"`
+	HostsFile        string `json:"hosts_file"`
+	ExcludeHosts     string `json:"exclude_hosts"`
+	ExcludeHostsFile string `json:"exclude_hosts_file"`
+
 	// 端口相关
 	Ports        string `json:"ports"`
 	PortsFile    string `json:"ports_file"`
 	AddPorts     string `json:"add_ports"`
 	ExcludePorts string `json:"exclude_ports"`
-	
+
 	// URL相关
-	TargetURL    string `json:"target_url"`
-	URLsFile     string `json:"urls_file"`
-	
+	TargetURL string `json:"target_url"`
+	URLsFile  string `json:"urls_file"`
+
 	// 主机端口组合
-	HostPort     []string `json:"host_port"`
-	
+	HostPort []string `json:"host_port"`
+
 	// 模式标识
-	LocalMode    bool `json:"local_mode"`
+	LocalMode bool `json:"local_mode"`
 }
 
 // Parse 解析目标配置
@@ -137,14 +137,14 @@ func (tp *TargetParser) Parse(input *TargetInput, options *ParserOptions) (*Pars
 	// 更新配置
 	result.Config.Targets.Hosts = hosts
 	result.Config.Targets.URLs = urls
-	
+
 	// 如果存在明确的host:port组合，则清空端口列表避免双重扫描
 	if len(hostPorts) > 0 {
-		result.Config.Targets.Ports = nil  // 清空默认端口，只扫描指定的host:port
+		result.Config.Targets.Ports = nil // 清空默认端口，只扫描指定的host:port
 	} else {
 		result.Config.Targets.Ports = ports
 	}
-	
+
 	result.Config.Targets.ExcludePorts = excludePorts
 	result.Config.Targets.HostPorts = hostPorts
 
@@ -259,7 +259,7 @@ func (tp *TargetParser) parseHosts(input *TargetInput) ([]string, []error, []str
 	hosts = tp.removeDuplicateStrings(hosts)
 	validHosts := make([]string, 0, len(hosts))
 	hostPorts := make([]string, 0)
-	
+
 	for _, host := range hosts {
 		// 检查是否为host:port格式
 		if strings.Contains(host, ":") {
@@ -278,7 +278,7 @@ func (tp *TargetParser) parseHosts(input *TargetInput) ([]string, []error, []str
 				}
 			}
 		}
-		
+
 		// 作为普通主机验证
 		if valid, err := tp.validateHost(host); valid {
 			validHosts = append(validHosts, host)
@@ -286,7 +286,7 @@ func (tp *TargetParser) parseHosts(input *TargetInput) ([]string, []error, []str
 			warnings = append(warnings, fmt.Sprintf("无效主机: %s - %s", host, err.Error()))
 		}
 	}
-	
+
 	// 将找到的hostPorts合并到输入结果中（通过修改input结构）
 	if len(hostPorts) > 0 {
 		input.HostPort = append(input.HostPort, hostPorts...)
@@ -550,11 +550,11 @@ func (tp *TargetParser) parsePortList(portStr string) ([]int, error) {
 			if err != nil {
 				return nil, fmt.Errorf("无效端口号: %s", item)
 			}
-			
+
 			if port < MinPort || port > MaxPort {
 				return nil, fmt.Errorf("端口号超出范围: %d", port)
 			}
-			
+
 			ports = append(ports, port)
 		}
 	}
@@ -583,16 +583,6 @@ func (tp *TargetParser) parseIPRange(rangeStr string) ([]string, error) {
 	return parseIPRangeString(rangeStr, tp.options.MaxTargets)
 }
 
-// parseShortIPRange 解析简写格式的IP范围
-func (tp *TargetParser) parseShortIPRange(startIPStr, endSuffix string) ([]string, error) {
-	return parseIPShortRange(startIPStr, endSuffix)
-}
-
-// parseFullIPRange 解析完整格式的IP范围
-func (tp *TargetParser) parseFullIPRange(startIP, endIP net.IP) ([]string, error) {
-	return parseIPFullRange(startIP, endIP, tp.options.MaxTargets)
-}
-
 // parseSubnet8 解析/8网段的IP地址，生成采样IP列表
 func (tp *TargetParser) parseSubnet8(subnet string) []string {
 	// 去除CIDR后缀获取基础IP
@@ -612,8 +602,8 @@ func (tp *TargetParser) parseSubnet8(subnet string) []string {
 	for _, secondOctet := range commonSecondOctets {
 		for thirdOctet := 0; thirdOctet < 256; thirdOctet += Subnet8ThirdOctetStep {
 			// 添加常见的网关和服务器IP
-			sampleIPs = append(sampleIPs, fmt.Sprintf("%s.%d.%d.%d", firstOctet, secondOctet, thirdOctet, DefaultGatewayLastOctet))   // 默认网关
-			sampleIPs = append(sampleIPs, fmt.Sprintf("%s.%d.%d.%d", firstOctet, secondOctet, thirdOctet, RouterSwitchLastOctet)) // 通常用于路由器/交换机
+			sampleIPs = append(sampleIPs, fmt.Sprintf("%s.%d.%d.%d", firstOctet, secondOctet, thirdOctet, DefaultGatewayLastOctet)) // 默认网关
+			sampleIPs = append(sampleIPs, fmt.Sprintf("%s.%d.%d.%d", firstOctet, secondOctet, thirdOctet, RouterSwitchLastOctet))   // 通常用于路由器/交换机
 
 			// 随机采样不同范围的主机IP
 			fourthOctet := tp.randomInt(SamplingMinHost, SamplingMaxHost)
@@ -655,7 +645,7 @@ func (tp *TargetParser) parsePortRange(rangeStr string) ([]int, error) {
 
 	startPort, err1 := strconv.Atoi(strings.TrimSpace(parts[0]))
 	endPort, err2 := strconv.Atoi(strings.TrimSpace(parts[1]))
-	
+
 	if err1 != nil || err2 != nil {
 		return nil, fmt.Errorf("无效的端口号")
 	}
@@ -674,11 +664,6 @@ func (tp *TargetParser) parsePortRange(rangeStr string) ([]int, error) {
 	}
 
 	return ports, nil
-}
-
-// nextIP 获取下一个IP地址
-func (tp *TargetParser) nextIP(ip net.IP) {
-	incrementIP(ip)
 }
 
 // validateHost 验证主机地址
@@ -853,7 +838,6 @@ func (tp *TargetParser) removeDuplicatePorts(slice []int) []int {
 
 	return result
 }
-
 
 // =============================================================================
 // 包级共享辅助函数（供 simple.go 和 target_parser.go 共用）

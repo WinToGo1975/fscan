@@ -229,57 +229,57 @@ func buildExcludeMap(excludePorts []int) map[int]struct{} {
 // TestBuildExcludeMap 测试排除端口映射构建
 func TestBuildExcludeMap(t *testing.T) {
 	tests := []struct {
-		name         string
-		excludePorts []int
-		testPort     int
+		name          string
+		excludePorts  []int
+		testPort      int
 		shouldExclude bool
 	}{
 		{
-			name:         "空排除列表",
-			excludePorts: []int{},
-			testPort:     80,
+			name:          "空排除列表",
+			excludePorts:  []int{},
+			testPort:      80,
 			shouldExclude: false,
 		},
 		{
-			name:         "单个排除端口-匹配",
-			excludePorts: []int{443},
-			testPort:     443,
+			name:          "单个排除端口-匹配",
+			excludePorts:  []int{443},
+			testPort:      443,
 			shouldExclude: true,
 		},
 		{
-			name:         "单个排除端口-不匹配",
-			excludePorts: []int{443},
-			testPort:     80,
+			name:          "单个排除端口-不匹配",
+			excludePorts:  []int{443},
+			testPort:      80,
 			shouldExclude: false,
 		},
 		{
-			name:         "多个排除端口-匹配第一个",
-			excludePorts: []int{80, 443, 8080},
-			testPort:     80,
+			name:          "多个排除端口-匹配第一个",
+			excludePorts:  []int{80, 443, 8080},
+			testPort:      80,
 			shouldExclude: true,
 		},
 		{
-			name:         "多个排除端口-匹配中间",
-			excludePorts: []int{80, 443, 8080},
-			testPort:     443,
+			name:          "多个排除端口-匹配中间",
+			excludePorts:  []int{80, 443, 8080},
+			testPort:      443,
 			shouldExclude: true,
 		},
 		{
-			name:         "多个排除端口-匹配最后",
-			excludePorts: []int{80, 443, 8080},
-			testPort:     8080,
+			name:          "多个排除端口-匹配最后",
+			excludePorts:  []int{80, 443, 8080},
+			testPort:      8080,
 			shouldExclude: true,
 		},
 		{
-			name:         "多个排除端口-不匹配",
-			excludePorts: []int{80, 443, 8080},
-			testPort:     3306,
+			name:          "多个排除端口-不匹配",
+			excludePorts:  []int{80, 443, 8080},
+			testPort:      3306,
 			shouldExclude: false,
 		},
 		{
-			name:         "大量排除端口",
-			excludePorts: []int{21, 22, 23, 25, 53, 110, 143, 445, 3389},
-			testPort:     3389,
+			name:          "大量排除端口",
+			excludePorts:  []int{21, 22, 23, 25, 53, 110, 143, 445, 3389},
+			testPort:      3389,
 			shouldExclude: true,
 		},
 	}
@@ -353,7 +353,7 @@ func TestIntegratedTaskCalculation(t *testing.T) {
 			hosts:        make([]string, 254), // 模拟254个主机
 			portList:     []int{80, 443, 22, 3389, 3306},
 			excludePorts: []int{22}, // 排除SSH
-			expected:     1016, // 254 * 4
+			expected:     1016,      // 254 * 4
 		},
 		{
 			name:         "端口全排除",

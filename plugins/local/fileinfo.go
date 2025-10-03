@@ -30,12 +30,10 @@ func NewFileInfoPlugin() *FileInfoPlugin {
 	}
 }
 
-
-
 // Scan 执行本地文件扫描 - 直接、简单、有效
 func (p *FileInfoPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
 	var foundFiles []string
-	
+
 	// 扫描关键敏感文件位置 - 删除复杂的配置系统
 	sensitiveFiles := p.getSensitiveFiles()
 	for _, file := range sensitiveFiles {
@@ -44,11 +42,11 @@ func (p *FileInfoPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanR
 			common.LogSuccess(fmt.Sprintf("发现敏感文件: %s", file))
 		}
 	}
-	
+
 	// 搜索用户目录下的敏感文件 - 简化搜索逻辑
 	userFiles := p.searchUserFiles()
 	foundFiles = append(foundFiles, userFiles...)
-	
+
 	// 构建结果
 	output := fmt.Sprintf("文件扫描完成 - 发现 %d 个敏感文件", len(foundFiles))
 	if len(foundFiles) > 0 {
@@ -57,7 +55,7 @@ func (p *FileInfoPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanR
 			output += "\n  " + file
 		}
 	}
-	
+
 	return &ScanResult{
 		Success: len(foundFiles) > 0,
 		Output:  output,
@@ -68,7 +66,7 @@ func (p *FileInfoPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanR
 // getSensitiveFiles 获取关键敏感文件列表 - 删除复杂的初始化逻辑
 func (p *FileInfoPlugin) getSensitiveFiles() []string {
 	var files []string
-	
+
 	switch runtime.GOOS {
 	case "windows":
 		files = []string{
@@ -76,7 +74,7 @@ func (p *FileInfoPlugin) getSensitiveFiles() []string {
 			"C:\\Windows\\System32\\config\\SAM",
 			"C:\\Windows\\repair\\sam",
 		}
-		
+
 		// 添加用户相关路径
 		if homeDir, err := os.UserHomeDir(); err == nil {
 			files = append(files, []string{
@@ -85,18 +83,18 @@ func (p *FileInfoPlugin) getSensitiveFiles() []string {
 				filepath.Join(homeDir, ".azure", "accessTokens.json"),
 			}...)
 		}
-		
+
 	case "linux", "darwin":
 		files = []string{
 			"/etc/passwd",
 			"/etc/shadow",
-			"/root/.ssh/id_rsa", 
+			"/root/.ssh/id_rsa",
 			"/root/.ssh/authorized_keys",
 			"/root/.bash_history",
 			"/etc/nginx/nginx.conf",
 			"/etc/apache2/apache2.conf",
 		}
-		
+
 		// 添加用户相关路径
 		if homeDir, err := os.UserHomeDir(); err == nil {
 			files = append(files, []string{
@@ -106,19 +104,19 @@ func (p *FileInfoPlugin) getSensitiveFiles() []string {
 			}...)
 		}
 	}
-	
+
 	return files
 }
 
 // searchUserFiles 搜索用户目录敏感文件 - 简化搜索逻辑
 func (p *FileInfoPlugin) searchUserFiles() []string {
 	var foundFiles []string
-	
+
 	homeDir, err := os.UserHomeDir()
 	if err != nil {
 		return foundFiles
 	}
-	
+
 	// 关键目录 - 删除复杂的目录配置
 	searchDirs := []string{
 		filepath.Join(homeDir, "Desktop"),
@@ -126,25 +124,25 @@ func (p *FileInfoPlugin) searchUserFiles() []string {
 		filepath.Join(homeDir, ".ssh"),
 		filepath.Join(homeDir, ".aws"),
 	}
-	
+
 	// 敏感文件关键词 - 删除复杂的白名单系统
 	keywords := []string{"password", "key", "secret", "token", "credential", "passwd"}
-	
+
 	for _, dir := range searchDirs {
 		if !p.dirExists(dir) {
 			continue
 		}
-		
+
 		filepath.Walk(dir, func(path string, info os.FileInfo, err error) error {
 			if err != nil {
 				return nil
 			}
-			
+
 			// 限制深度和大小 - 简单有效
 			if info.IsDir() || info.Size() > 1024*1024 { // 1MB
 				return nil
 			}
-			
+
 			// 检查文件名是否包含敏感关键词
 			filename := strings.ToLower(filepath.Base(path))
 			for _, keyword := range keywords {
@@ -154,11 +152,11 @@ func (p *FileInfoPlugin) searchUserFiles() []string {
 					break
 				}
 			}
-			
+
 			return nil
 		})
 	}
-	
+
 	return foundFiles
 }
 

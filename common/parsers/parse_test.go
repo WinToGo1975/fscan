@@ -350,10 +350,10 @@ func TestParsePort_Sorted(t *testing.T) {
 // Linus: "端口组是用户友好性功能。'web'比记住'80,443,8080...'好多了。"
 func TestParsePort_PortGroups(t *testing.T) {
 	tests := []struct {
-		name            string
-		input           string
-		shouldContain   []int
-		shouldNotBeNil  bool
+		name           string
+		input          string
+		shouldContain  []int
+		shouldNotBeNil bool
 	}{
 		{
 			"web组",
@@ -609,7 +609,7 @@ func TestParseIP_FromFile(t *testing.T) {
 192.168.1.3
 `
 
-	if err := os.WriteFile(hostFile, []byte(content), 0644); err != nil {
+	if err := os.WriteFile(hostFile, []byte(content), 0600); err != nil {
 		t.Fatalf("创建测试文件失败: %v", err)
 	}
 
@@ -741,7 +741,7 @@ func TestParseIP_MixedSources(t *testing.T) {
 	tmpDir := t.TempDir()
 	hostFile := filepath.Join(tmpDir, "hosts.txt")
 
-	if err := os.WriteFile(hostFile, []byte("192.168.1.1\n192.168.1.2\n"), 0644); err != nil {
+	if err := os.WriteFile(hostFile, []byte("192.168.1.1\n192.168.1.2\n"), 0600); err != nil {
 		t.Fatalf("创建测试文件失败: %v", err)
 	}
 

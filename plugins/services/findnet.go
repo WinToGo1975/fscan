@@ -28,7 +28,6 @@ func NewFindNetPlugin() *FindNetPlugin {
 	}
 }
 
-
 // GetPorts 实现Plugin接口
 
 // Scan 执行FindNet扫描 - Windows网络信息收集
@@ -99,7 +98,6 @@ func (p *FindNetPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanRe
 		Banner:  networkInfo.Summary(),
 	}
 }
-
 
 // NetworkInfo 网络信息结构
 type NetworkInfo struct {
@@ -205,7 +203,7 @@ func (p *FindNetPlugin) performNetworkDiscovery(conn net.Conn) (*NetworkInfo, er
 
 	// 解析响应数据
 	responseData := reply[42:]
-	
+
 	// 查找响应结束标记
 	for i := 0; i < len(responseData)-5; i++ {
 		if bytes.Equal(responseData[i:i+6], rpcBuffer3) {

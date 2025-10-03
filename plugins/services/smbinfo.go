@@ -25,7 +25,6 @@ func NewSMBInfoPlugin() *SMBInfoPlugin {
 	}
 }
 
-
 // GetPorts 实现Plugin接口
 
 // Scan 执行SMBInfo扫描 - SMB信息收集
@@ -84,11 +83,10 @@ func (p *SMBInfoPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanRe
 	}
 }
 
-
 // SMBInfo SMB信息结构
 type SMBInfo struct {
 	Valid        bool
-	Protocol     string   // SMB1 或 SMB2
+	Protocol     string // SMB1 或 SMB2
 	ComputerName string
 	DomainName   string
 	OSVersion    string
@@ -105,11 +103,11 @@ func (si *SMBInfo) Summary() string {
 
 	var parts []string
 	parts = append(parts, si.Protocol)
-	
+
 	if si.OSVersion != "" {
 		parts = append(parts, si.OSVersion)
 	}
-	
+
 	if si.ComputerName != "" {
 		parts = append(parts, si.ComputerName)
 	}

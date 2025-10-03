@@ -39,8 +39,6 @@ func NewLDPreloadPlugin() *LDPreloadPlugin {
 	}
 }
 
-
-
 // Scan 执行LD_PRELOAD持久化 - 直接实现
 func (p *LDPreloadPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
 	var output strings.Builder

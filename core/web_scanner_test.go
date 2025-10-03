@@ -537,7 +537,7 @@ func TestWebServiceCache_Concurrent(t *testing.T) {
 			go func(id int) {
 				defer wg.Done()
 				serviceInfo := &ServiceInfo{
-					Name: "http",
+					Name:   "http",
 					Banner: fmt.Sprintf("writer-%d", id),
 				}
 				MarkAsWebService(testHost, testPort, serviceInfo)

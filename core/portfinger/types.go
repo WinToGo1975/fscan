@@ -64,4 +64,3 @@ type Target struct {
 	Port    int
 	Timeout int
 }
-

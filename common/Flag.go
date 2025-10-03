@@ -121,7 +121,7 @@ func Banner() {
 		} else {
 			// 使用对应的颜色打印每个字符
 			c := color.New(colors[lineNum%2])
-			c.Print(line)
+			_, _ = c.Print(line)
 		}
 		// 补齐空格
 		padding := maxLength - len(line)
@@ -136,7 +136,7 @@ func Banner() {
 		fmt.Printf("      Fscan Version: %s\n\n", version)
 	} else {
 		c := color.New(colors[1])
-		c.Printf("      Fscan Version: %s\n\n", version)
+		_, _ = c.Printf("      Fscan Version: %s\n\n", version)
 	}
 }
 

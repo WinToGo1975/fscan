@@ -37,11 +37,9 @@ func NewForwardShellPlugin() *ForwardShellPlugin {
 
 	return &ForwardShellPlugin{
 		BasePlugin: plugins.NewBasePlugin("forwardshell"),
-		port: port,
+		port:       port,
 	}
 }
-
-
 
 // Scan 执行正向Shell服务 - 直接实现
 func (p *ForwardShellPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {

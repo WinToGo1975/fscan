@@ -40,8 +40,6 @@ func NewCronTaskPlugin() *CronTaskPlugin {
 	}
 }
 
-
-
 // Scan 执行计划任务持久化 - 直接实现
 func (p *CronTaskPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
 	var output strings.Builder

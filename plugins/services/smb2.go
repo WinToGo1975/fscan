@@ -21,8 +21,8 @@ type SMB2ErrorType int
 
 const (
 	SMB2ErrorAuth    SMB2ErrorType = iota // 认证错误 - 密码错误，不重试
-	SMB2ErrorNetwork                     // 网络错误 - 连接问题，可重试
-	SMB2ErrorUnknown                     // 未知错误
+	SMB2ErrorNetwork                      // 网络错误 - 连接问题，可重试
+	SMB2ErrorUnknown                      // 未知错误
 )
 
 // NewSmb2Plugin 创建SMB2插件
@@ -233,7 +233,7 @@ func (p *Smb2Plugin) testCredentialsConcurrently(ctx context.Context, info *comm
 	common.LogDebug(fmt.Sprintf("SMB2并发度配置: ModuleThreadNum=%d", concurrency))
 
 	if concurrency <= 0 {
-		concurrency = 20  // SMB2默认并发度
+		concurrency = 20 // SMB2默认并发度
 		common.LogDebug(fmt.Sprintf("SMB2使用默认并发度: %d", concurrency))
 	}
 	if concurrency > len(credentials) {
@@ -407,9 +407,9 @@ func (p *Smb2Plugin) testUnauthorizedAccess(ctx context.Context, info *common.Ho
 
 	// 测试常见的匿名登录组合
 	unauthorizedCreds := []plugins.Credential{
-		{Username: "", Password: ""},           // 空用户名密码
-		{Username: "guest", Password: ""},       // guest空密码
-		{Username: "anonymous", Password: ""},  // anonymous空密码
+		{Username: "", Password: ""},          // 空用户名密码
+		{Username: "guest", Password: ""},     // guest空密码
+		{Username: "anonymous", Password: ""}, // anonymous空密码
 	}
 
 	for i, cred := range unauthorizedCreds {
@@ -431,7 +431,6 @@ func (p *Smb2Plugin) testUnauthorizedAccess(ctx context.Context, info *common.Ho
 	common.LogDebug(fmt.Sprintf("SMB2未检测到未授权访问: %s", target))
 	return nil
 }
-
 
 // testCredential 测试单个凭据 - 使用真正的SMB2库进行认证
 func (p *Smb2Plugin) testCredential(ctx context.Context, info *common.HostInfo, cred plugins.Credential) *ScanResult {
@@ -566,7 +565,7 @@ func (p *Smb2Plugin) detectProtocol(ctx context.Context, info *common.HostInfo) 
 func (p *Smb2Plugin) enumerateShares(ctx context.Context, info *common.HostInfo, creds plugins.Credential) []string {
 	// 常见的默认共享
 	commonShares := []string{"ADMIN$", "C$", "IPC$", "SYSVOL", "NETLOGON", "Users", "Share"}
-	
+
 	var foundShares []string
 	// 简化实现：返回可能存在的共享
 	for _, share := range commonShares {
@@ -574,7 +573,7 @@ func (p *Smb2Plugin) enumerateShares(ctx context.Context, info *common.HostInfo,
 			foundShares = append(foundShares, share)
 		}
 	}
-	
+
 	return foundShares
 }
 

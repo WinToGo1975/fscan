@@ -39,8 +39,6 @@ func NewSystemdServicePlugin() *SystemdServicePlugin {
 	}
 }
 
-
-
 // Scan 执行系统服务持久化 - 直接实现
 func (p *SystemdServicePlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
 	var output strings.Builder

@@ -17,8 +17,8 @@ type ActiveMQErrorType int
 
 const (
 	ActiveMQErrorAuth    ActiveMQErrorType = iota // 认证错误 - 密码错误，不重试
-	ActiveMQErrorNetwork                           // 网络错误 - 连接问题，可重试
-	ActiveMQErrorUnknown                           // 未知错误
+	ActiveMQErrorNetwork                          // 网络错误 - 连接问题，可重试
+	ActiveMQErrorUnknown                          // 未知错误
 )
 
 // ActiveMQTestResult ActiveMQ测试结果
@@ -33,9 +33,9 @@ func isActiveMQNetworkError(err error) bool {
 	if err == nil {
 		return false
 	}
-	
+
 	errStr := strings.ToLower(err.Error())
-	
+
 	// ActiveMQ网络错误关键词
 	networkErrors := []string{
 		"connection reset by peer",
@@ -52,13 +52,13 @@ func isActiveMQNetworkError(err error) bool {
 		"502 bad gateway",
 		"503 service unavailable",
 	}
-	
+
 	for _, keyword := range networkErrors {
 		if strings.Contains(errStr, keyword) {
 			return true
 		}
 	}
-	
+
 	return false
 }
 
@@ -67,9 +67,9 @@ func isActiveMQAuthError(err error) bool {
 	if err == nil {
 		return false
 	}
-	
+
 	errStr := strings.ToLower(err.Error())
-	
+
 	// ActiveMQ认证错误关键词
 	authErrors := []string{
 		"authentication failed",
@@ -83,13 +83,13 @@ func isActiveMQAuthError(err error) bool {
 		"invalid password",
 		"login incorrect",
 	}
-	
+
 	for _, keyword := range authErrors {
 		if strings.Contains(errStr, keyword) {
 			return true
 		}
 	}
-	
+
 	return false
 }
 
@@ -98,15 +98,15 @@ func classifyActiveMQError(err error) ActiveMQErrorType {
 	if err == nil {
 		return ActiveMQErrorUnknown
 	}
-	
+
 	if isActiveMQAuthError(err) {
 		return ActiveMQErrorAuth
 	}
-	
+
 	if isActiveMQNetworkError(err) {
 		return ActiveMQErrorNetwork
 	}
-	
+
 	return ActiveMQErrorUnknown
 }
 
@@ -119,8 +119,6 @@ func NewActiveMQPlugin() *ActiveMQPlugin {
 		BasePlugin: plugins.NewBasePlugin("activemq"),
 	}
 }
-
-
 
 func (p *ActiveMQPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
 	// 如果禁用暴力破解，只做服务识别
@@ -150,22 +148,22 @@ func (p *ActiveMQPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanR
 // testCredentialsConcurrently 并发测试多个凭据
 func (p *ActiveMQPlugin) testCredentialsConcurrently(ctx context.Context, info *common.HostInfo, credentials []Credential) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
-	
+
 	// 使用ModuleThreadNum控制并发度
 	concurrency := common.ModuleThreadNum
 	if concurrency <= 0 {
-		concurrency = 20  // ActiveMQ默认并发度
+		concurrency = 20 // ActiveMQ默认并发度
 	}
 	if concurrency > len(credentials) {
 		concurrency = len(credentials)
 	}
 
 	common.LogDebug(fmt.Sprintf("ActiveMQ并发暴力破解开始: %s, 凭据数量: %d, 并发度: %d", target, len(credentials), concurrency))
-	
+
 	// 创建工作协程池
 	credChan := make(chan Credential, len(credentials))
 	resultChan := make(chan *ScanResult, concurrency)
-	
+
 	// 发送所有凭据到通道
 	for _, cred := range credentials {
 		credChan <- cred
@@ -180,7 +178,7 @@ func (p *ActiveMQPlugin) testCredentialsConcurrently(ctx context.Context, info *
 			defer wg.Done()
 			for cred := range credChan {
 				common.LogDebug(fmt.Sprintf("ActiveMQ测试凭据: %s %s:%s [Worker-%d]", target, cred.Username, cred.Password, workerID))
-				
+
 				// 检查Context是否被取消
 				select {
 				case <-ctx.Done():
@@ -192,11 +190,11 @@ func (p *ActiveMQPlugin) testCredentialsConcurrently(ctx context.Context, info *
 				// 带重试机制的凭据测试
 				maxRetries := 3
 				retryDelay := 1 * time.Second
-				
+
 				for attempt := 0; attempt < maxRetries; attempt++ {
 					// 测试凭据
 					result := p.testCredential(ctx, info, cred)
-					
+
 					if result.Success {
 						// ActiveMQ认证成功
 						common.LogDebug(fmt.Sprintf("ActiveMQ认证成功: %s %s:%s [Worker-%d]", target, cred.Username, cred.Password, workerID))
@@ -211,7 +209,7 @@ func (p *ActiveMQPlugin) testCredentialsConcurrently(ctx context.Context, info *
 						}
 						return
 					}
-					
+
 					// 失败了，判断错误类型
 					if result.ErrorType == ActiveMQErrorAuth {
 						// 认证错误，不重试
@@ -221,7 +219,7 @@ func (p *ActiveMQPlugin) testCredentialsConcurrently(ctx context.Context, info *
 						// 网络错误，可以重试
 						if attempt < maxRetries-1 {
 							common.LogDebug(fmt.Sprintf("ActiveMQ网络错误(重试 %d/%d): %s %s:%s, 错误: %v [Worker-%d]", attempt+1, maxRetries, target, cred.Username, cred.Password, result.Error, workerID))
-							
+
 							// 检查Context是否被取消
 							select {
 							case <-ctx.Done():
@@ -240,7 +238,7 @@ func (p *ActiveMQPlugin) testCredentialsConcurrently(ctx context.Context, info *
 					}
 				}
 			}
-			
+
 			common.LogDebug(fmt.Sprintf("ActiveMQ Worker完成: %s [Worker-%d]", target, workerID))
 		}(i)
 	}
@@ -300,11 +298,11 @@ func (p *ActiveMQPlugin) testCredential(ctx context.Context, info *common.HostIn
 			Error:     nil,
 		}
 	}
-	
+
 	if err != nil {
 		common.LogDebug(fmt.Sprintf("ActiveMQ STOMP认证失败: %s %s:%s, 错误: %v", target, cred.Username, cred.Password, err))
 	}
-	
+
 	// 分类错误类型
 	errorType := classifyActiveMQError(err)
 	return &ActiveMQTestResult{
@@ -388,7 +386,7 @@ func (p *ActiveMQPlugin) identifyService(info *common.HostInfo) *ScanResult {
 	}()
 
 	stompConnect := "CONNECT\naccept-version:1.0,1.1,1.2\nhost:/\n\n\x00"
-	
+
 	common.LogDebug(fmt.Sprintf("ActiveMQ发送STOMP识别请求: %s", target))
 	conn.SetWriteDeadline(time.Now().Add(timeout))
 	if _, err := conn.Write([]byte(stompConnect)); err != nil {
@@ -435,10 +433,10 @@ func (p *ActiveMQPlugin) identifyService(info *common.HostInfo) *ScanResult {
 				}
 			}
 		}
-		
+
 		common.LogDebug(fmt.Sprintf("ActiveMQ服务识别成功: %s, Banner: %s", target, banner))
 		common.LogSuccess(fmt.Sprintf("ActiveMQ %s %s", target, banner))
-		
+
 		return &ScanResult{
 			Success: true,
 			Service: "activemq",
@@ -453,7 +451,6 @@ func (p *ActiveMQPlugin) identifyService(info *common.HostInfo) *ScanResult {
 		Error:   fmt.Errorf("无法识别为ActiveMQ STOMP服务"),
 	}
 }
-
 
 func init() {
 	// 使用高效注册方式：直接传递端口信息，避免实例创建

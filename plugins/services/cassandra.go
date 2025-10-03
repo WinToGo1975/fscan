@@ -17,8 +17,8 @@ type CassandraErrorType int
 
 const (
 	CassandraErrorAuth    CassandraErrorType = iota // 认证错误 - 密码错误，不重试
-	CassandraErrorNetwork                             // 网络错误 - 连接问题，可重试
-	CassandraErrorUnknown                             // 未知错误
+	CassandraErrorNetwork                           // 网络错误 - 连接问题，可重试
+	CassandraErrorUnknown                           // 未知错误
 )
 
 // CassandraTestResult Cassandra测试结果
@@ -33,9 +33,9 @@ func isCassandraNetworkError(err error) bool {
 	if err == nil {
 		return false
 	}
-	
+
 	errStr := strings.ToLower(err.Error())
-	
+
 	// 网络错误关键词
 	networkErrors := []string{
 		"connection refused",
@@ -51,13 +51,13 @@ func isCassandraNetworkError(err error) bool {
 		"host is down",
 		"operation timed out",
 	}
-	
+
 	for _, keyword := range networkErrors {
 		if strings.Contains(errStr, keyword) {
 			return true
 		}
 	}
-	
+
 	return false
 }
 
@@ -66,9 +66,9 @@ func isCassandraAuthError(err error) bool {
 	if err == nil {
 		return false
 	}
-	
+
 	errStr := strings.ToLower(err.Error())
-	
+
 	// 认证错误关键词
 	authErrors := []string{
 		"authentication failed",
@@ -82,13 +82,13 @@ func isCassandraAuthError(err error) bool {
 		"invalid username or password",
 		"authentication error",
 	}
-	
+
 	for _, keyword := range authErrors {
 		if strings.Contains(errStr, keyword) {
 			return true
 		}
 	}
-	
+
 	return false
 }
 
@@ -97,15 +97,15 @@ func classifyCassandraError(err error) CassandraErrorType {
 	if err == nil {
 		return CassandraErrorUnknown
 	}
-	
+
 	if isCassandraAuthError(err) {
 		return CassandraErrorAuth
 	}
-	
+
 	if isCassandraNetworkError(err) {
 		return CassandraErrorNetwork
 	}
-	
+
 	return CassandraErrorUnknown
 }
 
@@ -118,8 +118,6 @@ func NewCassandraPlugin() *CassandraPlugin {
 		BasePlugin: plugins.NewBasePlugin("cassandra"),
 	}
 }
-
-
 
 func (p *CassandraPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
 	if common.DisableBrute {
@@ -160,22 +158,22 @@ func (p *CassandraPlugin) Scan(ctx context.Context, info *common.HostInfo) *Scan
 // testCredentialsConcurrently 并发测试多个凭据
 func (p *CassandraPlugin) testCredentialsConcurrently(ctx context.Context, info *common.HostInfo, credentials []Credential) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
-	
+
 	// 使用ModuleThreadNum控制并发度
 	concurrency := common.ModuleThreadNum
 	if concurrency <= 0 {
-		concurrency = 20  // 默认并发度，Cassandra可以承受更高并发
+		concurrency = 20 // 默认并发度，Cassandra可以承受更高并发
 	}
 	if concurrency > len(credentials) {
 		concurrency = len(credentials)
 	}
 
 	common.LogDebug(fmt.Sprintf("Cassandra并发暴力破解开始: %s, 凭据数量: %d, 并发度: %d", target, len(credentials), concurrency))
-	
+
 	// 创建工作协程池
 	credChan := make(chan Credential, len(credentials))
 	resultChan := make(chan *ScanResult, concurrency)
-	
+
 	// 发送所有凭据到通道
 	for _, cred := range credentials {
 		credChan <- cred
@@ -187,14 +185,14 @@ func (p *CassandraPlugin) testCredentialsConcurrently(ctx context.Context, info 
 		go func() {
 			for cred := range credChan {
 				common.LogDebug(fmt.Sprintf("Cassandra测试凭据: %s %s:%s", target, cred.Username, cred.Password))
-				
+
 				// 检查Context是否被取消
 				select {
 				case <-ctx.Done():
 					common.LogDebug(fmt.Sprintf("Cassandra上下文取消: %s", target))
 					resultChan <- &ScanResult{
 						Success: false,
-						Service: "cassandra", 
+						Service: "cassandra",
 						Error:   ctx.Err(),
 					}
 					return
@@ -204,15 +202,15 @@ func (p *CassandraPlugin) testCredentialsConcurrently(ctx context.Context, info 
 				// 带重试机制的凭据测试
 				maxRetries := 3
 				retryDelay := 1 * time.Second
-				
+
 				for attempt := 0; attempt < maxRetries; attempt++ {
 					// 测试凭据
 					result := p.testCredential(ctx, info, cred)
-					
+
 					if result.Session != nil {
 						// Cassandra认证成功，关闭session
 						result.Session.Close()
-						
+
 						common.LogDebug(fmt.Sprintf("Cassandra认证成功: %s %s:%s", target, cred.Username, cred.Password))
 						// 记录成功发现弱密码
 						common.LogSuccess(fmt.Sprintf("Cassandra %s %s:%s", target, cred.Username, cred.Password))
@@ -225,7 +223,7 @@ func (p *CassandraPlugin) testCredentialsConcurrently(ctx context.Context, info 
 						}
 						return
 					}
-					
+
 					// 失败了，判断错误类型
 					if result.ErrorType == CassandraErrorAuth {
 						// 认证错误，不重试
@@ -235,7 +233,7 @@ func (p *CassandraPlugin) testCredentialsConcurrently(ctx context.Context, info 
 						// 网络错误，可以重试
 						if attempt < maxRetries-1 {
 							common.LogDebug(fmt.Sprintf("Cassandra网络错误(重试 %d/%d): %s %s:%s, 错误: %v", attempt+1, maxRetries, target, cred.Username, cred.Password, result.Error))
-							
+
 							// 检查Context是否被取消
 							select {
 							case <-ctx.Done():
@@ -354,8 +352,6 @@ func (p *CassandraPlugin) testCredential(ctx context.Context, info *common.HostI
 	}
 }
 
-
-
 func (p *CassandraPlugin) identifyService(ctx context.Context, info *common.HostInfo) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
 
@@ -369,7 +365,7 @@ func (p *CassandraPlugin) identifyService(ctx context.Context, info *common.Host
 	}
 
 	common.LogDebug(fmt.Sprintf("Cassandra服务识别开始: %s", target))
-	
+
 	cluster := gocql.NewCluster(info.Host)
 	cluster.Port = port
 	timeout := time.Duration(common.Timeout) * time.Second
@@ -380,7 +376,7 @@ func (p *CassandraPlugin) identifyService(ctx context.Context, info *common.Host
 	if err != nil {
 		common.IncrementTCPFailedPacketCount()
 		common.LogDebug(fmt.Sprintf("Cassandra服务识别连接失败: %s, 错误: %v", target, err))
-		
+
 		if strings.Contains(strings.ToLower(err.Error()), "authentication") {
 			banner := "Cassandra (需要认证)"
 			common.LogSuccess(fmt.Sprintf("Cassandra %s %s", target, banner))
@@ -423,7 +419,7 @@ func (p *CassandraPlugin) tryNoAuthConnection(ctx context.Context, info *common.
 	cluster.Timeout = time.Duration(common.Timeout) * time.Second
 	cluster.ConnectTimeout = time.Duration(common.Timeout) * time.Second
 	// 不设置认证器，尝试无认证连接
-	
+
 	common.LogDebug(fmt.Sprintf("Cassandra尝试建立无认证连接: %s", target))
 	session, err := cluster.CreateSession()
 	if err != nil {
@@ -431,7 +427,7 @@ func (p *CassandraPlugin) tryNoAuthConnection(ctx context.Context, info *common.
 		common.LogDebug(fmt.Sprintf("Cassandra无认证连接失败: %s, 错误: %v", target, err))
 		return nil
 	}
-	
+
 	common.IncrementTCPSuccessPacketCount()
 	common.LogDebug(fmt.Sprintf("Cassandra无认证连接成功: %s", target))
 
@@ -443,7 +439,7 @@ func (p *CassandraPlugin) tryNoAuthConnection(ctx context.Context, info *common.
 		common.LogDebug(fmt.Sprintf("Cassandra无认证查询失败: %s, 错误: %v", target, err))
 		return nil
 	}
-	
+
 	session.Close()
 	common.LogSuccess(fmt.Sprintf("Cassandra %s 无需认证", target))
 	common.LogDebug(fmt.Sprintf("Cassandra无认证访问成功: %s", target))

@@ -34,11 +34,9 @@ func NewWinStartupPlugin() *WinStartupPlugin {
 
 	return &WinStartupPlugin{
 		BasePlugin: plugins.NewBasePlugin("winstartup"),
-		pePath: pePath,
+		pePath:     pePath,
 	}
 }
-
-
 
 // Scan 执行Windows启动文件夹持久化 - 直接实现
 func (p *WinStartupPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {

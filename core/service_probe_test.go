@@ -479,13 +479,13 @@ func (m *mockConn) Read(b []byte) (n int, err error) {
 	return readSize, nil
 }
 
-func (m *mockConn) Write(b []byte) (n int, err error)         { return len(b), nil }
-func (m *mockConn) Close() error                              { m.closed = true; return nil }
-func (m *mockConn) LocalAddr() net.Addr                       { return nil }
-func (m *mockConn) RemoteAddr() net.Addr                      { return nil }
-func (m *mockConn) SetDeadline(t time.Time) error            { return nil }
-func (m *mockConn) SetReadDeadline(t time.Time) error        { return nil }
-func (m *mockConn) SetWriteDeadline(t time.Time) error       { return nil }
+func (m *mockConn) Write(b []byte) (n int, err error)  { return len(b), nil }
+func (m *mockConn) Close() error                       { m.closed = true; return nil }
+func (m *mockConn) LocalAddr() net.Addr                { return nil }
+func (m *mockConn) RemoteAddr() net.Addr               { return nil }
+func (m *mockConn) SetDeadline(t time.Time) error      { return nil }
+func (m *mockConn) SetReadDeadline(t time.Time) error  { return nil }
+func (m *mockConn) SetWriteDeadline(t time.Time) error { return nil }
 
 // TestReadFromConn 测试连接读取逻辑
 func TestReadFromConn(t *testing.T) {
@@ -504,13 +504,13 @@ func TestReadFromConn(t *testing.T) {
 		{
 			name:        "分块读取-填满缓冲区才继续",
 			data:        bytes.Repeat([]byte("A"), 5000), // 超过2KB，会分多次读取
-			chunkSize:   2048, // 每次填满缓冲区
+			chunkSize:   2048,                            // 每次填满缓冲区
 			expectedLen: 5000,
 		},
 		{
 			name:        "分块读取-大数据",
 			data:        bytes.Repeat([]byte("Test"), 2048), // 8KB数据
-			chunkSize:   2048, // 每次2KB
+			chunkSize:   2048,                               // 每次2KB
 			expectedLen: 8192,
 		},
 		{

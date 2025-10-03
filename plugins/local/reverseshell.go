@@ -50,14 +50,13 @@ func NewReverseShellPlugin() *ReverseShellPlugin {
 
 	return &ReverseShellPlugin{
 		BasePlugin: plugins.NewBasePlugin("reverseshell"),
-		target: target,
-		host:   host,
-		port:   port,
+		target:     target,
+		host:       host,
+		port:       port,
 	}
 }
 
 // GetName 实现Plugin接口
-
 
 // Scan 执行反弹Shell - 直接实现
 func (p *ReverseShellPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {

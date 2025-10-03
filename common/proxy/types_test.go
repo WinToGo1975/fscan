@@ -31,9 +31,9 @@ Linus式评价：
 // Linus: "枚举的String()是调试的基础。返回错了，日志就没用。"
 func TestProxyType_String(t *testing.T) {
 	tests := []struct {
-		name     string
+		name      string
 		proxyType ProxyType
-		expected string
+		expected  string
 	}{
 		{"None", ProxyTypeNone, "none"},
 		{"HTTP", ProxyTypeHTTP, "http"},

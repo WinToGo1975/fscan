@@ -29,23 +29,23 @@ func (t *tlsDialerWrapper) DialTLS(network, address string, config *tls.Config) 
 
 func (t *tlsDialerWrapper) DialTLSContext(ctx context.Context, network, address string, tlsConfig *tls.Config) (net.Conn, error) {
 	start := time.Now()
-	
+
 	// 首先建立TCP连接
 	tcpConn, err := t.dialer.DialContext(ctx, network, address)
 	if err != nil {
 		return nil, NewProxyError(ErrTypeConnection, ErrMsgTLSTCPConnFailed, ErrCodeTLSTCPConnFailed, err)
 	}
-	
+
 	// 创建TLS连接
 	tlsConn := tls.Client(tcpConn, tlsConfig)
-	
+
 	// 设置TLS握手超时
 	if deadline, ok := ctx.Deadline(); ok {
-		tlsConn.SetDeadline(deadline)
+		_ = tlsConn.SetDeadline(deadline)
 	} else {
-		tlsConn.SetDeadline(time.Now().Add(t.config.Timeout))
+		_ = tlsConn.SetDeadline(time.Now().Add(t.config.Timeout))
 	}
-	
+
 	// 进行TLS握手
 	if err := tlsConn.Handshake(); err != nil {
 		_ = tcpConn.Close() // TLS握手失败，Close错误可忽略
@@ -53,13 +53,13 @@ func (t *tlsDialerWrapper) DialTLSContext(ctx context.Context, network, address 
 		t.stats.LastError = err.Error()
 		return nil, NewProxyError(ErrTypeConnection, ErrMsgTLSHandshakeFailed, ErrCodeTLSHandshakeFailed, err)
 	}
-	
+
 	// 清除deadline，让上层代码管理超时
-	tlsConn.SetDeadline(time.Time{})
-	
+	_ = tlsConn.SetDeadline(time.Time{})
+
 	duration := time.Since(start)
 	t.updateAverageConnectTime(duration)
-	
+
 	return &trackedTLSConn{
 		trackedConn: &trackedConn{
 			Conn:  tlsConn,

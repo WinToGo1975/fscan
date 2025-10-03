@@ -13,9 +13,9 @@ type PluginFilterType int
 
 const (
 	FilterNone    PluginFilterType = iota // 不过滤
-	FilterLocal                          // 仅本地插件
-	FilterService                        // 仅服务插件（排除本地）
-	FilterWeb                            // 仅Web插件
+	FilterLocal                           // 仅本地插件
+	FilterService                         // 仅服务插件（排除本地）
+	FilterWeb                             // 仅Web插件
 )
 
 // BaseScanStrategy 扫描策略基础类
@@ -89,7 +89,6 @@ func (b *BaseScanStrategy) isLocalPlugin(pluginName string) bool {
 	return plugins.HasType(pluginName, plugins.PluginTypeLocal)
 }
 
-
 // isLocalPluginExplicitlySpecified 检查本地插件是否明确通过-local参数指定
 func (b *BaseScanStrategy) isLocalPluginExplicitlySpecified(pluginName string) bool {
 	// 只有通过-local参数明确指定的单个插件才能调用
@@ -103,14 +102,14 @@ func (b *BaseScanStrategy) isPluginApplicableToPortWithHost(pluginName string, t
 		// Web插件只对已标记的Web服务运行，消除硬编码端口判断
 		return IsMarkedWebService(targetHost, targetPort)
 	}
-	
+
 	pluginPorts := b.getPluginPorts(pluginName)
-	
+
 	// 无端口限制的插件适用于所有端口
 	if len(pluginPorts) == 0 {
 		return true
 	}
-	
+
 	// 有端口限制的插件：检查端口匹配
 	if targetPort > 0 {
 		for _, port := range pluginPorts {
@@ -119,7 +118,7 @@ func (b *BaseScanStrategy) isPluginApplicableToPortWithHost(pluginName string, t
 			}
 		}
 	}
-	
+
 	return false
 }
 
@@ -197,7 +196,7 @@ func (b *BaseScanStrategy) LogPluginInfoWithPort(targetHost string, targetPort i
 	case FilterLocal:
 		prefix = "本地插件"
 	case FilterService:
-		prefix = "服务插件" 
+		prefix = "服务插件"
 	case FilterWeb:
 		prefix = "Web插件"
 	default:
@@ -248,7 +247,7 @@ func (b *BaseScanStrategy) LogScanStart() {
 func (b *BaseScanStrategy) getPluginsByFilterType() []string {
 	allPlugins := plugins.All()
 	var filteredPlugins []string
-	
+
 	switch b.filterType {
 	case FilterLocal:
 		// 本地扫描策略：只返回本地插件
@@ -293,7 +292,7 @@ func (b *BaseScanStrategy) getPluginsByFilterType() []string {
 		// 无过滤器：返回所有插件
 		filteredPlugins = allPlugins
 	}
-	
+
 	return filteredPlugins
 }
 

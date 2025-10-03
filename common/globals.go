@@ -46,7 +46,7 @@ var (
 	// 核心扫描配置
 	// =============================================================================
 
-	ScanMode        string = DefaultScanMode // 扫描模式
+	ScanMode        string = DefaultScanMode  // 扫描模式
 	ThreadNum       int    = DefaultThreadNum // 主线程数
 	ModuleThreadNum int    = 10               // 模块线程数（插件并发度）
 	Timeout         int64  = DefaultTimeout   // 超时时间
@@ -61,19 +61,19 @@ var (
 	// 认证相关配置
 	// =============================================================================
 
-	Username      string                     // 用户名
-	Password      string                     // 密码
-	Domain        string                     // 域
-	Userdict      map[string][]string        // 用户字典
-	Passwords     []string                   // 密码列表
-	UserPassPairs []config.CredentialPair    // 精确的用户密码对
+	Username      string                  // 用户名
+	Password      string                  // 密码
+	Domain        string                  // 域
+	Userdict      map[string][]string     // 用户字典
+	Passwords     []string                // 密码列表
+	UserPassPairs []config.CredentialPair // 精确的用户密码对
 
 	// =============================================================================
 	// 网络配置
 	// =============================================================================
 
-	HttpProxy       string // HTTP代理
-	Socks5Proxy     string // SOCKS5代理
+	HttpProxy       string      // HTTP代理
+	Socks5Proxy     string      // SOCKS5代理
 	WebTimeout      int64  = 5  // Web超时时间
 	MaxRedirects    int    = 10 // HTTP最大重定向次数
 	PacketRateLimit int64  = 0  // 每分钟最大发包次数（0表示不限制）
@@ -82,7 +82,7 @@ var (
 	// =============================================================================
 	// 文件路径
 	// =============================================================================
-	
+
 	SshKeyPath            string // SSH密钥路径
 	PersistenceTargetFile string // Linux持久化目标文件
 	WinPEFile             string // Windows PE文件
@@ -90,68 +90,68 @@ var (
 	// =============================================================================
 	// 功能开关
 	// =============================================================================
-	
-	NoColor         bool   // 禁用颜色
-	Silent          bool   // 静默模式
-	DisableSave     bool   // 禁用保存
-	DisableProgress bool   // 禁用进度条
+
+	NoColor         bool                     // 禁用颜色
+	Silent          bool                     // 静默模式
+	DisableSave     bool                     // 禁用保存
+	DisableProgress bool                     // 禁用进度条
 	Language        string = DefaultLanguage // 语言
 	LogLevel        string = DefaultLogLevel // 日志级别
 
 	// =============================================================================
 	// 高级功能
 	// =============================================================================
-	
-	Shellcode           string   // Shellcode
-	LocalPluginsList    []string // 本地插件列表
-	DnsLog              bool     // DNS日志
-	ForwardShellActive  bool     // 正向Shell状态
-	ReverseShellActive  bool     // 反向Shell状态
-	Socks5ProxyActive   bool     // SOCKS5代理状态
+
+	Shellcode          string   // Shellcode
+	LocalPluginsList   []string // 本地插件列表
+	DnsLog             bool     // DNS日志
+	ForwardShellActive bool     // 正向Shell状态
+	ReverseShellActive bool     // 反向Shell状态
+	Socks5ProxyActive  bool     // SOCKS5代理状态
 
 	// =============================================================================
 	// 端口和服务映射
 	// =============================================================================
-	
+
 	PortMap    map[int][]string // 端口到服务映射
 	DefaultMap []string         // 默认探测器映射
 
 	// =============================================================================
 	// 输出控制
 	// =============================================================================
-	
-	Outputfile   string = "result.txt" // 输出文件
-	OutputFormat string = "txt"        // 输出格式
-	ShowProgress bool   = true         // 显示进度条
-	StartTime    time.Time             // 开始时间
-	ProgressBar  interface{}           // 进度条实例
-	OutputMutex  sync.Mutex           // 输出互斥锁
-	
+
+	Outputfile   string      = "result.txt" // 输出文件
+	OutputFormat string      = "txt"        // 输出格式
+	ShowProgress bool        = true         // 显示进度条
+	StartTime    time.Time                  // 开始时间
+	ProgressBar  interface{}                // 进度条实例
+	OutputMutex  sync.Mutex                 // 输出互斥锁
+
 	// =============================================================================
 	// 计数器
 	// =============================================================================
-	
+
 	End int64 // 结束计数器
 	Num int64 // 数量计数器
-	
+
 	// 网络包计数器 - 使用原子操作确保线程安全
-	PacketCount int64 // 总发包数量
-	TCPPacketCount int64 // TCP包数量总计
-	TCPSuccessPacketCount int64 // TCP成功连接包数量
-	TCPFailedPacketCount int64 // TCP失败连接包数量
-	UDPPacketCount int64 // UDP包数量
-	HTTPPacketCount int64 // HTTP请求数量
+	PacketCount            int64 // 总发包数量
+	TCPPacketCount         int64 // TCP包数量总计
+	TCPSuccessPacketCount  int64 // TCP成功连接包数量
+	TCPFailedPacketCount   int64 // TCP失败连接包数量
+	UDPPacketCount         int64 // UDP包数量
+	HTTPPacketCount        int64 // HTTP请求数量
 	ResourceExhaustedCount int64 // 资源耗尽错误计数
-	
+
 	// 发包频率控制变量
-	PacketRateStartTime int64 // 当前分钟的开始时间戳
-	PacketRateCurrentCount int64 // 当前分钟内的发包数量
-	PacketRateMutex sync.Mutex // 发包频率控制互斥锁
-	
+	PacketRateStartTime    int64      // 当前分钟的开始时间戳
+	PacketRateCurrentCount int64      // 当前分钟内的发包数量
+	PacketRateMutex        sync.Mutex // 发包频率控制互斥锁
+
 	// =============================================================================
 	// 初始化控制
 	// =============================================================================
-	
+
 	initOnce sync.Once // 确保初始化只执行一次
 )
 
@@ -162,7 +162,7 @@ func InitGlobalConfig() {
 		if StartTime.IsZero() {
 			StartTime = time.Now()
 		}
-		
+
 		// 初始化映射和切片
 		if Userdict == nil {
 			Userdict = make(map[string][]string)
@@ -207,7 +207,6 @@ const (
 	LogLevelInfoSuccess     = "info,success"
 	LogLevelBaseInfoSuccess = "base,info,success"
 )
-
 
 // LogWithProgress 已在progressmanager.go中定义，此处不重复
 
@@ -311,30 +310,30 @@ func CanSendPacket() (bool, string) {
 			return false, fmt.Sprintf("已达到最大发包数量限制: %d", MaxPacketCount)
 		}
 	}
-	
+
 	// 检查频率限制
 	if PacketRateLimit > 0 {
 		PacketRateMutex.Lock()
 		defer PacketRateMutex.Unlock()
-		
+
 		currentTime := time.Now().Unix() / 60 // 当前分钟
-		
+
 		// 如果是新的分钟，重置计数器
 		if PacketRateStartTime != currentTime {
 			PacketRateStartTime = currentTime
 			atomic.StoreInt64(&PacketRateCurrentCount, 0)
 		}
-		
+
 		// 检查当前分钟的发包数是否超限
 		currentCount := atomic.LoadInt64(&PacketRateCurrentCount)
 		if currentCount >= PacketRateLimit {
 			return false, fmt.Sprintf("已达到每分钟发包频率限制: %d", PacketRateLimit)
 		}
-		
+
 		// 增加当前分钟的发包计数
 		atomic.AddInt64(&PacketRateCurrentCount, 1)
 	}
-	
+
 	return true, ""
 }
 
@@ -342,23 +341,23 @@ func CanSendPacket() (bool, string) {
 func WaitForPacketLimit() error {
 	maxWaitTime := 60 * time.Second // 最大等待1分钟
 	startWait := time.Now()
-	
+
 	for {
 		canSend, reason := CanSendPacket()
 		if canSend {
 			return nil
 		}
-		
+
 		// 如果是总数限制，直接返回错误
 		if MaxPacketCount > 0 && strings.Contains(reason, "最大发包数量") {
 			return errors.New(reason)
 		}
-		
+
 		// 如果等待超时，返回错误
 		if time.Since(startWait) > maxWaitTime {
 			return fmt.Errorf("等待发包权限超时: %s", reason)
 		}
-		
+
 		// 短暂休眠后重试
 		time.Sleep(100 * time.Millisecond)
 	}

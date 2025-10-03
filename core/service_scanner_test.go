@@ -366,58 +366,58 @@ func TestShouldPerformLivenessCheck(t *testing.T) {
 	strategy := NewServiceScanStrategy()
 
 	tests := []struct {
-		name         string
-		hosts        []string
-		disablePing  bool
-		expected     bool
+		name        string
+		hosts       []string
+		disablePing bool
+		expected    bool
 	}{
 		{
-			name:         "多主机+允许Ping",
-			hosts:        []string{"192.168.1.1", "192.168.1.2", "192.168.1.3"},
-			disablePing:  false,
-			expected:     true,
+			name:        "多主机+允许Ping",
+			hosts:       []string{"192.168.1.1", "192.168.1.2", "192.168.1.3"},
+			disablePing: false,
+			expected:    true,
 		},
 		{
-			name:         "多主机+禁用Ping",
-			hosts:        []string{"192.168.1.1", "192.168.1.2"},
-			disablePing:  true,
-			expected:     false,
+			name:        "多主机+禁用Ping",
+			hosts:       []string{"192.168.1.1", "192.168.1.2"},
+			disablePing: true,
+			expected:    false,
 		},
 		{
-			name:         "单主机+允许Ping",
-			hosts:        []string{"192.168.1.1"},
-			disablePing:  false,
-			expected:     false, // 单主机不需要存活检测
+			name:        "单主机+允许Ping",
+			hosts:       []string{"192.168.1.1"},
+			disablePing: false,
+			expected:    false, // 单主机不需要存活检测
 		},
 		{
-			name:         "单主机+禁用Ping",
-			hosts:        []string{"192.168.1.1"},
-			disablePing:  true,
-			expected:     false,
+			name:        "单主机+禁用Ping",
+			hosts:       []string{"192.168.1.1"},
+			disablePing: true,
+			expected:    false,
 		},
 		{
-			name:         "空主机列表+允许Ping",
-			hosts:        []string{},
-			disablePing:  false,
-			expected:     false,
+			name:        "空主机列表+允许Ping",
+			hosts:       []string{},
+			disablePing: false,
+			expected:    false,
 		},
 		{
-			name:         "空主机列表+禁用Ping",
-			hosts:        []string{},
-			disablePing:  true,
-			expected:     false,
+			name:        "空主机列表+禁用Ping",
+			hosts:       []string{},
+			disablePing: true,
+			expected:    false,
 		},
 		{
-			name:         "两个主机-边界情况",
-			hosts:        []string{"192.168.1.1", "192.168.1.2"},
-			disablePing:  false,
-			expected:     true, // >1 触发检测
+			name:        "两个主机-边界情况",
+			hosts:       []string{"192.168.1.1", "192.168.1.2"},
+			disablePing: false,
+			expected:    true, // >1 触发检测
 		},
 		{
-			name:         "大量主机",
-			hosts:        make([]string, 100),
-			disablePing:  false,
-			expected:     true,
+			name:        "大量主机",
+			hosts:       make([]string, 100),
+			disablePing: false,
+			expected:    true,
 		},
 	}
 
@@ -491,9 +491,9 @@ func TestConvertToTargetInfos(t *testing.T) {
 			},
 		},
 		{
-			name:        "继承baseInfo属性",
-			ports:       []string{"192.168.1.1:80"},
-			baseInfo:    common.HostInfo{
+			name:  "继承baseInfo属性",
+			ports: []string{"192.168.1.1:80"},
+			baseInfo: common.HostInfo{
 				Url:     "http://example.com",
 				Infostr: []string{"info1", "info2"},
 			},
@@ -508,24 +508,24 @@ func TestConvertToTargetInfos(t *testing.T) {
 			},
 		},
 		{
-			name:        "空端口列表",
-			ports:       []string{},
-			baseInfo:    common.HostInfo{},
-			expectedLen: 0,
+			name:         "空端口列表",
+			ports:        []string{},
+			baseInfo:     common.HostInfo{},
+			expectedLen:  0,
 			validateFunc: nil,
 		},
 		{
-			name:        "非法格式-无冒号",
-			ports:       []string{"192.168.1.1"},
-			baseInfo:    common.HostInfo{},
-			expectedLen: 0, // 非法格式被过滤
+			name:         "非法格式-无冒号",
+			ports:        []string{"192.168.1.1"},
+			baseInfo:     common.HostInfo{},
+			expectedLen:  0, // 非法格式被过滤
 			validateFunc: nil,
 		},
 		{
-			name:        "非法格式-多个冒号",
-			ports:       []string{"192.168.1.1:80:443"},
-			baseInfo:    common.HostInfo{},
-			expectedLen: 0, // 非法格式被过滤
+			name:         "非法格式-多个冒号",
+			ports:        []string{"192.168.1.1:80:443"},
+			baseInfo:     common.HostInfo{},
+			expectedLen:  0, // 非法格式被过滤
 			validateFunc: nil,
 		},
 		{
@@ -543,10 +543,10 @@ func TestConvertToTargetInfos(t *testing.T) {
 			},
 		},
 		{
-			name:        "IPv6地址",
-			ports:       []string{"::1:8080"},
-			baseInfo:    common.HostInfo{},
-			expectedLen: 0, // Split会产生多个部分，被判定为非法
+			name:         "IPv6地址",
+			ports:        []string{"::1:8080"},
+			baseInfo:     common.HostInfo{},
+			expectedLen:  0, // Split会产生多个部分，被判定为非法
 			validateFunc: nil,
 		},
 		{
@@ -564,10 +564,10 @@ func TestConvertToTargetInfos(t *testing.T) {
 			},
 		},
 		{
-			name:        "端口为0-被拒绝",
-			ports:       []string{"192.168.1.1:0"},
-			baseInfo:    common.HostInfo{},
-			expectedLen: 0, // 修复后：端口0被验证并拒绝
+			name:         "端口为0-被拒绝",
+			ports:        []string{"192.168.1.1:0"},
+			baseInfo:     common.HostInfo{},
+			expectedLen:  0, // 修复后：端口0被验证并拒绝
 			validateFunc: nil,
 		},
 		{
@@ -582,17 +582,17 @@ func TestConvertToTargetInfos(t *testing.T) {
 			},
 		},
 		{
-			name:        "超大端口-被拒绝",
-			ports:       []string{"192.168.1.1:65536"},
-			baseInfo:    common.HostInfo{},
-			expectedLen: 0, // 修复后：端口65536被拒绝
+			name:         "超大端口-被拒绝",
+			ports:        []string{"192.168.1.1:65536"},
+			baseInfo:     common.HostInfo{},
+			expectedLen:  0, // 修复后：端口65536被拒绝
 			validateFunc: nil,
 		},
 		{
-			name:        "负数端口-被拒绝",
-			ports:       []string{"192.168.1.1:-80"},
-			baseInfo:    common.HostInfo{},
-			expectedLen: 0, // 修复后：负数端口被拒绝
+			name:         "负数端口-被拒绝",
+			ports:        []string{"192.168.1.1:-80"},
+			baseInfo:     common.HostInfo{},
+			expectedLen:  0, // 修复后：负数端口被拒绝
 			validateFunc: nil,
 		},
 		{

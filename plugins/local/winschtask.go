@@ -34,11 +34,9 @@ func NewWinSchTaskPlugin() *WinSchTaskPlugin {
 
 	return &WinSchTaskPlugin{
 		BasePlugin: plugins.NewBasePlugin("winschtask"),
-		pePath: pePath,
+		pePath:     pePath,
 	}
 }
-
-
 
 // Scan 执行Windows计划任务持久化 - 直接实现
 func (p *WinSchTaskPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {

@@ -19,11 +19,11 @@ type NetworkParser struct {
 
 // NetworkParserOptions 网络解析器选项
 type NetworkParserOptions struct {
-	ValidateProxies  bool          `json:"validate_proxies"`
-	AllowInsecure    bool          `json:"allow_insecure"`
-	DefaultTimeout   time.Duration `json:"default_timeout"`
+	ValidateProxies   bool          `json:"validate_proxies"`
+	AllowInsecure     bool          `json:"allow_insecure"`
+	DefaultTimeout    time.Duration `json:"default_timeout"`
 	DefaultWebTimeout time.Duration `json:"default_web_timeout"`
-	DefaultUserAgent string        `json:"default_user_agent"`
+	DefaultUserAgent  string        `json:"default_user_agent"`
 }
 
 // DefaultNetworkParserOptions 默认网络解析器选项
@@ -53,11 +53,11 @@ type NetworkInput struct {
 	// 代理配置
 	HttpProxy   string `json:"http_proxy"`
 	Socks5Proxy string `json:"socks5_proxy"`
-	
+
 	// 超时配置
 	Timeout    int64 `json:"timeout"`
 	WebTimeout int64 `json:"web_timeout"`
-	
+
 	// 网络选项
 	DisablePing bool   `json:"disable_ping"`
 	DnsLog      bool   `json:"dns_log"`

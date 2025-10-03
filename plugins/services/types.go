@@ -13,7 +13,7 @@ type Plugin interface {
 	Scan(ctx context.Context, info *common.HostInfo) *ScanResult
 }
 
-type ScanResult = plugins.Result  
+type ScanResult = plugins.Result
 type ExploitResult = plugins.ExploitResult
 type Exploiter = plugins.Exploiter
 type Credential = plugins.Credential
@@ -25,7 +25,6 @@ func RegisterPluginWithPorts(name string, factory func() Plugin, ports []int) {
 	}, ports)
 }
 
-
 // GetAllPlugins 获取所有插件名称
 func GetAllPlugins() []string {
 	return plugins.All()
@@ -35,4 +34,3 @@ func GetAllPlugins() []string {
 // 如需获取插件实例，请直接使用 plugins.Get(name)
 
 var GenerateCredentials = plugins.GenerateCredentials
-

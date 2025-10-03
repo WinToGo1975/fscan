@@ -34,11 +34,9 @@ func NewWinWMIPlugin() *WinWMIPlugin {
 
 	return &WinWMIPlugin{
 		BasePlugin: plugins.NewBasePlugin("winwmi"),
-		pePath: pePath,
+		pePath:     pePath,
 	}
 }
-
-
 
 // Scan 执行Windows WMI事件订阅持久化 - 直接实现
 func (p *WinWMIPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {

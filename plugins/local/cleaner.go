@@ -29,15 +29,13 @@ func NewCleanerPlugin() *CleanerPlugin {
 	}
 }
 
-
-
 // Scan 执行系统痕迹清理 - 直接、简单
 func (p *CleanerPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
 	var output strings.Builder
 	var filesCleared, dirsCleared, sysCleared int
-	
+
 	output.WriteString("=== 系统痕迹清理 ===\n")
-	
+
 	// 清理当前目录fscan相关文件
 	workDir, _ := os.Getwd()
 	files := p.findFscanFiles(workDir)
@@ -47,7 +45,7 @@ func (p *CleanerPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanRe
 			output.WriteString(fmt.Sprintf("清理文件: %s\n", file))
 		}
 	}
-	
+
 	// 清理临时目录fscan相关文件
 	tempFiles := p.findTempFiles()
 	for _, file := range tempFiles {
@@ -56,7 +54,7 @@ func (p *CleanerPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanRe
 			output.WriteString(fmt.Sprintf("清理临时文件: %s\n", file))
 		}
 	}
-	
+
 	// 清理日志和输出文件
 	logFiles := p.findLogFiles(workDir)
 	for _, file := range logFiles {
@@ -65,7 +63,7 @@ func (p *CleanerPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanRe
 			output.WriteString(fmt.Sprintf("清理日志: %s\n", file))
 		}
 	}
-	
+
 	// 平台特定清理
 	switch runtime.GOOS {
 	case "windows":
@@ -73,13 +71,13 @@ func (p *CleanerPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanRe
 	case "linux", "darwin":
 		sysCleared += p.clearUnixTraces()
 	}
-	
+
 	// 输出统计
-	output.WriteString(fmt.Sprintf("\n清理完成: 文件(%d) 目录(%d) 系统条目(%d)\n", 
+	output.WriteString(fmt.Sprintf("\n清理完成: 文件(%d) 目录(%d) 系统条目(%d)\n",
 		filesCleared, dirsCleared, sysCleared))
-	
+
 	common.LogSuccess(fmt.Sprintf("痕迹清理完成: %d个文件, %d个系统条目", filesCleared, sysCleared))
-	
+
 	return &ScanResult{
 		Success: filesCleared > 0 || sysCleared > 0,
 		Output:  output.String(),
@@ -90,18 +88,18 @@ func (p *CleanerPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanRe
 // findFscanFiles 查找fscan相关文件 - 简化搜索逻辑
 func (p *CleanerPlugin) findFscanFiles(dir string) []string {
 	var files []string
-	
+
 	// fscan相关文件模式 - 直接硬编码
 	patterns := []string{
 		"fscan*.exe", "fscan*.log", "result*.txt", "result*.json",
 		"fscan_*", "*fscan*", "scan_result*", "vulnerability*",
 	}
-	
+
 	for _, pattern := range patterns {
 		matches, _ := filepath.Glob(filepath.Join(dir, pattern))
 		files = append(files, matches...)
 	}
-	
+
 	return files
 }
 
@@ -109,30 +107,30 @@ func (p *CleanerPlugin) findFscanFiles(dir string) []string {
 func (p *CleanerPlugin) findTempFiles() []string {
 	var files []string
 	tempDir := os.TempDir()
-	
+
 	// 临时文件模式
 	patterns := []string{
 		"fscan_*", "scan_*", "tmp_scan*", "vulnerability_*",
 	}
-	
+
 	for _, pattern := range patterns {
 		matches, _ := filepath.Glob(filepath.Join(tempDir, pattern))
 		files = append(files, matches...)
 	}
-	
+
 	return files
 }
 
 // findLogFiles 查找日志文件
 func (p *CleanerPlugin) findLogFiles(dir string) []string {
 	var files []string
-	
+
 	// 日志文件模式
 	logPatterns := []string{
 		"*.log", "scan*.txt", "error*.txt", "debug*.txt",
 		"output*.txt", "report*.txt", "*.out",
 	}
-	
+
 	for _, pattern := range logPatterns {
 		matches, _ := filepath.Glob(filepath.Join(dir, pattern))
 		for _, match := range matches {
@@ -143,7 +141,7 @@ func (p *CleanerPlugin) findLogFiles(dir string) []string {
 			}
 		}
 	}
-	
+
 	return files
 }
 
@@ -153,7 +151,7 @@ func (p *CleanerPlugin) isScanRelatedLog(filename string) bool {
 		"scan", "fscan", "vulnerability", "result", "report",
 		"exploit", "brute", "port", "service", "web",
 	}
-	
+
 	for _, keyword := range scanKeywords {
 		if strings.Contains(filename, keyword) {
 			return true
@@ -165,7 +163,7 @@ func (p *CleanerPlugin) isScanRelatedLog(filename string) bool {
 // clearWindowsTraces 清理Windows系统痕迹
 func (p *CleanerPlugin) clearWindowsTraces() int {
 	cleared := 0
-	
+
 	// 清理预读文件
 	prefetchDir := "C:\\Windows\\Prefetch"
 	if prefetchFiles := p.findPrefetchFiles(prefetchDir); len(prefetchFiles) > 0 {
@@ -175,7 +173,7 @@ func (p *CleanerPlugin) clearWindowsTraces() int {
 			}
 		}
 	}
-	
+
 	// 清理最近文档记录（注册表方式复杂，这里简化处理）
 	// 可以通过删除Recent文件夹的快捷方式
 	if recentDir := os.Getenv("USERPROFILE") + "\\Recent"; p.dirExists(recentDir) {
@@ -186,27 +184,27 @@ func (p *CleanerPlugin) clearWindowsTraces() int {
 			}
 		}
 	}
-	
+
 	return cleared
 }
 
 // clearUnixTraces 清理Unix系统痕迹
 func (p *CleanerPlugin) clearUnixTraces() int {
 	cleared := 0
-	
+
 	// 清理bash历史记录相关
 	homeDir, _ := os.UserHomeDir()
 	historyFiles := []string{
 		filepath.Join(homeDir, ".bash_history"),
 		filepath.Join(homeDir, ".zsh_history"),
 	}
-	
+
 	for _, histFile := range historyFiles {
 		if p.clearHistoryEntries(histFile) {
 			cleared++
 		}
 	}
-	
+
 	// 清理/var/log中的相关日志（需要权限）
 	logDirs := []string{"/var/log", "/tmp"}
 	for _, logDir := range logDirs {
@@ -219,7 +217,7 @@ func (p *CleanerPlugin) clearUnixTraces() int {
 			}
 		}
 	}
-	
+
 	return cleared
 }
 
@@ -229,10 +227,10 @@ func (p *CleanerPlugin) findPrefetchFiles(dir string) []string {
 	if !p.dirExists(dir) {
 		return files
 	}
-	
+
 	matches, _ := filepath.Glob(filepath.Join(dir, "FSCAN*.pf"))
 	files = append(files, matches...)
-	
+
 	return files
 }
 

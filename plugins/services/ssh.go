@@ -9,10 +9,10 @@ import (
 	"strings"
 	"time"
 
-	"golang.org/x/crypto/ssh"
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/common/i18n"
 	"github.com/shadow1ng/fscan/plugins"
+	"golang.org/x/crypto/ssh"
 )
 
 // SSHErrorType SSH错误分类
@@ -36,9 +36,9 @@ func isNetworkError(err error) bool {
 	if err == nil {
 		return false
 	}
-	
+
 	errStr := strings.ToLower(err.Error())
-	
+
 	// 网络错误关键词
 	networkErrors := []string{
 		"connection reset by peer",
@@ -52,13 +52,13 @@ func isNetworkError(err error) bool {
 		"connection aborted",
 		"host is down",
 	}
-	
+
 	for _, keyword := range networkErrors {
 		if strings.Contains(errStr, keyword) {
 			return true
 		}
 	}
-	
+
 	return false
 }
 
@@ -67,9 +67,9 @@ func isAuthError(err error) bool {
 	if err == nil {
 		return false
 	}
-	
+
 	errStr := strings.ToLower(err.Error())
-	
+
 	// 认证错误关键词
 	authErrors := []string{
 		"unable to authenticate",
@@ -80,13 +80,13 @@ func isAuthError(err error) bool {
 		"bad password",
 		"login incorrect",
 	}
-	
+
 	for _, keyword := range authErrors {
 		if strings.Contains(errStr, keyword) {
 			return true
 		}
 	}
-	
+
 	return false
 }
 
@@ -95,15 +95,15 @@ func classifySSHError(err error) SSHErrorType {
 	if err == nil {
 		return SSHErrorUnknown
 	}
-	
+
 	if isAuthError(err) {
 		return SSHErrorAuth
 	}
-	
+
 	if isNetworkError(err) {
 		return SSHErrorNetwork
 	}
-	
+
 	return SSHErrorUnknown
 }
 
@@ -118,8 +118,6 @@ func NewSSHPlugin() *SSHPlugin {
 		BasePlugin: plugins.NewBasePlugin("ssh"),
 	}
 }
-
-
 
 // Scan 执行SSH扫描 - 支持密码和密钥认证
 func (p *SSHPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
@@ -154,7 +152,6 @@ func (p *SSHPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult
 	// 使用多线程并发测试凭据
 	return p.testCredentialsConcurrently(ctx, info, credentials)
 }
-
 
 // scanWithKey 使用SSH私钥扫描
 func (p *SSHPlugin) scanWithKey(ctx context.Context, info *common.HostInfo) *ScanResult {
@@ -194,22 +191,22 @@ func (p *SSHPlugin) scanWithKey(ctx context.Context, info *common.HostInfo) *Sca
 // testCredentialsConcurrently 并发测试多个凭据
 func (p *SSHPlugin) testCredentialsConcurrently(ctx context.Context, info *common.HostInfo, credentials []Credential) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
-	
+
 	// 使用ModuleThreadNum控制并发度
 	concurrency := common.ModuleThreadNum
 	if concurrency <= 0 {
-		concurrency = 10  // 默认并发度
+		concurrency = 10 // 默认并发度
 	}
 	if concurrency > len(credentials) {
 		concurrency = len(credentials)
 	}
 
 	common.LogDebug(fmt.Sprintf("SSH并发暴力破解开始: %s, 凭据数量: %d, 并发度: %d", target, len(credentials), concurrency))
-	
+
 	// 创建工作协程池
 	credChan := make(chan Credential, len(credentials))
 	resultChan := make(chan *ScanResult, concurrency)
-	
+
 	// 发送所有凭据到通道
 	for _, cred := range credentials {
 		credChan <- cred
@@ -221,14 +218,14 @@ func (p *SSHPlugin) testCredentialsConcurrently(ctx context.Context, info *commo
 		go func() {
 			for cred := range credChan {
 				common.LogDebug(fmt.Sprintf("SSH测试凭据: %s %s:%s", target, cred.Username, cred.Password))
-				
+
 				// 检查Context是否被取消
 				select {
 				case <-ctx.Done():
 					common.LogDebug(fmt.Sprintf("SSH上下文取消: %s", target))
 					resultChan <- &ScanResult{
 						Success: false,
-						Service: "ssh", 
+						Service: "ssh",
 						Error:   ctx.Err(),
 					}
 					return
@@ -238,15 +235,15 @@ func (p *SSHPlugin) testCredentialsConcurrently(ctx context.Context, info *commo
 				// 带重试机制的凭据测试
 				maxRetries := 3
 				retryDelay := 1 * time.Second
-				
+
 				for attempt := 0; attempt < maxRetries; attempt++ {
 					// 测试凭据
 					result := p.testCredential(ctx, info, cred)
-					
+
 					if result.Client != nil {
 						// SSH认证成功，关闭连接
 						result.Client.Close()
-						
+
 						common.LogDebug(fmt.Sprintf("SSH认证成功: %s %s:%s", target, cred.Username, cred.Password))
 						// 记录成功发现弱密码
 						common.LogSuccess(i18n.GetTextF("ssh_pwd_auth_success", target, cred.Username, cred.Password))
@@ -259,7 +256,7 @@ func (p *SSHPlugin) testCredentialsConcurrently(ctx context.Context, info *commo
 						}
 						return
 					}
-					
+
 					// 失败了，判断错误类型
 					if result.ErrorType == SSHErrorAuth {
 						// 认证错误，不重试
@@ -269,7 +266,7 @@ func (p *SSHPlugin) testCredentialsConcurrently(ctx context.Context, info *commo
 						// 网络错误，可以重试
 						if attempt < maxRetries-1 {
 							common.LogDebug(fmt.Sprintf("SSH网络错误(重试 %d/%d): %s %s:%s, 错误: %v", attempt+1, maxRetries, target, cred.Username, cred.Password, result.Error))
-							
+
 							// 检查Context是否被取消
 							select {
 							case <-ctx.Done():
@@ -359,7 +356,7 @@ func (p *SSHPlugin) testCredential(ctx context.Context, info *common.HostInfo, c
 
 	// 建立连接
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
-	
+
 	// 使用Context控制超时
 	type sshResult struct {
 		client *ssh.Client

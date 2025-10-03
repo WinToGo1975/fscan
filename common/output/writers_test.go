@@ -386,11 +386,11 @@ func TestTXTWriter_DetailsOrder(t *testing.T) {
 		"192.168.1.1",
 		"VULNERABLE",
 		map[string]interface{}{
-			"zebra":    "last",  // z 开头
-			"apple":    "first", // a 开头
-			"middle":   "mid",   // m 开头
+			"zebra":    "last",   // z 开头
+			"apple":    "first",  // a 开头
+			"middle":   "mid",    // m 开头
 			"banana":   "second", // b 开头
-			"critical": true,    // c 开头
+			"critical": true,     // c 开头
 		},
 	)
 
@@ -951,7 +951,7 @@ func TestJSONWriter_BasicWrite(t *testing.T) {
 
 	// 验证文件内容
 	content := readFileContent(t, filePath)
-	
+
 	// 检查JSON数组格式
 	if !strings.HasPrefix(content, "[") {
 		t.Error("JSON文件应该以'['开头")
@@ -959,7 +959,7 @@ func TestJSONWriter_BasicWrite(t *testing.T) {
 	if !strings.HasSuffix(strings.TrimSpace(content), "]") {
 		t.Error("JSON文件应该以']'结尾")
 	}
-	
+
 	// 检查包含关键字段
 	if !strings.Contains(content, "192.168.1.1:80") {
 		t.Error("输出应该包含target")
@@ -1000,7 +1000,7 @@ func TestJSONWriter_MultipleWrites(t *testing.T) {
 	writer.Close()
 
 	content := readFileContent(t, filePath)
-	
+
 	// 验证包含所有记录
 	for i := 1; i <= 3; i++ {
 		target := fmt.Sprintf("192.168.1.%d:80", i)
@@ -1008,7 +1008,7 @@ func TestJSONWriter_MultipleWrites(t *testing.T) {
 			t.Errorf("输出缺少第%d条记录: %s", i, target)
 		}
 	}
-	
+
 	// 验证逗号分隔（3条记录应该有2个对象间的逗号）
 	commaCount := strings.Count(content, "},")
 	if commaCount < 2 {
@@ -1089,7 +1089,7 @@ func TestCSVWriter_BasicWrite(t *testing.T) {
 	// 验证文件内容
 	content := readFileContent(t, filePath)
 	lines := strings.Split(strings.TrimSpace(content), "\n")
-	
+
 	if len(lines) < 2 {
 		t.Fatalf("CSV文件应该至少有2行（头部+数据），实际%d行", len(lines))
 	}
@@ -1148,7 +1148,7 @@ func TestCSVWriter_MultipleWrites(t *testing.T) {
 
 	content := readFileContent(t, filePath)
 	lines := strings.Split(strings.TrimSpace(content), "\n")
-	
+
 	// 头部 + 5条数据 = 6行
 	if len(lines) != 6 {
 		t.Errorf("CSV文件应该有6行（1头部+5数据），实际%d行", len(lines))
@@ -1234,7 +1234,7 @@ func TestCSVWriter_DetailsFormatting(t *testing.T) {
 	writer.Close()
 
 	content := readFileContent(t, filePath)
-	
+
 	// Details应该包含所有键值对
 	if !strings.Contains(content, "service") {
 		t.Error("Details应该包含service字段")

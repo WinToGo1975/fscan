@@ -108,7 +108,6 @@ func NewSmbGhostPlugin() *SmbGhostPlugin {
 	}
 }
 
-
 // GetPorts 实现Plugin接口
 
 // Scan 执行SMB Ghost漏洞检测
@@ -149,7 +148,6 @@ func (p *SmbGhostPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanR
 		Error:   fmt.Errorf("未发现CVE-2020-0796漏洞"),
 	}
 }
-
 
 // detectVulnerability 检测SMB Ghost漏洞
 func (p *SmbGhostPlugin) detectVulnerability(ctx context.Context, info *common.HostInfo) (bool, error) {
@@ -225,7 +223,7 @@ func (p *SmbGhostPlugin) gatherSystemInfo(ctx context.Context, info *common.Host
 
 	conn.SetDeadline(time.Now().Add(timeout))
 	conn.Write(negotiateReq)
-	
+
 	buff := make([]byte, 1024)
 	n, err := conn.Read(buff)
 	if err != nil || n < 65 {
@@ -234,7 +232,7 @@ func (p *SmbGhostPlugin) gatherSystemInfo(ctx context.Context, info *common.Host
 
 	var sysInfo strings.Builder
 	sysInfo.WriteString("SMB服务检测成功\n")
-	
+
 	// 解析SMB版本
 	if n >= 72 {
 		dialect := uint16(buff[70]) | uint16(buff[71])<<8

@@ -34,11 +34,9 @@ func NewWinServicePlugin() *WinServicePlugin {
 
 	return &WinServicePlugin{
 		BasePlugin: plugins.NewBasePlugin("winservice"),
-		pePath: pePath,
+		pePath:     pePath,
 	}
 }
-
-
 
 // Scan 执行Windows服务持久化 - 直接实现
 func (p *WinServicePlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {

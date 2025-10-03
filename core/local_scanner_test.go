@@ -39,8 +39,8 @@ func TestLocalScanStrategy_PrepareTargets(t *testing.T) {
 		expected int
 	}{
 		{
-			name: "空HostInfo",
-			input: common.HostInfo{},
+			name:     "空HostInfo",
+			input:    common.HostInfo{},
 			expected: 1,
 		},
 		{
@@ -53,7 +53,7 @@ func TestLocalScanStrategy_PrepareTargets(t *testing.T) {
 		{
 			name: "完整HostInfo",
 			input: common.HostInfo{
-				Host: "127.0.0.1",
+				Host:  "127.0.0.1",
 				Ports: "80,443",
 			},
 			expected: 1,

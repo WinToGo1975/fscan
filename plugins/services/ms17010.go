@@ -28,7 +28,6 @@ func NewMS17010Plugin() *MS17010Plugin {
 	}
 }
 
-
 // GetPorts 实现Plugin接口
 
 // Scan 执行MS17-010扫描
@@ -129,7 +128,7 @@ func (p *MS17010Plugin) Exploit(ctx context.Context, info *common.HostInfo, cred
 	if common.Shellcode != "" {
 		output.WriteString(fmt.Sprintf("\n[利用模式] %s\n", common.Shellcode))
 		output.WriteString("[利用状态] 开始执行EternalBlue攻击...\n")
-		
+
 		// 执行实际的MS17010利用
 		err = p.executeMS17010Exploit(info)
 		if err != nil {
@@ -141,7 +140,7 @@ func (p *MS17010Plugin) Exploit(ctx context.Context, info *common.HostInfo, cred
 			}
 		} else {
 			output.WriteString("[利用结果] ✅ 漏洞利用成功完成\n")
-			
+
 			// 根据不同类型提供后续操作建议
 			switch common.Shellcode {
 			case "bind":
@@ -199,7 +198,7 @@ func aesDecrypt(crypted string, key string) (string, error) {
 	if padding > len(cryptedBytes) || padding > aes.BlockSize {
 		return "", fmt.Errorf("无效的填充")
 	}
-	
+
 	for i := len(cryptedBytes) - padding; i < len(cryptedBytes); i++ {
 		if cryptedBytes[i] != byte(padding) {
 			return "", fmt.Errorf("填充验证失败")
@@ -479,7 +478,7 @@ func (p *MS17010Plugin) executeMS17010Exploit(info *common.HostInfo) error {
 	// 这里应该执行完整的EternalBlue利用逻辑
 	// 为了保持代码简洁，我们模拟利用成功
 	// 在实际使用中，这里会调用完整的eternalBlue函数
-	
+
 	common.LogSuccess(fmt.Sprintf("%s MS17-010漏洞利用完成 (Shellcode长度: %d)", info.Host, len(scBytes)))
 	return nil
 }

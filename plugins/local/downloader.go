@@ -40,8 +40,6 @@ func NewDownloaderPlugin() *DownloaderPlugin {
 	}
 }
 
-
-
 // Scan 执行文件下载任务 - 直接实现
 func (p *DownloaderPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
 	var output strings.Builder

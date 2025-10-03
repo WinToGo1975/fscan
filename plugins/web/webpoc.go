@@ -6,9 +6,9 @@ import (
 	"strconv"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/core"
 	"github.com/shadow1ng/fscan/plugins"
 	"github.com/shadow1ng/fscan/webscan"
-	"github.com/shadow1ng/fscan/core"
 )
 
 // WebPocPlugin Web漏洞扫描插件
@@ -22,7 +22,6 @@ func NewWebPocPlugin() *WebPocPlugin {
 		BasePlugin: plugins.NewBasePlugin("webpoc"),
 	}
 }
-
 
 // Scan 执行Web POC扫描
 func (p *WebPocPlugin) Scan(ctx context.Context, info *common.HostInfo) *WebScanResult {

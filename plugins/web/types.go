@@ -25,4 +25,3 @@ func RegisterWebPlugin(name string, creator func() WebPlugin) {
 func GetAllWebPlugins() []string {
 	return plugins.All()
 }
-

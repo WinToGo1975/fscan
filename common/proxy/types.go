@@ -82,14 +82,14 @@ type ProxyManager interface {
 
 // ProxyStats 代理统计信息（暂时保留以维护编译）
 type ProxyStats struct {
-	TotalConnections    int64         `json:"total_connections"`
-	ActiveConnections   int64         `json:"active_connections"`
-	FailedConnections   int64         `json:"failed_connections"`
-	AverageConnectTime  time.Duration `json:"average_connect_time"`
-	LastConnectTime     time.Time     `json:"last_connect_time"`
-	LastError           string        `json:"last_error,omitempty"`
-	ProxyType           string        `json:"proxy_type"`
-	ProxyAddress        string        `json:"proxy_address"`
+	TotalConnections   int64         `json:"total_connections"`
+	ActiveConnections  int64         `json:"active_connections"`
+	FailedConnections  int64         `json:"failed_connections"`
+	AverageConnectTime time.Duration `json:"average_connect_time"`
+	LastConnectTime    time.Time     `json:"last_connect_time"`
+	LastError          string        `json:"last_error,omitempty"`
+	ProxyType          string        `json:"proxy_type"`
+	ProxyAddress       string        `json:"proxy_address"`
 }
 
 // ProxyError 代理错误类型

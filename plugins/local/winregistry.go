@@ -34,11 +34,9 @@ func NewWinRegistryPlugin() *WinRegistryPlugin {
 
 	return &WinRegistryPlugin{
 		BasePlugin: plugins.NewBasePlugin("winregistry"),
-		pePath: pePath,
+		pePath:     pePath,
 	}
 }
-
-
 
 // Scan 执行Windows注册表持久化 - 直接实现
 func (p *WinRegistryPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {

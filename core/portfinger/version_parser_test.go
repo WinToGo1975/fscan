@@ -341,7 +341,7 @@ func TestTrimBanner_ASCIIRanges(t *testing.T) {
 
 	t.Run("ASCII-32-空格-最小可打印字符", func(t *testing.T) {
 		input := string([]byte{32}) // 空格
-		expected := ""               // trim掉
+		expected := ""              // trim掉
 		result := TrimBanner(input)
 		if result != expected {
 			t.Errorf("ASCII 32测试失败: got %q, want %q", result, expected)
@@ -359,7 +359,7 @@ func TestTrimBanner_ASCIIRanges(t *testing.T) {
 
 	t.Run("ASCII-127-DEL-控制字符", func(t *testing.T) {
 		input := string([]byte{127}) // DEL
-		expected := ""                // 被移除
+		expected := ""               // 被移除
 		result := TrimBanner(input)
 		if result != expected {
 			t.Errorf("ASCII 127测试失败: got %q, want %q", result, expected)

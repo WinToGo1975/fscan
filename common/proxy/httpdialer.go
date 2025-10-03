@@ -101,7 +101,7 @@ func (h *httpDialer) sendConnectRequest(conn net.Conn, address string) error {
 	// HTTP CONNECT协议要求在200响应后保持连接开放供数据传输
 
 	// 清除deadline
-	conn.SetDeadline(time.Time{})
+	_ = conn.SetDeadline(time.Time{})
 
 	return nil
 }

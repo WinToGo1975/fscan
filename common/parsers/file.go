@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 	"time"
-	
+
 	"github.com/shadow1ng/fscan/common/i18n"
 )
 
@@ -25,12 +25,12 @@ type FileReader struct {
 
 // FileResult 文件读取结果
 type FileResult struct {
-	Lines      []string     `json:"lines"`
-	Source     *FileSource  `json:"source"`
+	Lines      []string      `json:"lines"`
+	Source     *FileSource   `json:"source"`
 	ReadTime   time.Duration `json:"read_time"`
-	ValidLines int          `json:"valid_lines"`
-	Errors     []error      `json:"errors,omitempty"`
-	Cached     bool         `json:"cached"`
+	ValidLines int           `json:"valid_lines"`
+	Errors     []error       `json:"errors,omitempty"`
+	Cached     bool          `json:"cached"`
 }
 
 // NewFileReader 创建文件读取器
@@ -38,7 +38,7 @@ func NewFileReader(options *FileReaderOptions) *FileReader {
 	if options == nil {
 		options = DefaultFileReaderOptions()
 	}
-	
+
 	return &FileReader{
 		cache:            make(map[string]*FileResult),
 		maxCacheSize:     options.MaxCacheSize,
@@ -165,7 +165,7 @@ func (fr *FileReader) readFileSync(filename string, options *FileReaderOptions) 
 	// 读取文件内容
 	scanner := bufio.NewScanner(file)
 	scanner.Split(bufio.ScanLines)
-	
+
 	lineNum := 0
 	validLines := 0
 
@@ -227,14 +227,14 @@ func (fr *FileReader) validateLine(line string) bool {
 	if len(line) > MaxLineLength { // 单行最大字符数
 		return false
 	}
-	
+
 	// 检查是否包含控制字符
 	for _, r := range line {
 		if r < MaxValidRune && r != TabRune && r != NewlineRune && r != CarriageReturnRune { // 排除tab、换行、回车
 			return false
 		}
 	}
-	
+
 	return true
 }
 
@@ -265,9 +265,9 @@ func (fr *FileReader) getFromCache(filename string) *FileResult {
 
 	if fileInfo.ModTime().After(result.Source.ModTime) {
 		// 文件已更新，需要删除缓存 - 使用双重检查锁定模式
-		fr.mu.RUnlock()  // 释放读锁
+		fr.mu.RUnlock() // 释放读锁
 
-		fr.mu.Lock()     // 获取写锁
+		fr.mu.Lock() // 获取写锁
 		// 重新检查条件（双重检查，因为在锁切换期间状态可能改变）
 		if cachedResult, stillExists := fr.cache[filename]; stillExists {
 			if reCheckInfo, reCheckErr := os.Stat(filename); reCheckErr == nil {
@@ -276,7 +276,7 @@ func (fr *FileReader) getFromCache(filename string) *FileResult {
 				}
 			}
 		}
-		fr.mu.Unlock()  // 释放写锁
+		fr.mu.Unlock() // 释放写锁
 		return nil
 	}
 

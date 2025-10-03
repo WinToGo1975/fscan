@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	_ "github.com/sijms/go-ora/v2"
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/plugins"
+	_ "github.com/sijms/go-ora/v2"
 )
 
 // OracleErrorType Oracle错误分类
@@ -17,8 +17,8 @@ type OracleErrorType int
 
 const (
 	OracleErrorAuth    OracleErrorType = iota // 认证错误 - 密码错误，不重试
-	OracleErrorNetwork                         // 网络错误 - 连接问题，可重试
-	OracleErrorUnknown                         // 未知错误
+	OracleErrorNetwork                        // 网络错误 - 连接问题，可重试
+	OracleErrorUnknown                        // 未知错误
 )
 
 // OracleTestResult Oracle测试结果
@@ -163,24 +163,24 @@ func isOracleAuthError(err error) bool {
 		"wrong password",
 
 		// Oracle特定认证错误代码
-		"ora-00988",  // 密码不正确
-		"ora-01017",  // 用户名/密码无效；登录被拒绝
-		"ora-01045",  // 用户缺少CREATE SESSION权限
-		"ora-01918",  // 用户不存在
-		"ora-01919",  // 角色不存在
-		"ora-01920",  // 用户名冲突
-		"ora-01988",  // 无效密码
-		"ora-28000",  // 帐户被锁定
-		"ora-28001",  // 密码已过期
-		"ora-28002",  // 密码即将过期
-		"ora-28003",  // 密码验证函数失败
-		"ora-28007",  // 密码不能重用
-		"ora-28008",  // 无效的旧密码
-		"ora-28009",  // 连接为SYS应该使用SYSDBA或SYSOPER
-		"ora-28040",  // 没有匹配的认证协议
-		"ora-28043",  // 无效的bind credentials
-		"ora-28221",  // REPLACE未进行认证
-		"ora-28293",  // 用户已认证
+		"ora-00988", // 密码不正确
+		"ora-01017", // 用户名/密码无效；登录被拒绝
+		"ora-01045", // 用户缺少CREATE SESSION权限
+		"ora-01918", // 用户不存在
+		"ora-01919", // 角色不存在
+		"ora-01920", // 用户名冲突
+		"ora-01988", // 无效密码
+		"ora-28000", // 帐户被锁定
+		"ora-28001", // 密码已过期
+		"ora-28002", // 密码即将过期
+		"ora-28003", // 密码验证函数失败
+		"ora-28007", // 密码不能重用
+		"ora-28008", // 无效的旧密码
+		"ora-28009", // 连接为SYS应该使用SYSDBA或SYSOPER
+		"ora-28040", // 没有匹配的认证协议
+		"ora-28043", // 无效的bind credentials
+		"ora-28221", // REPLACE未进行认证
+		"ora-28293", // 用户已认证
 		"wrong username or password",
 		"invalid username",
 		"invalid password",
@@ -277,8 +277,6 @@ func NewOraclePlugin() *OraclePlugin {
 	}
 }
 
-
-
 // testCredentialsConcurrently 并发测试多个凭据
 func (p *OraclePlugin) testCredentialsConcurrently(ctx context.Context, info *common.HostInfo, credentials []plugins.Credential) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
@@ -289,7 +287,7 @@ func (p *OraclePlugin) testCredentialsConcurrently(ctx context.Context, info *co
 	common.LogDebug(fmt.Sprintf("Oracle并发度配置: ModuleThreadNum=%d", concurrency))
 
 	if concurrency <= 0 {
-		concurrency = 20  // Oracle默认并发度
+		concurrency = 20 // Oracle默认并发度
 		common.LogDebug(fmt.Sprintf("Oracle使用默认并发度: %d", concurrency))
 	}
 	if concurrency > len(credentials) {
@@ -299,7 +297,7 @@ func (p *OraclePlugin) testCredentialsConcurrently(ctx context.Context, info *co
 	}
 
 	common.LogDebug(fmt.Sprintf("Oracle并发暴力破解开始: %s, 凭据数量: %d, 并发度: %d", target, len(credentials), concurrency))
-	
+
 	// 创建工作协程池
 	common.LogDebug(fmt.Sprintf("Oracle创建通道: 凭据通道容量=%d, 结果通道容量=%d", len(credentials), concurrency))
 	credChan := make(chan plugins.Credential, len(credentials))
@@ -324,7 +322,7 @@ func (p *OraclePlugin) testCredentialsConcurrently(ctx context.Context, info *co
 			for cred := range credChan {
 				processedCount++
 				common.LogDebug(fmt.Sprintf("Oracle Worker[%d] 测试凭据[%d]: %s %s:%s", id, processedCount, target, cred.Username, cred.Password))
-				
+
 				// 检查Context是否被取消
 				select {
 				case <-ctx.Done():
@@ -343,12 +341,12 @@ func (p *OraclePlugin) testCredentialsConcurrently(ctx context.Context, info *co
 				maxRetries := 3
 				retryDelay := 1 * time.Second
 				common.LogDebug(fmt.Sprintf("Oracle Worker[%d] 开始测试凭据: maxRetries=%d, retryDelay=%s", id, maxRetries, retryDelay))
-				
+
 				for attempt := 0; attempt < maxRetries; attempt++ {
 					common.LogDebug(fmt.Sprintf("Oracle Worker[%d] 尝试次数[%d/%d]: %s %s:%s", id, attempt+1, maxRetries, target, cred.Username, cred.Password))
 					// 测试凭据
 					testResult := p.testCredential(ctx, info, cred)
-					
+
 					if testResult != nil && testResult.Success {
 						// Oracle认证成功
 						common.LogDebug(fmt.Sprintf("Oracle Worker[%d] 认证成功: %s %s:%s", id, target, cred.Username, cred.Password))
@@ -365,7 +363,7 @@ func (p *OraclePlugin) testCredentialsConcurrently(ctx context.Context, info *co
 						resultChan <- successResult
 						return
 					}
-					
+
 					// 失败了，判断错误类型
 					if testResult != nil {
 						common.LogDebug(fmt.Sprintf("Oracle Worker[%d] 测试失败，分析错误类型: %v", id, testResult.ErrorType))
@@ -377,7 +375,7 @@ func (p *OraclePlugin) testCredentialsConcurrently(ctx context.Context, info *co
 							// 网络错误，可以重试
 							if attempt < maxRetries-1 {
 								common.LogDebug(fmt.Sprintf("Oracle Worker[%d] 网络错误(重试 %d/%d): %s %s:%s, 错误: %v", id, attempt+1, maxRetries, target, cred.Username, cred.Password, testResult.Error))
-								
+
 								// 检查Context是否被取消
 								common.LogDebug(fmt.Sprintf("Oracle Worker[%d] 开始重试等待: %s", id, retryDelay))
 								select {
@@ -487,14 +485,6 @@ func (p *OraclePlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanRes
 	common.LogDebug(fmt.Sprintf("Oracle扫描完成: %s, success=%v", target, result != nil && result.Success))
 	return result
 }
-
-
-
-
-
-
-
-
 
 // testCredential 测试Oracle凭据，返回详细结果用于并发处理
 func (p *OraclePlugin) testCredential(ctx context.Context, info *common.HostInfo, cred plugins.Credential) *OracleTestResult {
@@ -611,7 +601,7 @@ func (p *OraclePlugin) testUnauthorizedAccess(ctx context.Context, info *common.
 	defer conn.Close()
 	common.LogDebug(fmt.Sprintf("Oracle TCP连接成功: %s", target))
 	common.LogDebug(fmt.Sprintf("Oracle检测到Oracle服务在端口%s上运行", info.Ports))
-	
+
 	// 使用go-ora驱动进行实际的未授权访问检测
 	common.LogDebug(fmt.Sprintf("Oracle开始真实未授权访问检测: %s", target))
 
@@ -619,11 +609,11 @@ func (p *OraclePlugin) testUnauthorizedAccess(ctx context.Context, info *common.
 	common.LogDebug(fmt.Sprintf("Oracle未授权检测方式2: 默认账户检测 %s", target))
 	defaultAccounts := []plugins.Credential{
 		// 常见的Oracle默认账户
-		{Username: "", Password: ""},           // 空密码
-		{Username: "scott", Password: "tiger"}, // 经典默认账户
-		{Username: "sys", Password: ""},        // sys空密码
-		{Username: "sys", Password: "sys"},     // sys默认密码
-		{Username: "system", Password: ""},     // system空密码
+		{Username: "", Password: ""},              // 空密码
+		{Username: "scott", Password: "tiger"},    // 经典默认账户
+		{Username: "sys", Password: ""},           // sys空密码
+		{Username: "sys", Password: "sys"},        // sys默认密码
+		{Username: "system", Password: ""},        // system空密码
 		{Username: "system", Password: "manager"}, // system默认密码
 		{Username: "oracle", Password: "oracle"},  // oracle用户
 		{Username: "admin", Password: ""},         // admin空密码
@@ -709,7 +699,7 @@ func (p *OraclePlugin) identifyService(ctx context.Context, info *common.HostInf
 	defer conn.Close()
 	common.LogDebug(fmt.Sprintf("Oracle TCP连接成功，服务可能存在: %s", target))
 	common.LogDebug(fmt.Sprintf("Oracle TCP成功包计数器增加"))
-	
+
 	// 由于Oracle驱动未安装，只能基于TCP连接判断
 	common.LogDebug(fmt.Sprintf("Oracle生成服务识别banner信息: %s", target))
 	banner := "Oracle (驱动未安装，仅TCP连接成功)"

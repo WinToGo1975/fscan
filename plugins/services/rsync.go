@@ -34,9 +34,9 @@ func isRsyncNetworkError(err error) bool {
 	if err == nil {
 		return false
 	}
-	
+
 	errStr := strings.ToLower(err.Error())
-	
+
 	// Rsync网络错误关键词
 	networkErrors := []string{
 		"connection refused",
@@ -66,13 +66,13 @@ func isRsyncNetworkError(err error) bool {
 		"connection abort",
 		"network down",
 	}
-	
+
 	for _, keyword := range networkErrors {
 		if strings.Contains(errStr, keyword) {
 			return true
 		}
 	}
-	
+
 	return false
 }
 
@@ -81,11 +81,11 @@ func isRsyncAuthError(err error, response string) bool {
 	if err == nil && response == "" {
 		return false
 	}
-	
+
 	// 检查错误信息
 	if err != nil {
 		errStr := strings.ToLower(err.Error())
-		
+
 		// Rsync认证错误关键词
 		authErrors := []string{
 			"authentication failed",
@@ -103,18 +103,18 @@ func isRsyncAuthError(err error, response string) bool {
 			"password incorrect",
 			"credential",
 		}
-		
+
 		for _, keyword := range authErrors {
 			if strings.Contains(errStr, keyword) {
 				return true
 			}
 		}
 	}
-	
+
 	// 检查Rsync协议响应
 	if response != "" {
 		responseStr := strings.ToLower(response)
-		
+
 		// Rsync协议认证失败响应
 		authResponses := []string{
 			"@error: auth failed",
@@ -128,14 +128,14 @@ func isRsyncAuthError(err error, response string) bool {
 			"password required",
 			"authentication required",
 		}
-		
+
 		for _, keyword := range authResponses {
 			if strings.Contains(responseStr, keyword) {
 				return true
 			}
 		}
 	}
-	
+
 	return false
 }
 
@@ -144,15 +144,15 @@ func classifyRsyncError(err error, response string) RsyncErrorType {
 	if err == nil && response == "" {
 		return RsyncErrorUnknown
 	}
-	
+
 	if isRsyncAuthError(err, response) {
 		return RsyncErrorAuth
 	}
-	
+
 	if isRsyncNetworkError(err) {
 		return RsyncErrorNetwork
 	}
-	
+
 	return RsyncErrorUnknown
 }
 
@@ -165,8 +165,6 @@ func NewRsyncPlugin() *RsyncPlugin {
 		BasePlugin: plugins.NewBasePlugin("rsync"),
 	}
 }
-
-
 
 func (p *RsyncPlugin) Scan(ctx context.Context, info *common.HostInfo) *plugins.Result {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
@@ -204,22 +202,22 @@ func (p *RsyncPlugin) Scan(ctx context.Context, info *common.HostInfo) *plugins.
 // testCredentialsConcurrently 并发测试多个凭据
 func (p *RsyncPlugin) testCredentialsConcurrently(ctx context.Context, info *common.HostInfo, credentials []plugins.Credential) *plugins.Result {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
-	
+
 	// 使用ModuleThreadNum控制并发度，Rsync默认20并发
 	concurrency := common.ModuleThreadNum
 	if concurrency <= 0 {
-		concurrency = 20  // Rsync默认并发度
+		concurrency = 20 // Rsync默认并发度
 	}
 	if concurrency > len(credentials) {
 		concurrency = len(credentials)
 	}
 
 	common.LogDebug(fmt.Sprintf("Rsync并发暴力破解开始: %s, 凭据数量: %d, 并发度: %d", target, len(credentials), concurrency))
-	
+
 	// 创建工作协程池
 	credChan := make(chan plugins.Credential, len(credentials))
 	resultChan := make(chan *plugins.Result, concurrency)
-	
+
 	// 发送所有凭据到通道
 	for _, cred := range credentials {
 		credChan <- cred
@@ -231,14 +229,14 @@ func (p *RsyncPlugin) testCredentialsConcurrently(ctx context.Context, info *com
 		go func() {
 			for cred := range credChan {
 				common.LogDebug(fmt.Sprintf("Rsync测试凭据: %s %s:%s", target, cred.Username, cred.Password))
-				
+
 				// 检查Context是否被取消
 				select {
 				case <-ctx.Done():
 					common.LogDebug(fmt.Sprintf("Rsync上下文取消: %s", target))
 					resultChan <- &plugins.Result{
 						Success: false,
-						Service: "rsync", 
+						Service: "rsync",
 						Error:   ctx.Err(),
 					}
 					return
@@ -248,11 +246,11 @@ func (p *RsyncPlugin) testCredentialsConcurrently(ctx context.Context, info *com
 				// 带重试机制的凭据测试
 				maxRetries := 3
 				retryDelay := 1 * time.Second
-				
+
 				for attempt := 0; attempt < maxRetries; attempt++ {
 					// 测试凭据
 					testResult := p.testCredentialWithResult(ctx, info, cred)
-					
+
 					if testResult != nil && testResult.Success {
 						// Rsync认证成功
 						common.LogDebug(fmt.Sprintf("Rsync认证成功: %s %s:%s", target, cred.Username, cred.Password))
@@ -266,7 +264,7 @@ func (p *RsyncPlugin) testCredentialsConcurrently(ctx context.Context, info *com
 						}
 						return
 					}
-					
+
 					// 失败了，判断错误类型
 					if testResult != nil {
 						if testResult.ErrorType == RsyncErrorAuth {
@@ -277,7 +275,7 @@ func (p *RsyncPlugin) testCredentialsConcurrently(ctx context.Context, info *com
 							// 网络错误，可以重试
 							if attempt < maxRetries-1 {
 								common.LogDebug(fmt.Sprintf("Rsync网络错误(重试 %d/%d): %s %s:%s, 错误: %v", attempt+1, maxRetries, target, cred.Username, cred.Password, testResult.Error))
-								
+
 								// 检查Context是否被取消
 								select {
 								case <-ctx.Done():
@@ -355,7 +353,7 @@ func (p *RsyncPlugin) testUnauthorizedAccess(ctx context.Context, info *common.H
 	common.LogDebug(fmt.Sprintf("Rsync连接成功，开始获取模块列表: %s", target))
 	modules := p.getModules(conn)
 	common.LogDebug(fmt.Sprintf("Rsync获取模块列表结果: %s, 模块数量: %d", target, len(modules)))
-	
+
 	if len(modules) > 0 {
 		common.LogDebug(fmt.Sprintf("Rsync检测到未授权访问: %s, 可用模块: %v", target, modules))
 		banner := fmt.Sprintf("未授权访问 - 可用模块: %s", strings.Join(modules, ", "))
@@ -394,7 +392,7 @@ func (p *RsyncPlugin) testCredentialWithResult(ctx context.Context, info *common
 	defer conn.Close()
 
 	common.LogDebug(fmt.Sprintf("Rsync连接成功，开始认证测试: %s %s:%s", target, cred.Username, cred.Password))
-	
+
 	// 先获取可用模块列表
 	modules := p.getModules(conn)
 	if len(modules) == 0 {
@@ -452,7 +450,7 @@ func (p *RsyncPlugin) connectToRsync(ctx context.Context, info *common.HostInfo)
 
 func (p *RsyncPlugin) getModules(conn net.Conn) []string {
 	timeout := time.Duration(common.Timeout) * time.Second
-	
+
 	common.LogDebug(fmt.Sprintf("Rsync开始发送模块列表请求"))
 	conn.SetWriteDeadline(time.Now().Add(timeout))
 	if _, err := conn.Write([]byte("\n")); err != nil {
@@ -464,29 +462,29 @@ func (p *RsyncPlugin) getModules(conn net.Conn) []string {
 	conn.SetReadDeadline(time.Now().Add(timeout))
 	scanner := bufio.NewScanner(conn)
 	common.LogDebug(fmt.Sprintf("Rsync开始读取模块列表响应"))
-	
+
 	var modules []string
 	lineCount := 0
 	for scanner.Scan() {
 		line := strings.TrimSpace(scanner.Text())
 		lineCount++
 		common.LogDebug(fmt.Sprintf("Rsync读取响应行 %d: %s", lineCount, line))
-		
+
 		if line == "" {
 			common.LogDebug(fmt.Sprintf("Rsync跳过空行"))
 			continue
 		}
-		
+
 		if strings.HasPrefix(line, "@RSYNCD: EXIT") {
 			common.LogDebug(fmt.Sprintf("Rsync检测到退出标记，结束读取"))
 			break
 		}
-		
+
 		if strings.HasPrefix(line, "@RSYNCD:") {
 			common.LogDebug(fmt.Sprintf("Rsync跳过协议标记行: %s", line))
 			continue
 		}
-		
+
 		common.LogDebug(fmt.Sprintf("Rsync检测到模块: %s", line))
 		modules = append(modules, line)
 	}
@@ -494,7 +492,7 @@ func (p *RsyncPlugin) getModules(conn net.Conn) []string {
 	if err := scanner.Err(); err != nil {
 		common.LogDebug(fmt.Sprintf("Rsync读取响应错误: %v", err))
 	}
-	
+
 	common.LogDebug(fmt.Sprintf("Rsync模块列表读取完成，共读取%d行，%d个模块", lineCount, len(modules)))
 	return modules
 }
@@ -519,7 +517,7 @@ func (p *RsyncPlugin) identifyService(ctx context.Context, info *common.HostInfo
 
 	common.LogDebug(fmt.Sprintf("Rsync连接成功，开始协议检测: %s", target))
 	timeout := time.Duration(common.Timeout) * time.Second
-	
+
 	common.LogDebug(fmt.Sprintf("Rsync发送协议探测请求: %s", target))
 	conn.SetWriteDeadline(time.Now().Add(timeout))
 	if _, err := conn.Write([]byte("\n")); err != nil {
@@ -547,9 +545,9 @@ func (p *RsyncPlugin) identifyService(ctx context.Context, info *common.HostInfo
 	responseStr := string(response[:n])
 	common.LogDebug(fmt.Sprintf("Rsync协议响应長度: %s, %d 字节", target, n))
 	common.LogDebug(fmt.Sprintf("Rsync协议响应内容: %s, %q", target, responseStr))
-	
+
 	var banner string
-	
+
 	if strings.Contains(responseStr, "@RSYNCD") {
 		common.LogDebug(fmt.Sprintf("Rsync检测到RSYNCD协议标记: %s", target))
 		lines := strings.Split(responseStr, "\n")
