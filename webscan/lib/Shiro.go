@@ -84,7 +84,7 @@ func AES_GCM_Encrypt(shirokey string) string {
 
 	// 生成16字节随机数作为nonce
 	nonce := make([]byte, 16)
-	if _, err := io.ReadFull(rand.Reader, nonce); err != nil {
+	if _, readErr := io.ReadFull(rand.Reader, nonce); readErr != nil {
 		return ""
 	}
 

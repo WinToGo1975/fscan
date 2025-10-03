@@ -143,55 +143,6 @@ func CheckMultiPoc(req *http.Request, pocs []*Poc, workers int) {
 	wg.Wait()
 }
 
-// createVulnDetails 创建漏洞详情信息
-func createVulnDetails(poc *Poc, vulName string) map[string]interface{} {
-	details := make(map[string]interface{})
-	details["vulnerability_type"] = poc.Name
-	details["vulnerability_name"] = vulName
-
-	// 添加作者信息（如果有）
-	if poc.Detail.Author != "" {
-		details["author"] = poc.Detail.Author
-	}
-
-	// 添加参考链接（如果有）
-	if len(poc.Detail.Links) != 0 {
-		details["references"] = poc.Detail.Links
-	}
-
-	// 添加漏洞描述（如果有）
-	if poc.Detail.Description != "" {
-		details["description"] = poc.Detail.Description
-	}
-
-	return details
-}
-
-// buildLogMessage 构建漏洞日志消息
-func buildLogMessage(result *VulnResult) string {
-	logMsg := fmt.Sprintf("目标: %s\n  漏洞类型: %s\n  漏洞名称: %s\n  详细信息:",
-		result.Target,
-		result.Poc.Name,
-		result.VulName)
-
-	// 添加作者信息到日志
-	if result.Poc.Detail.Author != "" {
-		logMsg += "\n\t作者:" + result.Poc.Detail.Author
-	}
-
-	// 添加参考链接到日志
-	if len(result.Poc.Detail.Links) != 0 {
-		logMsg += "\n\t参考链接:" + strings.Join(result.Poc.Detail.Links, "\n")
-	}
-
-	// 添加描述信息到日志
-	if result.Poc.Detail.Description != "" {
-		logMsg += "\n\t描述:" + result.Poc.Detail.Description
-	}
-
-	return logMsg
-}
-
 // executePoc 执行单个POC检测
 func executePoc(oReq *http.Request, p *Poc) (bool, error, string) {
 	// 初始化环境配置
@@ -300,7 +251,7 @@ func executeRules(oReq *http.Request, p *Poc, variableMap map[string]interface{}
 		for k, v := range Headers {
 			newRequest.Header.Set(k, v)
 		}
-		Headers = nil
+		_ = Headers // 清空Headers
 
 		// 发送请求
 		resp, err := DoRequest(newRequest, rule.FollowRedirects)
@@ -817,7 +768,7 @@ func clustersend(oReq *http.Request, variableMap map[string]interface{}, req *Re
 		searchContent := GetHeader(resp.Headers) + string(resp.Body)
 		result := doSearch(rule.Search, searchContent)
 
-		if result != nil && len(result) > 0 {
+		if len(result) > 0 {
 			// 将搜索结果添加到变量映射
 			for key, value := range result {
 				variableMap[key] = value

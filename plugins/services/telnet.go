@@ -689,7 +689,7 @@ func (p *TelnetPlugin) isLoginSuccess(data string) bool {
 
 	// 检查shell提示符（最可靠的成功标识）
 	if p.isShellPrompt(data) {
-		common.LogDebug(fmt.Sprintf("Telnet通过shell提示符确认成功"))
+		common.LogDebug("Telnet通过shell提示符确认成功")
 		return true
 	}
 
