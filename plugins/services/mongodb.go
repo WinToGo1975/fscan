@@ -396,13 +396,13 @@ func (p *MongoDBPlugin) checkMongoAuth(ctx context.Context, address string, pack
 	}
 
 	// 设置读写超时
-	if err := conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second)); err != nil {
-		return "", fmt.Errorf("设置超时失败: %w", err)
+	if deadlineErr := conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second)); deadlineErr != nil {
+		return "", fmt.Errorf("设置超时失败: %w", deadlineErr)
 	}
 
 	// 发送查询包
-	if _, err := conn.Write(packet); err != nil {
-		return "", fmt.Errorf("发送查询失败: %w", err)
+	if _, writeErr := conn.Write(packet); writeErr != nil {
+		return "", fmt.Errorf("发送查询失败: %w", writeErr)
 	}
 
 	// 再次检查上下文是否已取消

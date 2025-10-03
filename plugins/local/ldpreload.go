@@ -123,7 +123,6 @@ func (p *LDPreloadPlugin) Scan(ctx context.Context, info *common.HostInfo) *Scan
 	if err != nil {
 		output.WriteString(fmt.Sprintf("✗ 创建ld配置失败: %v\n", err))
 	} else {
-		results = append(results, "已创建 /etc/ld.so.preload 配置")
 		output.WriteString("✓ 已创建ld预加载配置\n")
 		successCount++
 	}

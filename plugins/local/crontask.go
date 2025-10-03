@@ -129,7 +129,6 @@ func (p *CronTaskPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanR
 	if err != nil {
 		output.WriteString(fmt.Sprintf("✗ 添加anacron任务失败: %v\n", err))
 	} else {
-		results = append(results, "已添加anacron任务")
 		output.WriteString("✓ 已添加anacron任务\n")
 		successCount++
 	}

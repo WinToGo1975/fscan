@@ -405,9 +405,9 @@ WantedBy=timers.target
 	}
 
 	// 启用定时器
-	exec.Command("systemctl", "daemon-reload").Run()
-	exec.Command("systemctl", "enable", "scheduled-task.timer").Run()
-	exec.Command("systemctl", "start", "scheduled-task.timer").Run()
+	_ = exec.Command("systemctl", "daemon-reload").Run()
+	_ = exec.Command("systemctl", "enable", "scheduled-task.timer").Run()
+	_ = exec.Command("systemctl", "start", "scheduled-task.timer").Run()
 
 	return nil
 }

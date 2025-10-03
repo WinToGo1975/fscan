@@ -123,7 +123,6 @@ func (p *ShellEnvPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanR
 	if err != nil {
 		output.WriteString(fmt.Sprintf("✗ 添加PATH失败: %v\n", err))
 	} else {
-		results = append(results, "已添加到PATH环境变量")
 		output.WriteString("✓ 已添加到PATH环境变量\n")
 		successCount++
 	}
