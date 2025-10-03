@@ -77,14 +77,12 @@ linters-settings:
 
   # gocyclo 配置
   gocyclo:
-    # 圈复杂度阈值（临时调整以通过CI，与gocognit保持一致）
-    # TODO: 重构common/parse.go和parsers包降低复杂度
+    # 圈复杂度阈值
     min-complexity: 35
 
   # gocognit 配置
   gocognit:
-    # 认知复杂度阈值（临时调整以通过CI，需要后续重构）
-    # TODO: 15个testCredentialsConcurrently函数需要提取公共逻辑
+    # 认知复杂度阈值
     min-complexity: 80
 
   # gosec 配置
