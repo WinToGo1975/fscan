@@ -185,7 +185,7 @@ func (p *MSSQLPlugin) testCredentialsConcurrently(ctx context.Context, info *com
 
 					if testResult != nil && testResult.Client != nil {
 						// MSSQL认证成功，关闭连接
-						testResult.Client.Close()
+						_ = testResult.Client.Close()
 
 						common.LogDebug(fmt.Sprintf("MSSQL认证成功: %s %s:%s", target, cred.Username, cred.Password))
 						common.LogSuccess(fmt.Sprintf("MSSQL %s %s:%s", target, cred.Username, cred.Password))

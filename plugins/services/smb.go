@@ -500,7 +500,7 @@ func (p *SmbPlugin) testCredential(ctx context.Context, info *common.HostInfo, c
 			}
 			return
 		}
-		defer session.Close()
+		defer func() { session.Close() }()
 		common.LogDebug(fmt.Sprintf("SMB连接成功: %s %s:%s, 认证状态: %v", target, cred.Username, cred.Password, session.IsAuthenticated))
 
 		if session.IsAuthenticated {
@@ -577,7 +577,7 @@ func (p *SmbPlugin) getShares(ctx context.Context, info *common.HostInfo, creds 
 	if err != nil {
 		return nil
 	}
-	defer session.Close()
+	defer func() { session.Close() }()
 
 	if !session.IsAuthenticated {
 		return nil
@@ -604,7 +604,7 @@ func (p *SmbPlugin) testShareAccess(ctx context.Context, info *common.HostInfo, 
 	if err != nil {
 		return false
 	}
-	defer session.Close()
+	defer func() { session.Close() }()
 
 	if !session.IsAuthenticated {
 		return false

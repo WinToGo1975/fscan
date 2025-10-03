@@ -162,7 +162,7 @@ func (p *FTPPlugin) testCredential(ctx context.Context, info *common.HostInfo, c
 	err = conn.Login(cred.Username, cred.Password)
 	if err != nil {
 		common.LogDebug(fmt.Sprintf("FTP登录失败: %s %s:%s, 错误: %v", target, cred.Username, cred.Password, err))
-		conn.Quit()
+		_ = conn.Quit()
 
 		// 分类错误类型
 		errorType := classifyFTPError(err)
@@ -236,7 +236,7 @@ func (p *FTPPlugin) testCredentialsConcurrently(ctx context.Context, info *commo
 
 					if result.Client != nil {
 						// FTP认证成功，关闭连接
-						result.Client.Quit()
+						_ = result.Client.Quit()
 
 						common.LogDebug(fmt.Sprintf("FTP认证成功: %s %s:%s", target, cred.Username, cred.Password))
 						// 记录成功发现弱密码
@@ -341,7 +341,7 @@ func (p *FTPPlugin) identifyService(info *common.HostInfo) *ScanResult {
 			Error:   err,
 		}
 	}
-	defer conn.Quit()
+	defer func() { _ = conn.Quit() }()
 
 	banner := "FTP"
 	common.LogSuccess(fmt.Sprintf("FTP %s %s", target, banner))

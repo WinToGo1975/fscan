@@ -215,7 +215,7 @@ func scanSinglePort(host string, port int, addr string, timeout time.Duration, c
 		}
 		return nil
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	// 记录开放端口（先记录到内存，延迟输出直到服务识别完成）
 	atomic.AddInt64(count, 1)

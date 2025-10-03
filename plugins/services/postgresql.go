@@ -206,7 +206,7 @@ func (p *PostgreSQLPlugin) testCredentialsConcurrently(ctx context.Context, info
 						common.LogDebug(fmt.Sprintf("PostgreSQL认证成功: %s %s:%s", target, cred.Username, cred.Password))
 						common.LogSuccess(fmt.Sprintf("PostgreSQL %s %s:%s", target, cred.Username, cred.Password))
 
-						testResult.Client.Close() // 关闭连接
+						_ = testResult.Client.Close() // 关闭连接
 						resultChan <- &ScanResult{
 							Success:  true,
 							Service:  "postgresql",

@@ -396,7 +396,7 @@ func (p *CassandraPlugin) identifyService(ctx context.Context, info *common.Host
 	}
 	common.IncrementTCPSuccessPacketCount()
 	common.LogDebug(fmt.Sprintf("Cassandra服务识别连接成功: %s", target))
-	defer session.Close()
+	defer func() { session.Close() }()
 
 	banner := "Cassandra"
 	common.LogSuccess(fmt.Sprintf("Cassandra %s %s", target, banner))

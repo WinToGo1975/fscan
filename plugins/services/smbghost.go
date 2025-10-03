@@ -222,7 +222,7 @@ func (p *SmbGhostPlugin) gatherSystemInfo(ctx context.Context, info *common.Host
 	}
 
 	_ = conn.SetDeadline(time.Now().Add(timeout))
-	conn.Write(negotiateReq)
+	_, _ = conn.Write(negotiateReq)
 
 	buff := make([]byte, 1024)
 	n, err := conn.Read(buff)

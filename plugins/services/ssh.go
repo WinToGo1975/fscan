@@ -176,7 +176,7 @@ func (p *SSHPlugin) scanWithKey(ctx context.Context, info *common.HostInfo) *Sca
 		}
 
 		if result := p.testCredential(ctx, info, cred); result.Client != nil {
-			result.Client.Close()
+			_ = result.Client.Close()
 			return &ScanResult{
 				Success:  true,
 				Service:  "ssh",
@@ -242,7 +242,7 @@ func (p *SSHPlugin) testCredentialsConcurrently(ctx context.Context, info *commo
 
 					if result.Client != nil {
 						// SSH认证成功，关闭连接
-						result.Client.Close()
+						_ = result.Client.Close()
 
 						common.LogDebug(fmt.Sprintf("SSH认证成功: %s %s:%s", target, cred.Username, cred.Password))
 						// 记录成功发现弱密码
@@ -376,7 +376,7 @@ func (p *SSHPlugin) testCredential(ctx context.Context, info *common.HostInfo, c
 		// 在已建立的TCP连接上创建SSH客户端连接
 		sshConn, chans, reqs, err := ssh.NewClientConn(conn, target, config)
 		if err != nil {
-			conn.Close()
+			_ = conn.Close()
 			resultChan <- sshResult{client: nil, err: err}
 			return
 		}
@@ -421,7 +421,7 @@ func (p *SSHPlugin) executeCommand(client *ssh.Client, cmd string) (string, erro
 	if err != nil {
 		return "", err
 	}
-	defer session.Close()
+	defer func() { _ = session.Close() }()
 
 	output, err := session.CombinedOutput(cmd)
 	return string(output), err
@@ -462,7 +462,7 @@ func (p *SSHPlugin) identifyService(info *common.HostInfo) *ScanResult {
 // readSSHBanner 读取SSH服务器Banner
 func (p *SSHPlugin) readSSHBanner(conn net.Conn) string {
 	// 设置读取超时
-	conn.SetReadDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
+	_ = conn.SetReadDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
 
 	// 读取Banner
 	banner := make([]byte, 256)

@@ -177,7 +177,7 @@ func (p *KafkaPlugin) testCredentialsConcurrently(ctx context.Context, info *com
 
 					if testResult != nil && testResult.Client != nil {
 						// Kafka认证成功，关闭连接
-						testResult.Client.Close()
+						_ = testResult.Client.Close()
 
 						common.LogDebug(fmt.Sprintf("Kafka认证成功: %s %s:%s", target, cred.Username, cred.Password))
 						common.LogSuccess(fmt.Sprintf("Kafka %s %s:%s", target, cred.Username, cred.Password))
@@ -355,7 +355,7 @@ func (p *KafkaPlugin) identifyService(ctx context.Context, info *common.HostInfo
 	emptyCred := plugins.Credential{Username: "", Password: ""}
 	result := p.testCredential(ctx, info, emptyCred)
 	if result != nil && result.Client != nil {
-		defer result.Client.Close()
+		defer func() { _ = result.Client.Close() }()
 		banner := "Kafka (无认证)"
 		common.LogSuccess(fmt.Sprintf("Kafka %s %s", target, banner))
 		return &plugins.Result{

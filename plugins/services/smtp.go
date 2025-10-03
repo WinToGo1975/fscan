@@ -378,7 +378,7 @@ func (p *SMTPPlugin) testAnonymousAccess(ctx context.Context, info *common.HostI
 		common.LogDebug(fmt.Sprintf("SMTP匿名访问客户端创建失败: %s, 错误: %v", target, err))
 		return nil
 	}
-	defer client.Quit()
+	defer func() { _ = client.Quit() }()
 
 	common.LogDebug(fmt.Sprintf("SMTP匿名访问发送HELLO: %s", target))
 	if err := client.Hello("fscan.test"); err != nil {
@@ -427,7 +427,7 @@ func (p *SMTPPlugin) testOpenRelay(ctx context.Context, info *common.HostInfo) *
 		common.LogDebug(fmt.Sprintf("SMTP开放中继客户端创建失败: %s, 错误: %v", target, err))
 		return nil
 	}
-	defer client.Quit()
+	defer func() { _ = client.Quit() }()
 
 	common.LogDebug(fmt.Sprintf("SMTP开放中继发送HELLO: %s", target))
 	if err := client.Hello("fscan.test"); err != nil {
@@ -700,7 +700,7 @@ func (p *SMTPPlugin) getServerInfo(ctx context.Context, info *common.HostInfo) s
 	defer func() { _ = conn.Close() }()
 
 	common.LogDebug(fmt.Sprintf("SMTP服务器信息连接成功，读取响应: %s", target))
-	conn.SetReadDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
+	_ = conn.SetReadDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
 	buffer := make([]byte, 1024)
 	n, err := conn.Read(buffer)
 	if err != nil {

@@ -194,7 +194,7 @@ func (p *MemcachedPlugin) testCredentialsConcurrently(ctx context.Context, info 
 						common.LogDebug(fmt.Sprintf("Memcached认证成功: %s %s:%s", target, cred.Username, cred.Password))
 						common.LogSuccess(fmt.Sprintf("Memcached %s %s:%s", target, cred.Username, cred.Password))
 
-						testResult.Client.Close() // 关闭连接
+						_ = testResult.Client.Close() // 关闭连接
 						resultChan <- &ScanResult{
 							Success:  true,
 							Service:  "memcached",
@@ -364,7 +364,7 @@ func (p *MemcachedPlugin) testCredential(ctx context.Context, info *common.HostI
 		}
 	}
 
-	conn.Close()
+	_ = conn.Close()
 	common.LogDebug(fmt.Sprintf("Memcached基本命令失败: %s", target))
 	return &MemcachedTestResult{
 		Client:    nil,
@@ -395,14 +395,14 @@ func (p *MemcachedPlugin) connectToMemcached(ctx context.Context, info *common.H
 func (p *MemcachedPlugin) testBasicCommand(conn net.Conn) bool {
 	timeout := time.Duration(common.Timeout) * time.Second
 
-	conn.SetWriteDeadline(time.Now().Add(timeout))
+	_ = conn.SetWriteDeadline(time.Now().Add(timeout))
 	common.LogDebug(fmt.Sprintf("Memcached发送version命令"))
 	if _, err := conn.Write([]byte("version\r\n")); err != nil {
 		common.LogDebug(fmt.Sprintf("Memcached发送version命令失败: %v", err))
 		return false
 	}
 
-	conn.SetReadDeadline(time.Now().Add(timeout))
+	_ = conn.SetReadDeadline(time.Now().Add(timeout))
 	response := make([]byte, 1024)
 	n, err := conn.Read(response)
 	if err != nil {

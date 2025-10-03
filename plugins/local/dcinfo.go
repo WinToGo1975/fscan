@@ -798,8 +798,12 @@ func (p *DCInfoPlugin) logOrganizationalUnitsToOutput(output *strings.Builder, o
 	for _, ou := range ous {
 		if name, ok := ou["name"]; ok && name != "" {
 			ouInfo := fmt.Sprintf("  - %v", name)
-			if isOU, ok := ou["is_ou"]; ok && isOU.(bool) {
-				ouInfo += " [OU]"
+			if isOU, ok := ou["is_ou"]; ok {
+				if isOUBool, ok := isOU.(bool); ok && isOUBool {
+					ouInfo += " [OU]"
+				} else {
+					ouInfo += " [Container]"
+				}
 			} else {
 				ouInfo += " [Container]"
 			}

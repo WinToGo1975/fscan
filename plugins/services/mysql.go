@@ -360,7 +360,7 @@ func (p *MySQLPlugin) identifyService(info *common.HostInfo) *ScanResult {
 }
 
 func (p *MySQLPlugin) readMySQLBanner(conn net.Conn) string {
-	conn.SetReadDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
+	_ = conn.SetReadDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
 
 	handshake := make([]byte, 256)
 	n, err := conn.Read(handshake)

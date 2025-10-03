@@ -532,7 +532,7 @@ func (p *Smb2Plugin) detectProtocol(ctx context.Context, info *common.HostInfo) 
 		0x00, 0x00, 0x00, 0x00, 0x02, 0x02,
 	}
 
-	conn.Write(negotiateReq)
+	_, _ = conn.Write(negotiateReq)
 	response := make([]byte, 1024)
 	n, err := conn.Read(response)
 	if err != nil || n < 65 {

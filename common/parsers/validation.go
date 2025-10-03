@@ -224,7 +224,6 @@ func (vp *ValidationParser) validateLogic(input *ValidationInput, config *Parsed
 
 	// 验证目标配置逻辑
 	if vp.options.ValidateTargets && config != nil && config.Targets != nil {
-
 		// 检查排除端口配置
 		if len(config.Targets.ExcludePorts) > 0 && len(config.Targets.Ports) == 0 {
 			warnings = append(warnings, "排除端口无效")

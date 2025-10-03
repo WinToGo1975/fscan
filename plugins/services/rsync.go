@@ -452,14 +452,14 @@ func (p *RsyncPlugin) getModules(conn net.Conn) []string {
 	timeout := time.Duration(common.Timeout) * time.Second
 
 	common.LogDebug(fmt.Sprintf("Rsync开始发送模块列表请求"))
-	conn.SetWriteDeadline(time.Now().Add(timeout))
+	_ = conn.SetWriteDeadline(time.Now().Add(timeout))
 	if _, err := conn.Write([]byte("\n")); err != nil {
 		common.LogDebug(fmt.Sprintf("Rsync发送模块列表请求失败: %v", err))
 		return nil
 	}
 	common.LogDebug(fmt.Sprintf("Rsync模块列表请求发送成功"))
 
-	conn.SetReadDeadline(time.Now().Add(timeout))
+	_ = conn.SetReadDeadline(time.Now().Add(timeout))
 	scanner := bufio.NewScanner(conn)
 	common.LogDebug(fmt.Sprintf("Rsync开始读取模块列表响应"))
 
@@ -519,7 +519,7 @@ func (p *RsyncPlugin) identifyService(ctx context.Context, info *common.HostInfo
 	timeout := time.Duration(common.Timeout) * time.Second
 
 	common.LogDebug(fmt.Sprintf("Rsync发送协议探测请求: %s", target))
-	conn.SetWriteDeadline(time.Now().Add(timeout))
+	_ = conn.SetWriteDeadline(time.Now().Add(timeout))
 	if _, err := conn.Write([]byte("\n")); err != nil {
 		common.LogDebug(fmt.Sprintf("Rsync发送协议探测请求失败: %s, 错误: %v", target, err))
 		return &plugins.Result{
@@ -530,7 +530,7 @@ func (p *RsyncPlugin) identifyService(ctx context.Context, info *common.HostInfo
 	}
 
 	common.LogDebug(fmt.Sprintf("Rsync开始读取协议响应: %s", target))
-	conn.SetReadDeadline(time.Now().Add(timeout))
+	_ = conn.SetReadDeadline(time.Now().Add(timeout))
 	response := make([]byte, 1024)
 	n, err := conn.Read(response)
 	if err != nil {
@@ -591,14 +591,14 @@ func (p *RsyncPlugin) testModuleAccess(conn net.Conn, module string, cred plugin
 
 	// 发送模块访问请求
 	moduleRequest := fmt.Sprintf("%s\n", module)
-	conn.SetWriteDeadline(time.Now().Add(timeout))
+	_ = conn.SetWriteDeadline(time.Now().Add(timeout))
 	if _, err := conn.Write([]byte(moduleRequest)); err != nil {
 		common.LogDebug(fmt.Sprintf("Rsync发送模块请求失败: %s, 错误: %v", target, err))
 		return false
 	}
 
 	// 读取服务器响应
-	conn.SetReadDeadline(time.Now().Add(timeout))
+	_ = conn.SetReadDeadline(time.Now().Add(timeout))
 	response := make([]byte, 4096)
 	n, err := conn.Read(response)
 	if err != nil {
@@ -615,7 +615,7 @@ func (p *RsyncPlugin) testModuleAccess(conn net.Conn, module string, cred plugin
 
 		// 发送用户名
 		userRequest := fmt.Sprintf("%s\n", cred.Username)
-		conn.SetWriteDeadline(time.Now().Add(timeout))
+		_ = conn.SetWriteDeadline(time.Now().Add(timeout))
 		if _, err := conn.Write([]byte(userRequest)); err != nil {
 			common.LogDebug(fmt.Sprintf("Rsync发送用户名失败: %s, 错误: %v", target, err))
 			return false
@@ -623,14 +623,14 @@ func (p *RsyncPlugin) testModuleAccess(conn net.Conn, module string, cred plugin
 
 		// 发送密码
 		passRequest := fmt.Sprintf("%s\n", cred.Password)
-		conn.SetWriteDeadline(time.Now().Add(timeout))
+		_ = conn.SetWriteDeadline(time.Now().Add(timeout))
 		if _, err := conn.Write([]byte(passRequest)); err != nil {
 			common.LogDebug(fmt.Sprintf("Rsync发送密码失败: %s, 错误: %v", target, err))
 			return false
 		}
 
 		// 读取认证结果
-		conn.SetReadDeadline(time.Now().Add(timeout))
+		_ = conn.SetReadDeadline(time.Now().Add(timeout))
 		n, err := conn.Read(response)
 		if err != nil {
 			common.LogDebug(fmt.Sprintf("Rsync读取认证响应失败: %s, 错误: %v", target, err))

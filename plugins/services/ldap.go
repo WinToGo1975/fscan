@@ -176,7 +176,7 @@ func (p *LDAPPlugin) testCredentialsConcurrently(ctx context.Context, info *comm
 
 					if testResult != nil && testResult.Client != nil {
 						// LDAP认证成功，关闭连接
-						testResult.Client.Close()
+						_ = testResult.Client.Close()
 
 						common.LogDebug(fmt.Sprintf("LDAP认证成功: %s %s:%s", target, cred.Username, cred.Password))
 						common.LogSuccess(fmt.Sprintf("LDAP %s %s:%s", target, cred.Username, cred.Password))

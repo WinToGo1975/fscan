@@ -210,7 +210,7 @@ func (p *TelnetPlugin) testUnauthAccess(ctx context.Context, info *common.HostIn
 		attempts++
 		common.LogDebug(fmt.Sprintf("Telnet未授权检测第%d次尝试: %s", attempts, target))
 
-		conn.SetReadDeadline(time.Now().Add(3 * time.Second))
+		_ = conn.SetReadDeadline(time.Now().Add(3 * time.Second))
 		n, err := conn.Read(buffer)
 		if err != nil {
 			common.LogDebug(fmt.Sprintf("Telnet未授权检测读取失败: %s, 第%d次, 错误: %v", target, attempts, err))
@@ -445,7 +445,7 @@ func (p *TelnetPlugin) performTelnetAuth(conn net.Conn, username, password strin
 		common.LogDebug(fmt.Sprintf("Telnet等待登录提示第%d次尝试", attempts))
 
 		// 设置较短的读取超时
-		conn.SetReadDeadline(time.Now().Add(2 * time.Second))
+		_ = conn.SetReadDeadline(time.Now().Add(2 * time.Second))
 		n, err := conn.Read(buffer)
 		if err != nil {
 			common.LogDebug(fmt.Sprintf("Telnet登录提示第%d次读取失败: %v", attempts, err))
@@ -505,7 +505,7 @@ func (p *TelnetPlugin) performTelnetAuth(conn net.Conn, username, password strin
 		attempts++
 		common.LogDebug(fmt.Sprintf("Telnet等待密码提示第%d次尝试", attempts))
 
-		conn.SetReadDeadline(time.Now().Add(2 * time.Second))
+		_ = conn.SetReadDeadline(time.Now().Add(2 * time.Second))
 		n, err := conn.Read(buffer)
 		if err != nil {
 			common.LogDebug(fmt.Sprintf("Telnet密码提示第%d次读取失败: %v", attempts, err))
@@ -550,7 +550,7 @@ func (p *TelnetPlugin) performTelnetAuth(conn net.Conn, username, password strin
 		attempts++
 		common.LogDebug(fmt.Sprintf("Telnet检查登录结果第%d次尝试", attempts))
 
-		conn.SetReadDeadline(time.Now().Add(2 * time.Second))
+		_ = conn.SetReadDeadline(time.Now().Add(2 * time.Second))
 		n, err := conn.Read(buffer)
 		if err != nil {
 			common.LogDebug(fmt.Sprintf("Telnet登录结果第%d次读取失败: %v", attempts, err))
@@ -599,7 +599,7 @@ func (p *TelnetPlugin) performTelnetAuthLegacy(conn net.Conn, username, password
 		attempts++
 
 		// 设置较短的读取超时
-		conn.SetReadDeadline(time.Now().Add(2 * time.Second))
+		_ = conn.SetReadDeadline(time.Now().Add(2 * time.Second))
 		n, err := conn.Read(buffer)
 		if err != nil {
 			common.LogDebug(fmt.Sprintf("第%d次读取失败: %v", attempts, err))
@@ -654,7 +654,7 @@ func (p *TelnetPlugin) performTelnetAuthLegacy(conn net.Conn, username, password
 	for attempts < 5 && !passwordPromptReceived {
 		attempts++
 
-		conn.SetReadDeadline(time.Now().Add(2 * time.Second))
+		_ = conn.SetReadDeadline(time.Now().Add(2 * time.Second))
 		n, err := conn.Read(buffer)
 		if err != nil {
 			common.LogDebug(fmt.Sprintf("读取密码提示第%d次失败: %v", attempts, err))
@@ -695,7 +695,7 @@ func (p *TelnetPlugin) performTelnetAuthLegacy(conn net.Conn, username, password
 	for attempts < 5 {
 		attempts++
 
-		conn.SetReadDeadline(time.Now().Add(2 * time.Second))
+		_ = conn.SetReadDeadline(time.Now().Add(2 * time.Second))
 		n, err := conn.Read(buffer)
 		if err != nil {
 			common.LogDebug(fmt.Sprintf("读取登录结果第%d次失败: %v", attempts, err))

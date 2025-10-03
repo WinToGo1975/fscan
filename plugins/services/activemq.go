@@ -285,7 +285,7 @@ func (p *ActiveMQPlugin) testCredential(ctx context.Context, info *common.HostIn
 	}
 	defer func() {
 		common.LogDebug(fmt.Sprintf("ActiveMQ连接关闭: %s", target))
-		conn.Close()
+		_ = conn.Close()
 	}()
 
 	common.LogDebug(fmt.Sprintf("ActiveMQ正在认证: %s %s:%s", target, cred.Username, cred.Password))
@@ -320,13 +320,13 @@ func (p *ActiveMQPlugin) authenticateSTOMP(conn net.Conn, username, password str
 		username, password)
 
 	common.LogDebug(fmt.Sprintf("ActiveMQ发送STOMP CONNECT: %s:%s", username, password))
-	conn.SetWriteDeadline(time.Now().Add(timeout))
+	_ = conn.SetWriteDeadline(time.Now().Add(timeout))
 	if _, err := conn.Write([]byte(stompConnect)); err != nil {
 		common.LogDebug(fmt.Sprintf("ActiveMQ STOMP发送失败: %v", err))
 		return false, fmt.Errorf("STOMP请求发送失败: %w", err)
 	}
 
-	conn.SetReadDeadline(time.Now().Add(timeout))
+	_ = conn.SetReadDeadline(time.Now().Add(timeout))
 	response := make([]byte, 1024)
 	n, err := conn.Read(response)
 	if err != nil {
@@ -382,13 +382,13 @@ func (p *ActiveMQPlugin) identifyService(info *common.HostInfo) *ScanResult {
 	}
 	defer func() {
 		common.LogDebug(fmt.Sprintf("ActiveMQ服务识别连接关闭: %s", target))
-		conn.Close()
+		_ = conn.Close()
 	}()
 
 	stompConnect := "CONNECT\naccept-version:1.0,1.1,1.2\nhost:/\n\n\x00"
 
 	common.LogDebug(fmt.Sprintf("ActiveMQ发送STOMP识别请求: %s", target))
-	conn.SetWriteDeadline(time.Now().Add(timeout))
+	_ = conn.SetWriteDeadline(time.Now().Add(timeout))
 	if _, err := conn.Write([]byte(stompConnect)); err != nil {
 		common.LogDebug(fmt.Sprintf("ActiveMQ STOMP识别发送失败: %s, 错误: %v", target, err))
 		return &ScanResult{
@@ -398,7 +398,7 @@ func (p *ActiveMQPlugin) identifyService(info *common.HostInfo) *ScanResult {
 		}
 	}
 
-	conn.SetReadDeadline(time.Now().Add(timeout))
+	_ = conn.SetReadDeadline(time.Now().Add(timeout))
 	response := make([]byte, 512)
 	n, err := conn.Read(response)
 	if err != nil {

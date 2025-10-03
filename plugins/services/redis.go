@@ -69,7 +69,7 @@ func (p *RedisPlugin) testUnauthorizedAccess(ctx context.Context, info *common.H
 	emptyCred := Credential{Username: "", Password: ""}
 
 	if result := p.testCredential(ctx, info, emptyCred); result.Conn != nil {
-		result.Conn.Close()
+		_ = result.Conn.Close()
 		return &ScanResult{
 			Success: true,
 			Service: "redis",
@@ -105,25 +105,25 @@ func (p *RedisPlugin) testCredential(ctx context.Context, info *common.HostInfo,
 		if cred.Password != "" {
 			authCmd := fmt.Sprintf("AUTH %s\r\n", cred.Password)
 
-			conn.SetWriteDeadline(time.Now().Add(timeout))
+			_ = conn.SetWriteDeadline(time.Now().Add(timeout))
 			if _, err := conn.Write([]byte(authCmd)); err != nil {
-				conn.Close()
+				_ = conn.Close()
 				connChan <- connResult{nil, err}
 				return
 			}
 
-			conn.SetReadDeadline(time.Now().Add(timeout))
+			_ = conn.SetReadDeadline(time.Now().Add(timeout))
 			response := make([]byte, 512)
 			n, err := conn.Read(response)
 			if err != nil {
-				conn.Close()
+				_ = conn.Close()
 				connChan <- connResult{nil, err}
 				return
 			}
 
 			responseStr := string(response[:n])
 			if !strings.Contains(responseStr, "+OK") {
-				conn.Close()
+				_ = conn.Close()
 				// 检查是否为认证错误
 				if strings.Contains(responseStr, "WRONGPASS") ||
 					strings.Contains(responseStr, "invalid password") ||
@@ -139,25 +139,25 @@ func (p *RedisPlugin) testCredential(ctx context.Context, info *common.HostInfo,
 
 		// 发送PING命令测试连接
 		pingCmd := "PING\r\n"
-		conn.SetWriteDeadline(time.Now().Add(timeout))
+		_ = conn.SetWriteDeadline(time.Now().Add(timeout))
 		if _, err := conn.Write([]byte(pingCmd)); err != nil {
-			conn.Close()
+			_ = conn.Close()
 			connChan <- connResult{nil, err}
 			return
 		}
 
-		conn.SetReadDeadline(time.Now().Add(timeout))
+		_ = conn.SetReadDeadline(time.Now().Add(timeout))
 		response := make([]byte, 512)
 		n, err := conn.Read(response)
 		if err != nil {
-			conn.Close()
+			_ = conn.Close()
 			connChan <- connResult{nil, err}
 			return
 		}
 
 		responseStr := string(response[:n])
 		if !strings.Contains(responseStr, "PONG") {
-			conn.Close()
+			_ = conn.Close()
 			connChan <- connResult{nil, fmt.Errorf("Redis PING测试失败: %s", strings.TrimSpace(responseStr))}
 			return
 		}
@@ -248,7 +248,7 @@ func (p *RedisPlugin) testCredentialsConcurrently(ctx context.Context, info *com
 
 					if result.Conn != nil {
 						// Redis认证成功，关闭连接
-						result.Conn.Close()
+						_ = result.Conn.Close()
 
 						common.LogDebug(fmt.Sprintf("Redis认证成功: %s %s:%s", target, cred.Username, cred.Password))
 						// 记录成功发现弱密码
@@ -341,12 +341,12 @@ func (p *RedisPlugin) getRedisInfo(conn net.Conn) string {
 	// 发送INFO命令
 	infoCmd := "INFO server\r\n"
 
-	conn.SetWriteDeadline(time.Now().Add(timeout))
+	_ = conn.SetWriteDeadline(time.Now().Add(timeout))
 	if _, err := conn.Write([]byte(infoCmd)); err != nil {
 		return ""
 	}
 
-	conn.SetReadDeadline(time.Now().Add(timeout))
+	_ = conn.SetReadDeadline(time.Now().Add(timeout))
 	response := make([]byte, 2048)
 	n, err := conn.Read(response)
 	if err != nil {
@@ -376,12 +376,12 @@ func (p *RedisPlugin) getRedisKeys(conn net.Conn) []string {
 	// 发送KEYS命令获取所有键
 	keysCmd := "KEYS *\r\n"
 
-	conn.SetWriteDeadline(time.Now().Add(timeout))
+	_ = conn.SetWriteDeadline(time.Now().Add(timeout))
 	if _, err := conn.Write([]byte(keysCmd)); err != nil {
 		return nil
 	}
 
-	conn.SetReadDeadline(time.Now().Add(timeout))
+	_ = conn.SetReadDeadline(time.Now().Add(timeout))
 	response, err := io.ReadAll(conn)
 	if err != nil {
 		return nil
@@ -408,12 +408,12 @@ func (p *RedisPlugin) getKeyValue(conn net.Conn, key string) string {
 	// 发送GET命令
 	getCmd := fmt.Sprintf("GET %s\r\n", key)
 
-	conn.SetWriteDeadline(time.Now().Add(timeout))
+	_ = conn.SetWriteDeadline(time.Now().Add(timeout))
 	if _, err := conn.Write([]byte(getCmd)); err != nil {
 		return "[error]"
 	}
 
-	conn.SetReadDeadline(time.Now().Add(timeout))
+	_ = conn.SetReadDeadline(time.Now().Add(timeout))
 	response := make([]byte, 512)
 	n, err := conn.Read(response)
 	if err != nil {
@@ -444,12 +444,12 @@ func (p *RedisPlugin) getRedisConfig(conn net.Conn) string {
 	for _, config := range configs {
 		configCmd := fmt.Sprintf("CONFIG GET %s\r\n", config)
 
-		conn.SetWriteDeadline(time.Now().Add(timeout))
+		_ = conn.SetWriteDeadline(time.Now().Add(timeout))
 		if _, err := conn.Write([]byte(configCmd)); err != nil {
 			continue
 		}
 
-		conn.SetReadDeadline(time.Now().Add(timeout))
+		_ = conn.SetReadDeadline(time.Now().Add(timeout))
 		response := make([]byte, 1024)
 		n, err := conn.Read(response)
 		if err != nil {
@@ -474,12 +474,12 @@ func (p *RedisPlugin) testFileWrite(conn net.Conn) string {
 	// 尝试设置一个测试键
 	setCmd := "SET fscan_test \"FScan Security Test\"\r\n"
 
-	conn.SetWriteDeadline(time.Now().Add(timeout))
+	_ = conn.SetWriteDeadline(time.Now().Add(timeout))
 	if _, err := conn.Write([]byte(setCmd)); err != nil {
 		return "❌ 无写权限: " + err.Error()
 	}
 
-	conn.SetReadDeadline(time.Now().Add(timeout))
+	_ = conn.SetReadDeadline(time.Now().Add(timeout))
 	response := make([]byte, 512)
 	n, err := conn.Read(response)
 	if err != nil || !strings.Contains(string(response[:n]), "OK") {
@@ -488,7 +488,7 @@ func (p *RedisPlugin) testFileWrite(conn net.Conn) string {
 
 	// 删除测试键
 	delCmd := "DEL fscan_test\r\n"
-	conn.SetWriteDeadline(time.Now().Add(timeout))
+	_ = conn.SetWriteDeadline(time.Now().Add(timeout))
 	conn.Write([]byte(delCmd))
 
 	return "✅ 具有读写权限，可进行文件写入利用"
@@ -512,7 +512,7 @@ func (p *RedisPlugin) identifyService(ctx context.Context, info *common.HostInfo
 
 	// 发送PING命令识别
 	pingCmd := "PING\r\n"
-	conn.SetWriteDeadline(time.Now().Add(timeout))
+	_ = conn.SetWriteDeadline(time.Now().Add(timeout))
 	if _, err := conn.Write([]byte(pingCmd)); err != nil {
 		return &ScanResult{
 			Success: false,
@@ -521,7 +521,7 @@ func (p *RedisPlugin) identifyService(ctx context.Context, info *common.HostInfo
 		}
 	}
 
-	conn.SetReadDeadline(time.Now().Add(timeout))
+	_ = conn.SetReadDeadline(time.Now().Add(timeout))
 	response := make([]byte, 512)
 	n, err := conn.Read(response)
 	if err != nil {

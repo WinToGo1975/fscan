@@ -140,8 +140,8 @@ func (p *MiniDumpPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanR
 
 	// 提升权限
 	output.WriteString("正在提升SeDebugPrivilege权限...\n")
-	if err := pm.elevatePrivileges(); err != nil {
-		output.WriteString(fmt.Sprintf("权限提升失败: %v (尝试继续执行)\n", err))
+	if privErr := pm.elevatePrivileges(); privErr != nil {
+		output.WriteString(fmt.Sprintf("权限提升失败: %v (尝试继续执行)\n", privErr))
 	} else {
 		output.WriteString("✓ 权限提升成功\n")
 	}
@@ -163,7 +163,7 @@ func (p *MiniDumpPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanR
 		// 创建错误信息文件
 		errorData := []byte(fmt.Sprintf("Memory dump failed for PID %d\nError: %v\nTimestamp: %s\n",
 			pid, err, time.Now().Format("2006-01-02 15:04:05")))
-		os.WriteFile(outputPath, errorData, 0644)
+		_ = os.WriteFile(outputPath, errorData, 0644)
 
 		return &ScanResult{
 			Success: false,
@@ -229,7 +229,7 @@ func (p *MiniDumpPlugin) isAdmin() bool {
 	if err != nil {
 		return false
 	}
-	defer windows.FreeSid(sid)
+	defer func() { _ = windows.FreeSid(sid) }()
 
 	token := windows.Token(0)
 	member, err := token.IsMember(sid)
@@ -326,7 +326,7 @@ func (pm *ProcessManager) elevatePrivileges() error {
 	if err != nil {
 		return fmt.Errorf("打开进程令牌失败: %w", err)
 	}
-	defer token.Close()
+	defer func() { _ = token.Close() }()
 
 	var tokenPrivileges TOKEN_PRIVILEGES
 
