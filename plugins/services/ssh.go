@@ -415,18 +415,6 @@ func (p *SSHPlugin) testCredential(ctx context.Context, info *common.HostInfo, c
 	}
 }
 
-// executeCommand 在SSH连接上执行命令
-func (p *SSHPlugin) executeCommand(client *ssh.Client, cmd string) (string, error) {
-	session, err := client.NewSession()
-	if err != nil {
-		return "", err
-	}
-	defer func() { _ = session.Close() }()
-
-	output, err := session.CombinedOutput(cmd)
-	return string(output), err
-}
-
 // identifyService 服务识别 - 不进行暴力破解时的功能
 func (p *SSHPlugin) identifyService(info *common.HostInfo) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)

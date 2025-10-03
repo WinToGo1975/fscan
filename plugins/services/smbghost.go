@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/shadow1ng/fscan/common"
@@ -193,62 +192,6 @@ func (p *SmbGhostPlugin) detectVulnerability(ctx context.Context, info *common.H
 	}
 
 	return false, nil
-}
-
-// gatherSystemInfo 收集系统信息
-func (p *SmbGhostPlugin) gatherSystemInfo(ctx context.Context, info *common.HostInfo) string {
-	addr := fmt.Sprintf("%s:445", info.Host)
-	timeout := time.Duration(common.Timeout) * time.Second
-
-	// WrapperTcpWithTimeout内部已包含发包限制检查
-	conn, err := common.WrapperTcpWithTimeout("tcp", addr, timeout)
-	if err != nil {
-		common.IncrementTCPFailedPacketCount()
-		return ""
-	}
-	common.IncrementTCPSuccessPacketCount()
-	defer func() { _ = conn.Close() }()
-
-	// 发送标准SMB协商请求获取系统信息
-	negotiateReq := []byte{
-		0x00, 0x00, 0x00, 0x85,
-		0xfe, 0x53, 0x4d, 0x42, 0x40, 0x00, 0x00, 0x00,
-		0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-		0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-		0x24, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00,
-		0x00, 0x00, 0x00, 0x00, 0x02, 0x02, 0x10, 0x02,
-		0x22, 0x02, 0x24, 0x02, 0x00, 0x03, 0x02, 0x03,
-		0x10, 0x03, 0x11, 0x03,
-	}
-
-	_ = conn.SetDeadline(time.Now().Add(timeout))
-	_, _ = conn.Write(negotiateReq)
-
-	buff := make([]byte, 1024)
-	n, err := conn.Read(buff)
-	if err != nil || n < 65 {
-		return ""
-	}
-
-	var sysInfo strings.Builder
-	sysInfo.WriteString("SMB服务检测成功\n")
-
-	// 解析SMB版本
-	if n >= 72 {
-		dialect := uint16(buff[70]) | uint16(buff[71])<<8
-		switch dialect {
-		case 0x0311:
-			sysInfo.WriteString("SMB版本: 3.1.1 (存在CVE-2020-0796风险)\n")
-		case 0x0302:
-			sysInfo.WriteString("SMB版本: 3.0.2\n")
-		case 0x0300:
-			sysInfo.WriteString("SMB版本: 3.0.0\n")
-		default:
-			sysInfo.WriteString(fmt.Sprintf("SMB版本: 未知 (0x%04x)\n", dialect))
-		}
-	}
-
-	return sysInfo.String()
 }
 
 // init 自动注册插件

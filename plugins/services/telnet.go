@@ -422,13 +422,6 @@ func (p *TelnetPlugin) testCredentialWithResult(ctx context.Context, info *commo
 	}
 }
 
-// testTelnetCredential 测试telnet凭据（保留用于向后兼容）
-func (p *TelnetPlugin) testTelnetCredential(ctx context.Context, info *common.HostInfo, cred plugins.Credential) bool {
-	// 转换为新的接口调用，保持向后兼容
-	result := p.testCredentialWithResult(ctx, info, cred)
-	return result != nil && result.Success
-}
-
 // performTelnetAuth 执行Telnet认证（优化版本）
 func (p *TelnetPlugin) performTelnetAuth(conn net.Conn, username, password string) bool {
 	buffer := make([]byte, 1024)
@@ -506,9 +499,9 @@ func (p *TelnetPlugin) performTelnetAuth(conn net.Conn, username, password strin
 		common.LogDebug(fmt.Sprintf("Telnet等待密码提示第%d次尝试", attempts))
 
 		_ = conn.SetReadDeadline(time.Now().Add(2 * time.Second))
-		n, err := conn.Read(buffer)
-		if err != nil {
-			common.LogDebug(fmt.Sprintf("Telnet密码提示第%d次读取失败: %v", attempts, err))
+		n, readErr := conn.Read(buffer)
+		if readErr != nil {
+			common.LogDebug(fmt.Sprintf("Telnet密码提示第%d次读取失败: %v", attempts, readErr))
 			time.Sleep(200 * time.Millisecond)
 			continue
 		}
@@ -528,7 +521,7 @@ func (p *TelnetPlugin) performTelnetAuth(conn net.Conn, username, password strin
 	}
 
 	if !passwordPromptReceived {
-		common.LogDebug(fmt.Sprintf("Telnet未检测到密码提示"))
+		common.LogDebug("Telnet未检测到密码提示")
 		return false
 	}
 
@@ -577,151 +570,6 @@ func (p *TelnetPlugin) performTelnetAuth(conn net.Conn, username, password strin
 	}
 
 	common.LogDebug(fmt.Sprintf("Telnet无法确定登录结果。最后一次响应: %s", p.cleanResponse(string(buffer[:0]))))
-	return false
-}
-
-// performSimpleTelnetAuth 执行简单的telnet认证（已废弃，使用performTelnetAuth）
-func (p *TelnetPlugin) performSimpleTelnetAuth(conn net.Conn, username, password string) bool {
-	// 为了向后兼容，调用新的认证函数
-	return p.performTelnetAuth(conn, username, password)
-}
-
-// performTelnetAuthLegacy 原有的认证实现逻辑（保留以备故障排除）
-func (p *TelnetPlugin) performTelnetAuthLegacy(conn net.Conn, username, password string) bool {
-	buffer := make([]byte, 1024)
-
-	// 处理IAC协商并等待真正的登录提示
-	loginPromptReceived := false
-	attempts := 0
-	maxAttempts := 10 // 最多尝试10次读取
-
-	for attempts < maxAttempts && !loginPromptReceived {
-		attempts++
-
-		// 设置较短的读取超时
-		_ = conn.SetReadDeadline(time.Now().Add(2 * time.Second))
-		n, err := conn.Read(buffer)
-		if err != nil {
-			common.LogDebug(fmt.Sprintf("第%d次读取失败: %v", attempts, err))
-			time.Sleep(200 * time.Millisecond)
-			continue
-		}
-
-		response := string(buffer[:n])
-
-		// 处理IAC协商
-		p.handleIACNegotiation(conn, buffer[:n])
-
-		// 清理响应
-		cleaned := p.cleanResponse(response)
-		common.LogDebug(fmt.Sprintf("第%d次响应[%s:%s]: %q -> %q", attempts, username, password, response, cleaned))
-
-		// 检查是否为shell提示符（无需认证）
-		if p.isShellPrompt(cleaned) {
-			common.LogDebug(fmt.Sprintf("检测到shell提示符，无需认证"))
-			return true
-		}
-
-		// 检查是否收到登录提示
-		if strings.Contains(strings.ToLower(cleaned), "login") ||
-			strings.Contains(strings.ToLower(cleaned), "username") ||
-			strings.Contains(cleaned, ":") { // 简单的提示符检测
-			loginPromptReceived = true
-			common.LogDebug(fmt.Sprintf("检测到登录提示"))
-			break
-		}
-
-		time.Sleep(200 * time.Millisecond)
-	}
-
-	if !loginPromptReceived {
-		common.LogDebug(fmt.Sprintf("未在%d次尝试中检测到登录提示", maxAttempts))
-		return false
-	}
-
-	// 发送用户名
-	common.LogDebug(fmt.Sprintf("发送用户名: %s", username))
-	_, err := conn.Write([]byte(username + "\r\n"))
-	if err != nil {
-		return false
-	}
-
-	// 等待密码提示
-	time.Sleep(500 * time.Millisecond)
-	passwordPromptReceived := false
-	attempts = 0
-
-	for attempts < 5 && !passwordPromptReceived {
-		attempts++
-
-		_ = conn.SetReadDeadline(time.Now().Add(2 * time.Second))
-		n, err := conn.Read(buffer)
-		if err != nil {
-			common.LogDebug(fmt.Sprintf("读取密码提示第%d次失败: %v", attempts, err))
-			time.Sleep(200 * time.Millisecond)
-			continue
-		}
-
-		response := string(buffer[:n])
-		cleaned := p.cleanResponse(response)
-		common.LogDebug(fmt.Sprintf("密码提示第%d次响应: %q -> %q", attempts, response, cleaned))
-
-		if strings.Contains(strings.ToLower(cleaned), "password") ||
-			strings.Contains(cleaned, ":") {
-			passwordPromptReceived = true
-			common.LogDebug(fmt.Sprintf("检测到密码提示"))
-			break
-		}
-
-		time.Sleep(200 * time.Millisecond)
-	}
-
-	if !passwordPromptReceived {
-		common.LogDebug(fmt.Sprintf("未检测到密码提示"))
-		return false
-	}
-
-	// 发送密码
-	common.LogDebug(fmt.Sprintf("发送密码: %s", password))
-	_, err = conn.Write([]byte(password + "\r\n"))
-	if err != nil {
-		return false
-	}
-
-	// 检查登录结果
-	time.Sleep(1000 * time.Millisecond)
-	attempts = 0
-
-	for attempts < 5 {
-		attempts++
-
-		_ = conn.SetReadDeadline(time.Now().Add(2 * time.Second))
-		n, err := conn.Read(buffer)
-		if err != nil {
-			common.LogDebug(fmt.Sprintf("读取登录结果第%d次失败: %v", attempts, err))
-			time.Sleep(200 * time.Millisecond)
-			continue
-		}
-
-		response := string(buffer[:n])
-		cleaned := p.cleanResponse(response)
-		common.LogDebug(fmt.Sprintf("登录结果第%d次响应: %q -> %q", attempts, response, cleaned))
-
-		// 检查登录成功或失败
-		if p.isLoginSuccess(cleaned) {
-			common.LogDebug(fmt.Sprintf("登录成功!"))
-			return true
-		}
-
-		if p.isLoginFailed(cleaned) {
-			common.LogDebug(fmt.Sprintf("登录失败!"))
-			return false
-		}
-
-		time.Sleep(200 * time.Millisecond)
-	}
-
-	common.LogDebug(fmt.Sprintf("无法确定登录结果"))
 	return false
 }
 
