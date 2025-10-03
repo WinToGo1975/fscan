@@ -92,17 +92,17 @@ func (p *Probe) fromString(data string) error {
 		common.LogDebug("处理行: " + line)
 		switch {
 		case strings.HasPrefix(line, "match "):
-			match, err := p.getMatch(line)
-			if err != nil {
-				common.LogDebug("解析match失败: " + err.Error())
+			match, matchErr := p.getMatch(line)
+			if matchErr != nil {
+				common.LogDebug("解析match失败: " + matchErr.Error())
 				continue
 			}
 			matchs = append(matchs, match)
 
 		case strings.HasPrefix(line, "softmatch "):
-			softMatch, err := p.getSoftMatch(line)
-			if err != nil {
-				common.LogDebug("解析softmatch失败: " + err.Error())
+			softMatch, matchErr := p.getSoftMatch(line)
+			if matchErr != nil {
+				common.LogDebug("解析softmatch失败: " + matchErr.Error())
 				continue
 			}
 			matchs = append(matchs, softMatch)

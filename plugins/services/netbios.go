@@ -162,9 +162,9 @@ func (p *NetBIOSPlugin) queryNetBIOSNames(host string) (*NetBIOSInfo, error) {
 		return nil, fmt.Errorf("连接NetBIOS名称服务失败: %w", err)
 	}
 	common.IncrementUDPPacketCount()
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
-	conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
+	_ = conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
 
 	_, err = conn.Write(queryPacket)
 	if err != nil {
@@ -188,9 +188,9 @@ func (p *NetBIOSPlugin) queryNetBIOSSession(host string) (*NetBIOSInfo, error) {
 	if err != nil {
 		return nil, fmt.Errorf("连接NetBIOS会话服务失败: %w", err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
-	conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
+	_ = conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
 
 	// 发送SMB协商数据包
 	smbNegotiate1 := []byte{

@@ -194,10 +194,10 @@ func (p *TelnetPlugin) testUnauthAccess(ctx context.Context, info *common.HostIn
 		common.LogDebug(fmt.Sprintf("Telnet连接失败: %s, 错误: %v", target, err))
 		return nil
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	common.LogDebug(fmt.Sprintf("Telnet连接成功: %s", target))
-	conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
+	_ = conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
 
 	common.LogDebug(fmt.Sprintf("Telnet读取初始响应: %s", target))
 	buffer := make([]byte, 1024)
@@ -399,9 +399,9 @@ func (p *TelnetPlugin) testCredentialWithResult(ctx context.Context, info *commo
 			Error:     err,
 		}
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
-	conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
+	_ = conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
 
 	common.LogDebug(fmt.Sprintf("Telnet开始认证流程: %s %s:%s", target, cred.Username, cred.Password))
 	if p.performTelnetAuth(conn, cred.Username, cred.Password) {
@@ -942,10 +942,10 @@ func (p *TelnetPlugin) identifyService(ctx context.Context, info *common.HostInf
 			Error:   err,
 		}
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	common.LogDebug(fmt.Sprintf("Telnet服务识别连接成功: %s", target))
-	conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
+	_ = conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
 
 	buffer := make([]byte, 2048) // 增大缓冲区
 	common.LogDebug(fmt.Sprintf("Telnet服务识别读取响应: %s", target))

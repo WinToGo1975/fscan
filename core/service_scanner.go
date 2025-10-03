@@ -249,7 +249,7 @@ func (s *ServiceScanStrategy) discoverTargets(hostInput string, baseInfo common.
 
 // shouldPerformLivenessCheck 判断是否需要执行存活性检测
 func (s *ServiceScanStrategy) shouldPerformLivenessCheck(hosts []string) bool {
-	return common.DisablePing == false && len(hosts) > 1
+	return !common.DisablePing && len(hosts) > 1
 }
 
 // discoverAlivePorts 发现存活的端口

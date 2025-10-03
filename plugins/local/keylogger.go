@@ -134,7 +134,7 @@ func (p *KeyloggerPlugin) checkOutputFilePermissions() error {
 	if err != nil {
 		return fmt.Errorf("无法创建输出文件 %s: %w", p.outputFile, err)
 	}
-	file.Close()
+	_ = file.Close()
 	return nil
 }
 
@@ -176,14 +176,14 @@ func (p *KeyloggerPlugin) saveKeysToFile() error {
 	if err != nil {
 		return fmt.Errorf("无法打开输出文件: %w", err)
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 
 	// 写入头部信息
-	header := fmt.Sprintf("=== 键盘记录日志 ===\n")
+	header := "=== 键盘记录日志 ===\n"
 	header += fmt.Sprintf("开始时间: %s\n", time.Now().Format("2006-01-02 15:04:05"))
 	header += fmt.Sprintf("平台: %s\n", runtime.GOOS)
 	header += fmt.Sprintf("捕获事件数: %d\n", len(p.keyBuffer))
-	header += fmt.Sprintf("========================\n\n")
+	header += "========================\n\n"
 
 	if _, err := file.WriteString(header); err != nil {
 		return fmt.Errorf("写入头部信息失败: %w", err)

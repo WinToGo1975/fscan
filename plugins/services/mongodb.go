@@ -386,7 +386,7 @@ func (p *MongoDBPlugin) checkMongoAuth(ctx context.Context, address string, pack
 	if err != nil {
 		return "", fmt.Errorf("连接失败: %w", err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	// 检查上下文是否已取消
 	select {

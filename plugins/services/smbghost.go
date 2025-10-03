@@ -161,7 +161,7 @@ func (p *SmbGhostPlugin) detectVulnerability(ctx context.Context, info *common.H
 		return false, fmt.Errorf("连接失败: %w", err)
 	}
 	common.IncrementTCPSuccessPacketCount()
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	// 设置连接超时
 	if err = conn.SetDeadline(time.Now().Add(timeout)); err != nil {
@@ -207,7 +207,7 @@ func (p *SmbGhostPlugin) gatherSystemInfo(ctx context.Context, info *common.Host
 		return ""
 	}
 	common.IncrementTCPSuccessPacketCount()
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	// 发送标准SMB协商请求获取系统信息
 	negotiateReq := []byte{
@@ -221,7 +221,7 @@ func (p *SmbGhostPlugin) gatherSystemInfo(ctx context.Context, info *common.Host
 		0x10, 0x03, 0x11, 0x03,
 	}
 
-	conn.SetDeadline(time.Now().Add(timeout))
+	_ = conn.SetDeadline(time.Now().Add(timeout))
 	conn.Write(negotiateReq)
 
 	buff := make([]byte, 1024)

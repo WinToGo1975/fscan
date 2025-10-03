@@ -64,7 +64,7 @@ func (p *SNMPPlugin) testCredential(ctx context.Context, info *common.HostInfo, 
 	if err != nil {
 		return false
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	packet := p.buildSNMPGetRequest(cred.Username, "1.3.6.1.2.1.1.1.0")
 
@@ -126,7 +126,7 @@ func (p *SNMPPlugin) identifyService(ctx context.Context, info *common.HostInfo)
 			Error:   err,
 		}
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	banner := "SNMP网络管理服务"
 	common.LogSuccess(fmt.Sprintf("SNMP %s %s", target, banner))

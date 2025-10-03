@@ -333,7 +333,7 @@ func (p *Neo4jPlugin) testUnauthorizedAccess(ctx context.Context, info *common.H
 		return nil
 	}
 	common.IncrementTCPSuccessPacketCount()
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	common.LogDebug(fmt.Sprintf("Neo4j未授权访问响应状态码: %s, 状态: %d", target, resp.StatusCode))
 
@@ -390,7 +390,7 @@ func (p *Neo4jPlugin) testCredential(ctx context.Context, info *common.HostInfo,
 		}
 	}
 	common.IncrementTCPSuccessPacketCount()
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	common.LogDebug(fmt.Sprintf("Neo4j HTTP响应状态码: %s, 状态: %d", target, resp.StatusCode))
 
@@ -454,7 +454,7 @@ func (p *Neo4jPlugin) identifyService(ctx context.Context, info *common.HostInfo
 		}
 	}
 	common.IncrementTCPSuccessPacketCount()
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	common.LogDebug(fmt.Sprintf("Neo4j服务识别响应状态码: %s, 状态: %d", target, resp.StatusCode))
 

@@ -78,7 +78,7 @@ func (p *Socks5ProxyPlugin) startSocks5Server(ctx context.Context, port int) err
 	if err != nil {
 		return fmt.Errorf("监听端口失败: %w", err)
 	}
-	defer listener.Close()
+	defer func() { _ = listener.Close() }()
 
 	p.listener = listener
 	common.LogSuccess(fmt.Sprintf("SOCKS5代理服务器已在 127.0.0.1:%d 上启动", port))
@@ -101,7 +101,7 @@ func (p *Socks5ProxyPlugin) startSocks5Server(ctx context.Context, port int) err
 
 		// 设置监听器超时，以便能响应上下文取消
 		if tcpListener, ok := listener.(*net.TCPListener); ok {
-			tcpListener.SetDeadline(time.Now().Add(1 * time.Second))
+			_ = tcpListener.SetDeadline(time.Now().Add(1 * time.Second))
 		}
 
 		conn, err := listener.Accept()
@@ -122,7 +122,7 @@ func (p *Socks5ProxyPlugin) startSocks5Server(ctx context.Context, port int) err
 
 // handleClient 处理客户端连接
 func (p *Socks5ProxyPlugin) handleClient(clientConn net.Conn) {
-	defer clientConn.Close()
+	defer func() { _ = clientConn.Close() }()
 
 	// SOCKS5握手阶段
 	if err := p.handleSocks5Handshake(clientConn); err != nil {
@@ -136,7 +136,7 @@ func (p *Socks5ProxyPlugin) handleClient(clientConn net.Conn) {
 		common.LogError(fmt.Sprintf("SOCKS5请求处理失败: %v", err))
 		return
 	}
-	defer targetConn.Close()
+	defer func() { _ = targetConn.Close() }()
 
 	common.LogSuccess("建立SOCKS5代理连接")
 
@@ -184,7 +184,7 @@ func (p *Socks5ProxyPlugin) handleSocks5Request(clientConn net.Conn) (net.Conn, 
 	if cmd != 0x01 { // 只支持CONNECT命令
 		// 发送不支持的命令响应
 		response := []byte{0x05, 0x07, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}
-		clientConn.Write(response)
+		_, _ = clientConn.Write(response)
 		return nil, fmt.Errorf("不支持的命令: %d", cmd)
 	}
 
@@ -220,7 +220,7 @@ func (p *Socks5ProxyPlugin) handleSocks5Request(clientConn net.Conn) (net.Conn, 
 	default:
 		// 发送不支持的地址类型响应
 		response := []byte{0x05, 0x08, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}
-		clientConn.Write(response)
+		_, _ = clientConn.Write(response)
 		return nil, fmt.Errorf("不支持的地址类型: %d", addrType)
 	}
 
@@ -230,7 +230,7 @@ func (p *Socks5ProxyPlugin) handleSocks5Request(clientConn net.Conn) (net.Conn, 
 	if err != nil {
 		// 发送连接失败响应
 		response := []byte{0x05, 0x05, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}
-		clientConn.Write(response)
+		_, _ = clientConn.Write(response)
 		return nil, fmt.Errorf("连接目标服务器失败: %w", err)
 	}
 
@@ -247,7 +247,7 @@ func (p *Socks5ProxyPlugin) handleSocks5Request(clientConn net.Conn) (net.Conn, 
 
 	_, err = clientConn.Write(response)
 	if err != nil {
-		targetConn.Close()
+		_ = targetConn.Close()
 		return nil, fmt.Errorf("发送成功响应失败: %w", err)
 	}
 
@@ -263,14 +263,14 @@ func (p *Socks5ProxyPlugin) relayData(clientConn, targetConn net.Conn) {
 	go func() {
 		defer func() { done <- struct{}{} }()
 		io.Copy(targetConn, clientConn)
-		targetConn.Close()
+		_ = targetConn.Close()
 	}()
 
 	// 目标服务器到客户端
 	go func() {
 		defer func() { done <- struct{}{} }()
 		io.Copy(clientConn, targetConn)
-		clientConn.Close()
+		_ = clientConn.Close()
 	}()
 
 	// 等待其中一个方向完成

@@ -344,8 +344,8 @@ func TestTXTWriter_ClosedWriter(t *testing.T) {
 	}
 
 	// 先关闭 writer
-	if err := writer.Close(); err != nil {
-		t.Fatalf("Close()失败: %v", err)
+	if closeErr := writer.Close(); closeErr != nil {
+		t.Fatalf("Close()失败: %v", closeErr)
 	}
 
 	// 尝试写入已关闭的 writer
@@ -1504,13 +1504,13 @@ func TestManager_Close(t *testing.T) {
 	}
 
 	// 第一次Close应该成功
-	if err := manager.Close(); err != nil {
-		t.Errorf("第一次Close失败: %v", err)
+	if closeErr := manager.Close(); closeErr != nil {
+		t.Errorf("第一次Close失败: %v", closeErr)
 	}
 
 	// 第二次Close应该也成功（幂等性）
-	if err := manager.Close(); err != nil {
-		t.Errorf("第二次Close失败: %v", err)
+	if closeErr := manager.Close(); closeErr != nil {
+		t.Errorf("第二次Close失败: %v", closeErr)
 	}
 
 	// Close后Save应该返回错误

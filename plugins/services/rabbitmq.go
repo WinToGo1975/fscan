@@ -335,11 +335,11 @@ func (p *RabbitMQPlugin) testAMQPProtocol(ctx context.Context, info *common.Host
 			Error:   err,
 		}
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	common.LogDebug(fmt.Sprintf("RabbitMQ TCP连接成功，设置超时: %s", target))
 	// 设置超时
-	conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
+	_ = conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
 
 	common.LogDebug(fmt.Sprintf("RabbitMQ发送AMQP协议头: %s", target))
 	// 发送AMQP协议头请求 (AMQP 0-9-1)
@@ -496,7 +496,7 @@ func (p *RabbitMQPlugin) testCredentialHTTP(ctx context.Context, info *common.Ho
 		}
 	}
 	common.IncrementTCPSuccessPacketCount()
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	common.LogDebug(fmt.Sprintf("RabbitMQ HTTP响应状态: %s %s:%s, 状态码: %d", target, cred.Username, cred.Password, resp.StatusCode))
 
@@ -550,7 +550,7 @@ func (p *RabbitMQPlugin) testUnauthorizedAccess(ctx context.Context, info *commo
 		common.LogDebug(fmt.Sprintf("RabbitMQ无认证访问失败: %s, 错误: %v", target, err))
 	} else {
 		common.IncrementTCPSuccessPacketCount()
-		defer resp.Body.Close()
+		defer func() { _ = resp.Body.Close() }()
 
 		if resp.StatusCode == 200 {
 			common.LogDebug(fmt.Sprintf("RabbitMQ检测到未授权访问: %s", target))
@@ -671,7 +671,7 @@ func (p *RabbitMQPlugin) testManagementInterface(ctx context.Context, info *comm
 		}
 	}
 	common.IncrementTCPSuccessPacketCount()
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	common.LogDebug(fmt.Sprintf("RabbitMQ管理界面响应状态: %s, 状态码: %d", target, resp.StatusCode))
 

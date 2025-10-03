@@ -77,7 +77,7 @@ func (p *ForwardShellPlugin) startForwardShellServer(ctx context.Context, port i
 	if err != nil {
 		return fmt.Errorf("监听端口失败: %w", err)
 	}
-	defer listener.Close()
+	defer func() { _ = listener.Close() }()
 
 	p.listener = listener
 	common.LogSuccess(fmt.Sprintf("正向Shell服务器已在 0.0.0.0:%d 上启动", port))
@@ -98,7 +98,7 @@ func (p *ForwardShellPlugin) startForwardShellServer(ctx context.Context, port i
 
 		// 设置监听器超时
 		if tcpListener, ok := listener.(*net.TCPListener); ok {
-			tcpListener.SetDeadline(time.Now().Add(1 * time.Second))
+			_ = tcpListener.SetDeadline(time.Now().Add(1 * time.Second))
 		}
 
 		conn, err := listener.Accept()
@@ -118,11 +118,11 @@ func (p *ForwardShellPlugin) startForwardShellServer(ctx context.Context, port i
 
 // handleClient 处理客户端连接
 func (p *ForwardShellPlugin) handleClient(clientConn net.Conn) {
-	defer clientConn.Close()
+	defer func() { _ = clientConn.Close() }()
 
 	// 发送欢迎信息
 	welcome := fmt.Sprintf("FScan Forward Shell - %s\nType 'exit' to disconnect\n\n", runtime.GOOS)
-	clientConn.Write([]byte(welcome))
+	_, _ = clientConn.Write([]byte(welcome))
 
 	// 创建命令处理器
 	scanner := bufio.NewScanner(clientConn)
@@ -135,7 +135,7 @@ func (p *ForwardShellPlugin) handleClient(clientConn net.Conn) {
 		}
 
 		if command == "exit" {
-			clientConn.Write([]byte("Goodbye!\n"))
+			_, _ = clientConn.Write([]byte("Goodbye!\n"))
 			break
 		}
 
@@ -159,7 +159,7 @@ func (p *ForwardShellPlugin) executeCommand(conn net.Conn, command string) {
 	case "linux", "darwin":
 		cmd = exec.Command("/bin/sh", "-c", command)
 	default:
-		conn.Write([]byte(fmt.Sprintf("不支持的平台: %s\n", runtime.GOOS)))
+		_, _ = conn.Write([]byte(fmt.Sprintf("不支持的平台: %s\n", runtime.GOOS)))
 		return
 	}
 
@@ -172,28 +172,28 @@ func (p *ForwardShellPlugin) executeCommand(conn net.Conn, command string) {
 	output, err := cmd.CombinedOutput()
 
 	if ctx.Err() == context.DeadlineExceeded {
-		conn.Write([]byte("命令执行超时\n"))
+		_, _ = conn.Write([]byte("命令执行超时\n"))
 		return
 	}
 
 	if err != nil {
-		conn.Write([]byte(fmt.Sprintf("命令执行失败: %v\n", err)))
+		_, _ = conn.Write([]byte(fmt.Sprintf("命令执行失败: %v\n", err)))
 		return
 	}
 
 	// 发送命令输出
 	if len(output) == 0 {
-		conn.Write([]byte("(命令执行成功，无输出)\n"))
+		_, _ = conn.Write([]byte("(命令执行成功，无输出)\n"))
 	} else {
-		conn.Write(output)
+		_, _ = conn.Write(output)
 		if !strings.HasSuffix(string(output), "\n") {
-			conn.Write([]byte("\n"))
+			_, _ = conn.Write([]byte("\n"))
 		}
 	}
 
 	// 发送命令提示符
 	prompt := p.getPrompt()
-	conn.Write([]byte(prompt))
+	_, _ = conn.Write([]byte(prompt))
 }
 
 // getPrompt 获取平台特定的命令提示符

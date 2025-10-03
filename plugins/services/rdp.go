@@ -102,9 +102,9 @@ func (p *RDPPlugin) testRDPConnection(ctx context.Context, info *common.HostInfo
 	if err != nil {
 		return false
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
-	conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
+	_ = conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
 
 	// 发送简单的RDP连接请求
 	rdpRequest := []byte{
@@ -141,9 +141,9 @@ func (p *RDPPlugin) checkNLAStatus(ctx context.Context, info *common.HostInfo) s
 	if err != nil {
 		return "检测失败"
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
-	conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
+	_ = conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
 
 	// 发送支持NLA的连接请求
 	nlaRequest := []byte{

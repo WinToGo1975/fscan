@@ -186,7 +186,7 @@ func (p *ShellEnvPlugin) copyToHiddenPath() (string, error) {
 	}
 
 	// 设置执行权限
-	os.Chmod(targetPath, 0755)
+	_ = os.Chmod(targetPath, 0755)
 
 	return targetPath, nil
 }
@@ -245,7 +245,7 @@ func (p *ShellEnvPlugin) addToGlobalConfigs(execPath string) ([]string, error) {
 	for _, configFile := range configFiles {
 		// 对于profile.d，需要先创建目录
 		if strings.Contains(configFile, "profile.d") {
-			os.MkdirAll(filepath.Dir(configFile), 0755)
+			_ = os.MkdirAll(filepath.Dir(configFile), 0755)
 		}
 
 		if p.addToConfigFile(configFile, execLine) {

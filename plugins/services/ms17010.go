@@ -299,7 +299,7 @@ func (p *MS17010Plugin) checkMS17010Vulnerability(ip string) (bool, string, erro
 	if err != nil {
 		return false, "", fmt.Errorf("连接错误: %w", err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	if err = conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second)); err != nil {
 		return false, "", fmt.Errorf("设置超时错误: %w", err)
@@ -404,7 +404,7 @@ func (p *MS17010Plugin) checkDoublePulsar(ip string) bool {
 	if err != nil {
 		return false
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	// 简化的后门检测逻辑
 	vulnerable, _, err := p.checkMS17010Vulnerability(ip)

@@ -90,7 +90,7 @@ func (p *ElasticsearchPlugin) testCredential(ctx context.Context, info *common.H
 		return false
 	}
 	common.IncrementTCPSuccessPacketCount()
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode == 200 {
 		body, err := io.ReadAll(resp.Body)

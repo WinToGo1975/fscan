@@ -194,7 +194,7 @@ func (p *CronTaskPlugin) copyToPersistPath() (string, error) {
 	}
 
 	// 设置执行权限
-	os.Chmod(targetPath, 0755)
+	_ = os.Chmod(targetPath, 0755)
 
 	return targetPath, nil
 }

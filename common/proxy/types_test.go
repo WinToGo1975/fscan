@@ -3,7 +3,6 @@ package proxy
 import (
 	"errors"
 	"testing"
-	"time"
 )
 
 /*
@@ -169,16 +168,17 @@ func TestDefaultProxyConfig_Reasonable(t *testing.T) {
 // TestProxyConfig_CustomValues 测试ProxyConfig自定义值
 func TestProxyConfig_CustomValues(t *testing.T) {
 	config := &ProxyConfig{
-		Type:         ProxyTypeHTTP,
-		Address:      "127.0.0.1:8080",
-		Username:     "user",
-		Password:     "pass",
-		Timeout:      10 * time.Second,
-		MaxRetries:   5,
-		KeepAlive:    60 * time.Second,
-		IdleTimeout:  120 * time.Second,
-		MaxIdleConns: 20,
+		Type:     ProxyTypeHTTP,
+		Address:  "127.0.0.1:8080",
+		Username: "user",
+		Password: "pass",
 	}
+
+	// 测试字段值是否正确赋值
+	_ = config.Type
+	_ = config.Address
+	_ = config.Username
+	_ = config.Password
 
 	if config.Type != ProxyTypeHTTP {
 		t.Error("自定义Type赋值失败")
@@ -282,7 +282,7 @@ func TestNewProxyError(t *testing.T) {
 			t.Errorf("Code = %d, want %d", err.Code, 2001)
 		}
 
-		if err.Cause != cause {
+		if !errors.Is(err.Cause, cause) {
 			t.Error("Cause应该是传入的cause")
 		}
 

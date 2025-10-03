@@ -52,10 +52,10 @@ func (p *FindNetPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanRe
 			Error:   fmt.Errorf("连接RPC端口失败: %w", err),
 		}
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	// 设置超时
-	conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
+	_ = conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
 
 	// 执行RPC网络发现
 	networkInfo, err := p.performNetworkDiscovery(conn)

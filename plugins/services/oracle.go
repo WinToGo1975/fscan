@@ -598,7 +598,7 @@ func (p *OraclePlugin) testUnauthorizedAccess(ctx context.Context, info *common.
 		common.LogDebug(fmt.Sprintf("Oracle未授权检测结论: 服务不可达，返回null"))
 		return nil
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	common.LogDebug(fmt.Sprintf("Oracle TCP连接成功: %s", target))
 	common.LogDebug(fmt.Sprintf("Oracle检测到Oracle服务在端口%s上运行", info.Ports))
 
@@ -696,7 +696,7 @@ func (p *OraclePlugin) identifyService(ctx context.Context, info *common.HostInf
 			Error:   err,
 		}
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	common.LogDebug(fmt.Sprintf("Oracle TCP连接成功，服务可能存在: %s", target))
 	common.LogDebug(fmt.Sprintf("Oracle TCP成功包计数器增加"))
 

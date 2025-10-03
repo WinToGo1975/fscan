@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"sort"
 	"strings"
 
 	"github.com/shadow1ng/fscan/common"
@@ -120,38 +119,6 @@ func (p *EnvInfoPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanRe
 		Output:  output.String(),
 		Error:   nil,
 	}
-}
-
-// getAllEnvsByPrefix 获取指定前缀的环境变量 - 实用工具
-func (p *EnvInfoPlugin) getAllEnvsByPrefix(prefix string) map[string]string {
-	result := make(map[string]string)
-	prefix = strings.ToUpper(prefix)
-
-	for _, env := range os.Environ() {
-		parts := strings.SplitN(env, "=", 2)
-		if len(parts) == 2 {
-			envName := strings.ToUpper(parts[0])
-			if strings.HasPrefix(envName, prefix) {
-				result[parts[0]] = parts[1]
-			}
-		}
-	}
-
-	return result
-}
-
-// getSortedEnvNames 获取排序后的环境变量名列表
-func (p *EnvInfoPlugin) getSortedEnvNames() []string {
-	var names []string
-	for _, env := range os.Environ() {
-		parts := strings.SplitN(env, "=", 2)
-		if len(parts) >= 1 {
-			names = append(names, parts[0])
-		}
-	}
-
-	sort.Strings(names)
-	return names
 }
 
 // 注册插件

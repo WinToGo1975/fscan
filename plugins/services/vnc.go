@@ -228,10 +228,10 @@ func (p *VNCPlugin) testCredentialWithGoVNC(ctx context.Context, info *common.Ho
 			Error:     err,
 		}
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	// 设置连接超时
-	conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
+	_ = conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
 
 	config := &vnc.ClientConfig{
 		Auth: []vnc.ClientAuth{
@@ -250,7 +250,7 @@ func (p *VNCPlugin) testCredentialWithGoVNC(ctx context.Context, info *common.Ho
 			Error:     err,
 		}
 	}
-	defer client.Close()
+	defer func() { _ = client.Close() }()
 
 	common.LogDebug(fmt.Sprintf("VNC认证成功(go-vnc): %s 密码: %s", target, cred.Password))
 	return &VNCTestResult{

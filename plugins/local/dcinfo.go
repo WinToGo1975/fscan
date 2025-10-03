@@ -66,7 +66,7 @@ func (p *DCInfoPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanRes
 	}
 	defer func() {
 		if domainConn.LDAPConn != nil {
-			domainConn.LDAPConn.Close()
+			_ = domainConn.LDAPConn.Close()
 		}
 	}()
 
@@ -293,7 +293,7 @@ func (p *DCInfoPlugin) connectToLDAP(dcHost, domain string) (*ldap.Conn, string,
 	if err != nil {
 		return nil, "", fmt.Errorf("创建SSPI客户端失败: %w", err)
 	}
-	defer ldapClient.Close()
+	defer func() { _ = ldapClient.Close() }()
 
 	// 尝试连接
 	var conn *ldap.Conn
@@ -304,14 +304,14 @@ func (p *DCInfoPlugin) connectToLDAP(dcHost, domain string) (*ldap.Conn, string,
 	if err != nil {
 		lastError = err
 		// 尝试使用IPv4地址
-		ipv4, err := p.resolveIPv4(dcHost)
-		if err == nil {
+		ipv4, resolveErr := p.resolveIPv4(dcHost)
+		if resolveErr == nil {
 			conn, err = ldap.DialURL(fmt.Sprintf("ldap://%s:389", ipv4))
 			if err != nil {
 				lastError = err
 			}
 		} else {
-			lastError = err
+			lastError = resolveErr
 		}
 	}
 
@@ -322,14 +322,14 @@ func (p *DCInfoPlugin) connectToLDAP(dcHost, domain string) (*ldap.Conn, string,
 	// 使用GSSAPI进行绑定
 	err = conn.GSSAPIBind(ldapClient, fmt.Sprintf("ldap/%s", dcHost), "")
 	if err != nil {
-		conn.Close()
+		_ = conn.Close()
 		return nil, "", fmt.Errorf("GSSAPI绑定失败: %w", err)
 	}
 
 	// 获取BaseDN
 	baseDN, err := p.getBaseDN(conn, domain)
 	if err != nil {
-		conn.Close()
+		_ = conn.Close()
 		return nil, "", err
 	}
 

@@ -102,7 +102,7 @@ func (w *WebPortDetector) tryHTTP(client *http.Client, host string, port int, pr
 	if err != nil {
 		return false
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	// 简单有效的判断：有HTTP状态码就是Web服务
 	return resp.StatusCode > 0 && resp.StatusCode < 600

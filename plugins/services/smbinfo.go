@@ -49,9 +49,9 @@ func (p *SMBInfoPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanRe
 			Error:   fmt.Errorf("连接失败: %w", err),
 		}
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
-	conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
+	_ = conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
 
 	// 执行SMB信息收集
 	smbInfo, err := p.collectSMBInfo(conn, target)

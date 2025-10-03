@@ -87,7 +87,8 @@ func EnhancedPortScan(hosts []string, ports string, timeout int64) []string {
 	// 收集结果
 	var aliveAddrs []string
 	aliveMap.Range(func(key, _ interface{}) bool {
-		aliveAddrs = append(aliveAddrs, key.(string))
+		addr, _ := key.(string) // Type assertion, bool check not needed
+		aliveAddrs = append(aliveAddrs, addr)
 		return true
 	})
 
@@ -219,7 +220,7 @@ func scanSinglePort(host string, port int, addr string, timeout time.Duration, c
 	// 记录开放端口（先记录到内存，延迟输出直到服务识别完成）
 	atomic.AddInt64(count, 1)
 	aliveMap.Store(addr, struct{}{})
-	common.SaveResult(&output.ScanResult{
+	_ = common.SaveResult(&output.ScanResult{
 		Time:    time.Now(),
 		Type:    output.TypePort,
 		Target:  host,
@@ -261,7 +262,7 @@ func scanSinglePort(host string, port int, addr string, timeout time.Duration, c
 		}
 
 		// 保存服务结果
-		common.SaveResult(&output.ScanResult{
+		_ = common.SaveResult(&output.ScanResult{
 			Time:    time.Now(),
 			Type:    output.TypeService,
 			Target:  host,
@@ -309,7 +310,7 @@ func tryHTTPFallbackDetection(host string, port int, addr string) bool {
 		"is_web":      true,
 		"detected_by": "http_probe",
 	}
-	common.SaveResult(&output.ScanResult{
+	_ = common.SaveResult(&output.ScanResult{
 		Time:    time.Now(),
 		Type:    output.TypeService,
 		Target:  host,

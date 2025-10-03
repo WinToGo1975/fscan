@@ -221,9 +221,9 @@ func TestGenIdentifier_EdgeCases(t *testing.T) {
 		}()
 
 		// 这些调用在修复前会panic，修复后不应panic
-		genIdentifier("")
-		genIdentifier("1")
-		genIdentifier("ab")
+		_, _ = genIdentifier("")
+		_, _ = genIdentifier("1")
+		_, _ = genIdentifier("ab")
 	})
 }
 

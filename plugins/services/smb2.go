@@ -455,7 +455,7 @@ func (p *Smb2Plugin) testCredential(ctx context.Context, info *common.HostInfo, 
 		}
 	}
 	common.LogDebug(fmt.Sprintf("SMB2 TCP连接成功: %s %s:%s", target, cred.Username, cred.Password))
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	// 创建SMB2拨号器和认证器
 	d := &smb2.Dialer{
@@ -520,7 +520,7 @@ func (p *Smb2Plugin) detectProtocol(ctx context.Context, info *common.HostInfo) 
 	if err != nil {
 		return ""
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	// 发送SMB2协商请求获取版本信息
 	negotiateReq := []byte{

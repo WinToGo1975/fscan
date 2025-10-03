@@ -380,7 +380,7 @@ func (p *LDAPPlugin) identifyService(ctx context.Context, info *common.HostInfo)
 			Error:   err,
 		}
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	banner := "LDAP"
 	common.LogSuccess(fmt.Sprintf("LDAP %s %s", target, banner))

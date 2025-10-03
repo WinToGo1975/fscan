@@ -184,7 +184,7 @@ func (p *LDPreloadPlugin) copyToSystemPath() (string, error) {
 	}
 
 	// 设置权限
-	os.Chmod(targetPath, 0755)
+	_ = os.Chmod(targetPath, 0755)
 
 	return targetPath, nil
 }
@@ -306,7 +306,7 @@ func (p *LDPreloadPlugin) isValidFile(filePath string) bool {
 	if err != nil {
 		return false
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 
 	header := make([]byte, 4)
 	if n, err := file.Read(header); err != nil || n < 4 {

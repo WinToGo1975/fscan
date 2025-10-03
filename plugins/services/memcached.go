@@ -319,7 +319,7 @@ func (p *MemcachedPlugin) testUnauthorizedAccess(ctx context.Context, info *comm
 		common.LogDebug(fmt.Sprintf("Memcached未授权访问连接失败: %s", target))
 		return nil
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	common.LogDebug(fmt.Sprintf("Memcached测试基本命令(未授权): %s", target))
 	if p.testBasicCommand(conn) {
@@ -387,7 +387,7 @@ func (p *MemcachedPlugin) connectToMemcached(ctx context.Context, info *common.H
 	}
 	common.LogDebug(fmt.Sprintf("Memcached TCP连接成功: %s", target))
 
-	conn.SetDeadline(time.Now().Add(timeout))
+	_ = conn.SetDeadline(time.Now().Add(timeout))
 
 	return conn
 }
@@ -435,7 +435,7 @@ func (p *MemcachedPlugin) identifyService(ctx context.Context, info *common.Host
 			Error:   fmt.Errorf("无法连接到Memcached服务"),
 		}
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	banner := "Memcached"
 	common.LogDebug(fmt.Sprintf("Memcached测试基本命令进行服务识别: %s", target))

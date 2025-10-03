@@ -341,7 +341,7 @@ func (p *MySQLPlugin) identifyService(info *common.HostInfo) *ScanResult {
 			Error:   err,
 		}
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	if banner := p.readMySQLBanner(conn); banner != "" {
 		common.LogSuccess(fmt.Sprintf("MySQL %s %s", target, banner))

@@ -391,7 +391,7 @@ func (p *KafkaPlugin) identifyService(ctx context.Context, info *common.HostInfo
 		}
 	}
 	common.IncrementTCPSuccessPacketCount()
-	defer client.Close()
+	defer func() { _ = client.Close() }()
 
 	banner := "Kafka"
 	common.LogSuccess(fmt.Sprintf("Kafka %s %s", target, banner))

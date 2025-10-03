@@ -371,7 +371,7 @@ func (p *SMTPPlugin) testAnonymousAccess(ctx context.Context, info *common.HostI
 		common.LogDebug(fmt.Sprintf("SMTP匿名访问连接失败: %s, 错误: %v", target, err))
 		return nil
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	client, err := smtp.NewClient(conn, info.Host)
 	if err != nil {
@@ -420,7 +420,7 @@ func (p *SMTPPlugin) testOpenRelay(ctx context.Context, info *common.HostInfo) *
 		common.LogDebug(fmt.Sprintf("SMTP开放中继连接失败: %s, 错误: %v", target, err))
 		return nil
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	client, err := smtp.NewClient(conn, info.Host)
 	if err != nil {
@@ -470,9 +470,9 @@ func (p *SMTPPlugin) testVRFYCommand(ctx context.Context, info *common.HostInfo)
 		common.LogDebug(fmt.Sprintf("SMTP VRFY检测连接失败: %s, 错误: %v", target, err))
 		return nil
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
-	conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
+	_ = conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
 
 	// 发送基本SMTP握手
 	common.LogDebug(fmt.Sprintf("SMTP VRFY检测发送握手: %s", target))
@@ -543,9 +543,9 @@ func (p *SMTPPlugin) testEXPNCommand(ctx context.Context, info *common.HostInfo)
 		common.LogDebug(fmt.Sprintf("SMTP EXPN检测连接失败: %s, 错误: %v", target, err))
 		return nil
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
-	conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
+	_ = conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
 
 	// 发送基本SMTP握手
 	common.LogDebug(fmt.Sprintf("SMTP EXPN检测发送握手: %s", target))
@@ -629,11 +629,11 @@ func (p *SMTPPlugin) testCredentialWithResult(ctx context.Context, info *common.
 			Error:     err,
 		}
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	// 设置读写超时
 	common.LogDebug(fmt.Sprintf("SMTP设置连接超时: %s %s:%s", target, cred.Username, cred.Password))
-	conn.SetDeadline(time.Now().Add(timeout))
+	_ = conn.SetDeadline(time.Now().Add(timeout))
 
 	common.LogDebug(fmt.Sprintf("SMTP创建客户端: %s %s:%s", target, cred.Username, cred.Password))
 	client, err := smtp.NewClient(conn, info.Host)
@@ -646,7 +646,7 @@ func (p *SMTPPlugin) testCredentialWithResult(ctx context.Context, info *common.
 			Error:     err,
 		}
 	}
-	defer client.Close()
+	defer func() { _ = client.Close() }()
 
 	// 如果有用户名密码，则尝试认证
 	if cred.Username != "" {
@@ -697,7 +697,7 @@ func (p *SMTPPlugin) getServerInfo(ctx context.Context, info *common.HostInfo) s
 		common.LogDebug(fmt.Sprintf("SMTP服务器信息连接失败: %s, 错误: %v", target, err))
 		return ""
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	common.LogDebug(fmt.Sprintf("SMTP服务器信息连接成功，读取响应: %s", target))
 	conn.SetReadDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
@@ -744,7 +744,7 @@ func (p *SMTPPlugin) identifyService(ctx context.Context, info *common.HostInfo)
 				Error:   err,
 			}
 		}
-		defer conn.Close()
+		defer func() { _ = conn.Close() }()
 		banner = "SMTP邮件服务"
 		common.LogDebug(fmt.Sprintf("SMTP服务识别成功(简单连接): %s, banner: %s", target, banner))
 	}

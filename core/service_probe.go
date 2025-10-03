@@ -525,7 +525,7 @@ func (i *Info) handleNoMatch(response []byte, result *Result, softFound bool, so
 
 // Connect 发送数据并获取响应
 func (i *Info) Connect(msg []byte) []byte {
-	i.Write(msg)
+	_ = i.Write(msg)
 	reply, _ := i.Read()
 	return reply
 }
@@ -539,7 +539,7 @@ func (i *Info) Write(msg []byte) error {
 	}
 
 	// 设置写入超时
-	i.Conn.SetWriteDeadline(time.Now().Add(time.Second * time.Duration(WrTimeout)))
+	_ = i.Conn.SetWriteDeadline(time.Now().Add(time.Second * time.Duration(WrTimeout)))
 
 	// 写入数据
 	_, err := i.Conn.Write(msg)
@@ -547,7 +547,7 @@ func (i *Info) Write(msg []byte) error {
 		// 关闭旧连接并清理
 		oldConn := i.Conn
 		i.Conn = nil
-		oldConn.Close()
+		_ = oldConn.Close()
 
 		// 尝试重新连接 - 支持SOCKS5代理
 		newConn, retryErr := common.WrapperTcpWithTimeout("tcp", fmt.Sprintf("%s:%d", i.Address, i.Port), time.Duration(6)*time.Second)
@@ -557,12 +557,12 @@ func (i *Info) Write(msg []byte) error {
 
 		// 设置新连接并重试写入
 		i.Conn = newConn
-		i.Conn.SetWriteDeadline(time.Now().Add(time.Second * time.Duration(WrTimeout)))
+		_ = i.Conn.SetWriteDeadline(time.Now().Add(time.Second * time.Duration(WrTimeout)))
 		_, err = i.Conn.Write(msg)
 
 		// 如果重试写入失败，清理新连接
 		if err != nil {
-			i.Conn.Close()
+			_ = i.Conn.Close()
 			i.Conn = nil
 		}
 	}
@@ -582,7 +582,7 @@ func (i *Info) Read() ([]byte, error) {
 	}
 
 	// 设置读取超时
-	i.Conn.SetReadDeadline(time.Now().Add(time.Second * time.Duration(WrTimeout)))
+	_ = i.Conn.SetReadDeadline(time.Now().Add(time.Second * time.Duration(WrTimeout)))
 
 	// 读取数据
 	result, err := readFromConn(i.Conn)

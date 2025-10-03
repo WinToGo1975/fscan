@@ -440,7 +440,7 @@ func (p *SSHPlugin) identifyService(info *common.HostInfo) *ScanResult {
 			Error:   err,
 		}
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	// 读取SSH Banner
 	if banner := p.readSSHBanner(conn); banner != "" {

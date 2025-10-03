@@ -348,7 +348,7 @@ func (p *RsyncPlugin) testUnauthorizedAccess(ctx context.Context, info *common.H
 		common.LogDebug(fmt.Sprintf("Rsync未授权检测连接失败: %s", target))
 		return nil
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	common.LogDebug(fmt.Sprintf("Rsync连接成功，开始获取模块列表: %s", target))
 	modules := p.getModules(conn)
@@ -389,7 +389,7 @@ func (p *RsyncPlugin) testCredentialWithResult(ctx context.Context, info *common
 			Error:     fmt.Errorf("无法连接到Rsync服务"),
 		}
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	common.LogDebug(fmt.Sprintf("Rsync连接成功，开始认证测试: %s %s:%s", target, cred.Username, cred.Password))
 
@@ -443,7 +443,7 @@ func (p *RsyncPlugin) connectToRsync(ctx context.Context, info *common.HostInfo)
 	}
 	common.LogDebug(fmt.Sprintf("RsyncTCP连接成功: %s", target))
 
-	conn.SetDeadline(time.Now().Add(timeout))
+	_ = conn.SetDeadline(time.Now().Add(timeout))
 	common.LogDebug(fmt.Sprintf("Rsync连接超时设置成功: %s, 超时: %v", target, timeout))
 	return conn
 }
@@ -513,7 +513,7 @@ func (p *RsyncPlugin) identifyService(ctx context.Context, info *common.HostInfo
 			Error:   fmt.Errorf("无法连接到Rsync服务"),
 		}
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	common.LogDebug(fmt.Sprintf("Rsync连接成功，开始协议检测: %s", target))
 	timeout := time.Duration(common.Timeout) * time.Second

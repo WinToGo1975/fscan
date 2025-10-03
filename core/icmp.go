@@ -81,7 +81,7 @@ func handleAliveHosts(chanHosts chan string, hostslist []string, isPing bool, al
 					"protocol": protocol,
 				},
 			}
-			common.SaveResult(result)
+			_ = common.SaveResult(result)
 
 			// 保留原有的控制台输出
 			if !common.Silent {
@@ -107,7 +107,7 @@ func probeWithICMP(hostslist []string, chanHosts chan string, aliveHosts *[]stri
 	// 尝试无监听ICMP探测
 	conn2, err := net.DialTimeout("ip4:icmp", "127.0.0.1", 3*time.Second)
 	if err == nil {
-		defer conn2.Close()
+		defer func() { _ = conn2.Close() }()
 		RunIcmp2(hostslist, chanHosts)
 		return
 	}
@@ -179,7 +179,7 @@ func RunIcmp1(hostslist []string, conn *icmp.PacketConn, chanHosts chan string, 
 			}
 
 			// 设置读取超时避免无限期阻塞
-			conn.SetReadDeadline(time.Now().Add(100 * time.Millisecond))
+			_ = conn.SetReadDeadline(time.Now().Add(100 * time.Millisecond))
 
 			// 接收ICMP响应
 			msg := make([]byte, 100)
@@ -209,7 +209,7 @@ func RunIcmp1(hostslist []string, conn *icmp.PacketConn, chanHosts chan string, 
 	for _, host := range hostslist {
 		dst, _ := net.ResolveIPAddr("ip", host)
 		IcmpByte := makemsg(host)
-		conn.WriteTo(IcmpByte, dst)
+		_, _ = conn.WriteTo(IcmpByte, dst)
 	}
 
 	// 等待响应
@@ -233,7 +233,7 @@ func RunIcmp1(hostslist []string, conn *icmp.PacketConn, chanHosts chan string, 
 	}
 
 	endflag = true
-	conn.Close()
+	_ = conn.Close()
 	listenerWg.Wait()
 }
 
@@ -283,7 +283,7 @@ func icmpalive(host string) bool {
 	if err != nil {
 		return false
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	// 设置超时时间
 	if err := conn.SetDeadline(startTime.Add(6 * time.Second)); err != nil {

@@ -508,7 +508,7 @@ func (p *RedisPlugin) identifyService(ctx context.Context, info *common.HostInfo
 			Error:   err,
 		}
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	// 发送PING命令识别
 	pingCmd := "PING\r\n"
