@@ -31,7 +31,7 @@ linters:
     # Go 官方工具
     - govet         # Go官方检查工具（会特殊处理printf）
     - gofmt         # 代码格式化检查
-    - goimports     # import排序检查
+    # - goimports   # import排序检查（需要goimports工具，临时禁用）
 
     # 错误检查
     - errcheck      # 检查未处理的错误

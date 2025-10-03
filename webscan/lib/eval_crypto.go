@@ -1,7 +1,7 @@
 package lib
 
 import (
-	"crypto/md5"
+	"crypto/md5" //nolint:gosec // G501: MD5用于POC检测逻辑，非加密用途
 	"fmt"
 
 	"github.com/google/cel-go/checker/decls"
@@ -35,6 +35,7 @@ func registerCryptoImplementations() []*functions.Overload {
 				if !ok {
 					return types.ValOrErr(value, "unexpected type '%v' passed to md5", value.Type())
 				}
+				//nolint:gosec // G401: MD5用于POC检测，非加密用途
 				return types.String(fmt.Sprintf("%x", md5.Sum([]byte(v))))
 			},
 		},

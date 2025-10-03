@@ -4,15 +4,16 @@ import (
 	"crypto/tls"
 	"embed"
 	"fmt"
-	"github.com/shadow1ng/fscan/common"
-	"github.com/shadow1ng/fscan/common/proxy"
-	"gopkg.in/yaml.v2"
 	"net"
 	"net/http"
 	"net/url"
 	"os"
 	"strings"
 	"time"
+
+	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/common/proxy"
+	"gopkg.in/yaml.v2"
 )
 
 const (

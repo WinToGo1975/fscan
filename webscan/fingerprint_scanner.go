@@ -1,11 +1,12 @@
 package WebScan
 
 import (
-	"crypto/md5"
+	"crypto/md5" //nolint:gosec // G501: MD5用于内容指纹识别，非加密用途
 	"fmt"
+	"regexp"
+
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/webscan/fingerprint"
-	"regexp"
 )
 
 // CheckDatas 存储HTTP响应的检查数据
@@ -72,6 +73,7 @@ func matchByRegex(data CheckDatas) []string {
 
 // matchByMd5 使用MD5指纹匹配
 func matchByMd5(body []byte) string {
+	//nolint:gosec // G401: MD5用于内容指纹，非加密用途
 	contentMd5 := fmt.Sprintf("%x", md5.Sum(body))
 
 	for _, md5Info := range fingerprint.Md5Datas {

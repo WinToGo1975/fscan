@@ -1,7 +1,7 @@
 package lib
 
 import (
-	"math/rand"
+	"math/rand" //nolint:gosec // G404: math/rand用于生成POC测试数据，非加密用途
 
 	"github.com/google/cel-go/checker/decls"
 	"github.com/google/cel-go/common/types"
@@ -47,6 +47,7 @@ func registerRandomImplementations() []*functions.Overload {
 					return types.ValOrErr(rhs, "unexpected type '%v' passed to randomInt", rhs.Type())
 				}
 				min, max := int(from), int(to)
+				//nolint:gosec // G404: 用于生成POC测试随机数，非加密用途
 				return types.Int(rand.Intn(max-min) + min)
 			},
 		},

@@ -332,9 +332,10 @@ func (p *SSHPlugin) testCredentialsConcurrently(ctx context.Context, info *commo
 func (p *SSHPlugin) testCredential(ctx context.Context, info *common.HostInfo, cred Credential) *SSHTestResult {
 	// 创建SSH配置
 	config := &ssh.ClientConfig{
-		User:            cred.Username,
-		Timeout:         time.Duration(common.Timeout) * time.Second,
-		HostKeyCallback: ssh.InsecureIgnoreHostKey(), // 忽略主机密钥验证
+		User:    cred.Username,
+		Timeout: time.Duration(common.Timeout) * time.Second,
+		//nolint:gosec // G106: 扫描工具需要忽略主机密钥验证以连接未知主机
+		HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 	}
 
 	// 设置认证方法

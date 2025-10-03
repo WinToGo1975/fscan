@@ -3,12 +3,13 @@ package core
 import (
 	"errors"
 	"fmt"
-	"github.com/shadow1ng/fscan/common"
-	"github.com/shadow1ng/fscan/core/portfinger"
 	"io"
 	"net"
 	"strings"
 	"time"
+
+	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/core/portfinger"
 )
 
 // PortFinger类型别名 - 简化引用

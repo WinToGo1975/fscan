@@ -259,6 +259,7 @@ func (pm *ProcessManager) createProcessSnapshot() (uintptr, error) {
 	handle, _, err := proc.Call(uintptr(TH32CS_SNAPPROCESS), 0)
 	if handle == uintptr(INVALID_HANDLE_VALUE) {
 		lastError := windows.GetLastError()
+		//nolint:errorlint // Windows LastError不应该wrapped
 		return 0, fmt.Errorf("创建进程快照失败: %v (LastError: %d)", err, lastError)
 	}
 	return handle, nil
@@ -286,6 +287,7 @@ func (pm *ProcessManager) findProcessInSnapshot(snapshot uintptr, name string) (
 
 	ret, _, _ := proc32First.Call(snapshot, uintptr(unsafe.Pointer(&pe32)))
 	if ret == 0 {
+		//nolint:errorlint // Windows LastError不应该wrapped
 		return 0, fmt.Errorf("获取第一个进程失败 (LastError: %d)", windows.GetLastError())
 	}
 
@@ -445,6 +447,7 @@ func (pm *ProcessManager) dumpProcess(pid uint32, outputPath string) error {
 		)
 
 		if ret == 0 {
+			//nolint:errorlint // Windows LastError不应该wrapped
 			return fmt.Errorf("写入转储文件失败 (LastError: %d)", windows.GetLastError())
 		}
 	}
@@ -462,6 +465,7 @@ func (pm *ProcessManager) openProcess(pid uint32) (uintptr, error) {
 	handle, _, callErr := proc.Call(uintptr(PROCESS_ALL_ACCESS), 0, uintptr(pid))
 	if handle == 0 {
 		lastError := windows.GetLastError()
+		//nolint:errorlint // Windows LastError不应该wrapped
 		return 0, fmt.Errorf("打开进程失败: %v (LastError: %d)", callErr, lastError)
 	}
 	return handle, nil
@@ -490,6 +494,7 @@ func (pm *ProcessManager) createDumpFile(path string) (uintptr, error) {
 
 	if handle == INVALID_HANDLE_VALUE {
 		lastError := windows.GetLastError()
+		//nolint:errorlint // Windows LastError不应该wrapped
 		return 0, fmt.Errorf("创建文件失败: %v (LastError: %d)", callErr, lastError)
 	}
 

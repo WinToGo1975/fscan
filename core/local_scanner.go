@@ -2,10 +2,11 @@ package core
 
 import (
 	"fmt"
+	"sync"
+
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/common/i18n"
 	"github.com/shadow1ng/fscan/plugins"
-	"sync"
 )
 
 // LocalScanStrategy 本地扫描策略

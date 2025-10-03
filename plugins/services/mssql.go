@@ -330,7 +330,7 @@ func (p *MSSQLPlugin) testCredential(ctx context.Context, info *common.HostInfo,
 	err = db.PingContext(pingCtx)
 	if err != nil {
 		common.IncrementTCPFailedPacketCount()
-	_ = db.Close()
+		_ = db.Close()
 		common.LogDebug(fmt.Sprintf("MSSQLping失败: %s, 错误: %v", target, err))
 		errorType := classifyMSSQLError(err)
 		return &MSSQLTestResult{

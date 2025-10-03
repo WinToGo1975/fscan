@@ -6,7 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"math/rand"
+	"math/rand" //nolint:gosec // G404: math/rand用于生成测试数据，非加密用途
 	"net/http"
 	"net/url"
 	"strconv"
@@ -123,11 +123,13 @@ func NewEnvOption() CustomLib {
 	c.envOptions = []cel.EnvOption{
 		cel.Container("lib"),
 		cel.Types(&UrlType{}, &Request{}, &Response{}, &Reverse{}),
+		//nolint:staticcheck // SA1019: cel.Declarations已废弃但CEL库尚未提供替代方案
 		cel.Declarations(
 			decls.NewIdent("request", decls.NewObjectType("lib.Request"), nil),
 			decls.NewIdent("response", decls.NewObjectType("lib.Response"), nil),
 			decls.NewIdent("reverse", decls.NewObjectType("lib.Reverse"), nil),
 		),
+		//nolint:staticcheck // SA1019: cel.Declarations已废弃但CEL库尚未提供替代方案
 		cel.Declarations(allDeclarations...),
 	}
 
@@ -140,6 +142,7 @@ func NewEnvOption() CustomLib {
 	allImplementations = append(allImplementations, registerMiscImplementations()...)
 
 	c.programOptions = []cel.ProgramOption{
+		//nolint:staticcheck // SA1019: cel.Functions已废弃但CEL库尚未提供替代方案
 		cel.Functions(allImplementations...),
 	}
 
@@ -166,20 +169,26 @@ func (c *CustomLib) UpdateCompileOptions(args StrMap) {
 		switch {
 		case strings.HasPrefix(value, "randomInt"):
 			// randomInt 函数返回整型
+			//nolint:staticcheck // SA1019: decls.NewIdent已废弃但CEL库尚未提供替代方案
 			declaration = decls.NewIdent(key, decls.Int, nil)
 		case strings.HasPrefix(value, "newReverse"):
 			// newReverse 函数返回 Reverse 对象
+			//nolint:staticcheck // SA1019: decls.NewIdent已废弃但CEL库尚未提供替代方案
 			declaration = decls.NewIdent(key, decls.NewObjectType("lib.Reverse"), nil)
 		default:
 			// 默认声明为字符串类型
+			//nolint:staticcheck // SA1019: decls.NewIdent已废弃但CEL库尚未提供替代方案
 			declaration = decls.NewIdent(key, decls.String, nil)
 		}
 
+		//nolint:staticcheck // SA1019: cel.Declarations已废弃但CEL库尚未提供替代方案
 		c.envOptions = append(c.envOptions, cel.Declarations(declaration))
 	}
 }
 
 // 初始化随机数生成器
+//
+//nolint:gosec // G404: 用于生成测试数据，非加密用途
 var randSource = rand.New(rand.NewSource(time.Now().Unix()))
 
 // randomLowercase 生成指定长度的小写字母随机字符串
@@ -309,7 +318,7 @@ func DoRequest(req *http.Request, redirect bool) (*Response, error) {
 
 	// HTTP请求成功，计为TCP成功
 	common.IncrementTCPSuccessPacketCount()
-	defer oResp.Body.Close()
+	defer func() { _ = oResp.Body.Close() }()
 
 	// 解析响应
 	resp, err := ParseResponse(oResp)
@@ -399,7 +408,7 @@ func getRespBody(oResp *http.Response) ([]byte, error) {
 		if err != nil {
 			return body, nil // 如果解压失败，返回原始数据
 		}
-		defer reader.Close()
+		defer func() { _ = reader.Close() }()
 
 		decompressed, err := io.ReadAll(reader)
 		if err != nil && !errors.Is(err, io.EOF) && len(decompressed) == 0 {

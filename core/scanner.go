@@ -3,16 +3,17 @@ package core
 import (
 	"context"
 	"fmt"
-	"github.com/shadow1ng/fscan/common"
-	"github.com/shadow1ng/fscan/common/i18n"
-	"github.com/shadow1ng/fscan/plugins"
-	"github.com/shadow1ng/fscan/webscan/lib"
 	"os"
 	"os/signal"
 	"strconv"
 	"sync"
 	"sync/atomic"
 	"syscall"
+
+	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/common/i18n"
+	"github.com/shadow1ng/fscan/plugins"
+	"github.com/shadow1ng/fscan/webscan/lib"
 )
 
 // ScanStrategy 定义扫描策略接口（简化版）

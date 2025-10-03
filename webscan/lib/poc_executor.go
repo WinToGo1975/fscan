@@ -1,19 +1,20 @@
 package lib
 
 import (
-	"crypto/md5"
+	"crypto/md5" //nolint:gosec // G501: MD5用于POC规则去重，非加密用途
 	"fmt"
-	"github.com/google/cel-go/cel"
-	"github.com/shadow1ng/fscan/common"
-	"github.com/shadow1ng/fscan/common/output"
-	"github.com/shadow1ng/fscan/webscan/fingerprint"
-	"math/rand"
+	"math/rand" //nolint:gosec // G404: math/rand用于生成测试数据，非加密用途
 	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/google/cel-go/cel"
+	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/common/output"
+	"github.com/shadow1ng/fscan/webscan/fingerprint"
 )
 
 // API配置常量
@@ -98,7 +99,7 @@ func CheckMultiPoc(req *http.Request, pocs []*Poc, workers int) {
 						Status:  "vulnerable",
 						Details: details,
 					}
-					common.SaveResult(result)
+					_ = common.SaveResult(result)
 
 					// 构造控制台输出的日志信息
 					logMsg := fmt.Sprintf("目标: %s\n  漏洞类型: %s\n  漏洞名称: %s\n  详细信息:",
@@ -388,6 +389,7 @@ func newReverse() *Reverse {
 		letters         = "1234567890abcdefghijklmnopqrstuvwxyz"
 		subdomainLength = 8
 	)
+	//nolint:gosec,govet // G404: 用于生成测试子域名，非加密用途; shadow: 局部randSource不影响全局
 	randSource := rand.New(rand.NewSource(time.Now().UnixNano()))
 	subdomain := RandomStr(randSource, letters, subdomainLength)
 
@@ -581,6 +583,7 @@ func applyParametersToRule(
 
 // getRuleHash 计算规则的MD5哈希值用于去重
 func getRuleHash(rule *Rules) string {
+	//nolint:gosec // G401: MD5用于规则去重，非加密用途
 	ruleDigest := md5.Sum([]byte(fmt.Sprintf("%v", rule)))
 	return fmt.Sprintf("%x", ruleDigest)
 }
@@ -625,7 +628,7 @@ func recordVulnerabilityResult(targetURL string, pocDef *Poc, params StrMap, ski
 			Status:  "vulnerable",
 			Details: details,
 		}
-		common.SaveResult(result)
+		_ = common.SaveResult(result)
 	}
 
 	// 生成日志消息
