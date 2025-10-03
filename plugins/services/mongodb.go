@@ -511,7 +511,7 @@ func (p *MongoDBPlugin) testCredential(ctx context.Context, info *common.HostInf
 	if err != nil {
 		// ping失败，但已经连接成功了，不需要额外计数
 		common.LogDebug(fmt.Sprintf("MongoDB ping失败: %s, 错误: %v", target, err))
-	_ = client.Disconnect(authCtx)
+		_ = client.Disconnect(authCtx)
 		errorType := classifyMongoDBError(err)
 		return &MongoDBTestResult{
 			Client:    nil,
@@ -527,16 +527,6 @@ func (p *MongoDBPlugin) testCredential(ctx context.Context, info *common.HostInf
 		ErrorType: MongoDBErrorUnknown, // 成功时错误类型无意义
 		Error:     nil,
 	}
-}
-
-// testMongoCredential 使用官方MongoDB驱动测试凭据 - 兼容性方法
-func (p *MongoDBPlugin) testMongoCredential(ctx context.Context, info *common.HostInfo, cred plugins.Credential) bool {
-	testResult := p.testCredential(ctx, info, cred)
-	if testResult != nil && testResult.Client != nil {
-		_ = testResult.Client.Disconnect(ctx)
-		return true
-	}
-	return false
 }
 
 func init() {

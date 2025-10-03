@@ -98,7 +98,7 @@ func (p *EnvInfoPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanRe
 	}
 
 	// 统计信息
-	output.WriteString(fmt.Sprintf("\n=== 统计结果 ===\n"))
+	output.WriteString("\n=== 统计结果 ===\n")
 	output.WriteString(fmt.Sprintf("总环境变量: %d个\n", len(envs)))
 	output.WriteString(fmt.Sprintf("潜在敏感变量: %d个\n", len(sensitiveVars)))
 

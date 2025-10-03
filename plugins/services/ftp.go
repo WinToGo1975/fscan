@@ -140,7 +140,7 @@ func (p *FTPPlugin) testCredential(ctx context.Context, info *common.HostInfo, c
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
 	timeout := time.Duration(common.Timeout) * time.Second
 
-	conn, err := ftplib.DialTimeout(target, timeout)
+	conn, err := ftplib.Dial(target, ftplib.DialWithTimeout(timeout))
 	if err == nil {
 		// 计数成功连接
 		common.IncrementTCPSuccessPacketCount()
@@ -326,7 +326,7 @@ func (p *FTPPlugin) identifyService(info *common.HostInfo) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
 	timeout := time.Duration(common.Timeout) * time.Second
 
-	conn, err := ftplib.DialTimeout(target, timeout)
+	conn, err := ftplib.Dial(target, ftplib.DialWithTimeout(timeout))
 	if err == nil {
 		// 计数成功连接
 		common.IncrementTCPSuccessPacketCount()
