@@ -302,10 +302,10 @@ func parsePluginList(pluginStr string) []string {
 	if pluginStr == "" {
 		return []string{}
 	}
-	
+
 	// 支持逗号分隔的插件列表
 	plugins := strings.Split(pluginStr, ",")
-	var result []string
+	result := []string{} // 初始化为空切片而非nil
 	for _, plugin := range plugins {
 		plugin = strings.TrimSpace(plugin)
 		if plugin != "" {

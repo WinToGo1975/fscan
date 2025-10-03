@@ -75,7 +75,7 @@ func (s *AliveScanStrategy) performAliveScan(info common.HostInfo) {
 	// 解析目标主机
 	hosts, err := parsers.ParseIP(info.Host, common.HostsFile, common.ExcludeHosts)
 	if err != nil {
-		common.LogError(i18n.GetTextF("parse_error_target_failed", err))
+		common.LogError(fmt.Sprintf("解析目标失败: %v", err))
 		return
 	}
 
@@ -91,9 +91,9 @@ func (s *AliveScanStrategy) performAliveScan(info common.HostInfo) {
 
 	// 显示扫描信息
 	if len(hosts) == 1 {
-		common.LogBase(i18n.GetTextF("scan_alive_single_target", hosts[0]))
+		common.LogBase(fmt.Sprintf("开始存活扫描: %s", hosts[0]))
 	} else {
-		common.LogBase(i18n.GetTextF("scan_alive_multiple_targets", len(hosts), hosts[0]))
+		common.LogBase(fmt.Sprintf("开始存活扫描: %d个目标 (首个: %s)", len(hosts), hosts[0]))
 	}
 
 	// 执行存活检测
@@ -119,11 +119,11 @@ func (s *AliveScanStrategy) outputStats() {
 	common.LogBase(i18n.GetText("scan_alive_summary_title"))
 	
 	// 基础统计
-	common.LogBase(i18n.GetTextF("scan_alive_total_hosts", s.stats.TotalHosts))
-	common.LogBase(i18n.GetTextF("scan_alive_hosts_found", s.stats.AliveHosts))
-	common.LogBase(i18n.GetTextF("scan_alive_dead_hosts", s.stats.DeadHosts))
-	common.LogBase(i18n.GetTextF("scan_alive_success_rate", s.stats.SuccessRate))
-	common.LogBase(i18n.GetTextF("scan_alive_duration", s.stats.ScanDuration.Round(time.Millisecond)))
+	common.LogBase(fmt.Sprintf("总主机数: %d", s.stats.TotalHosts))
+	common.LogBase(fmt.Sprintf("存活主机: %d", s.stats.AliveHosts))
+	common.LogBase(fmt.Sprintf("死亡主机: %d", s.stats.DeadHosts))
+	common.LogBase(fmt.Sprintf("成功率: %.2f%%", s.stats.SuccessRate))
+	common.LogBase(fmt.Sprintf("扫描耗时: %v", s.stats.ScanDuration.Round(time.Millisecond)))
 
 	// 如果有存活主机，显示详细列表
 	if s.stats.AliveHosts > 0 {

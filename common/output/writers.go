@@ -5,10 +5,32 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"sort"
 	"strings"
 	"sync"
 	"time"
 )
+
+// =============================================================================
+// 辅助函数
+// =============================================================================
+
+// sortStrings 对字符串切片排序（用于稳定输出）
+func sortStrings(s []string) {
+	sort.Strings(s)
+}
+
+// escapeControlChars 转义控制字符（防止破坏输出格式）
+// 将换行、回车、制表符等转义为可见字符
+func escapeControlChars(s string) string {
+	replacer := strings.NewReplacer(
+		"\r\n", "\\r\\n", // Windows 换行（必须在 \n 之前处理）
+		"\n", "\\n",      // Unix 换行
+		"\r", "\\r",      // 回车
+		"\t", "\\t",      // 制表符
+	)
+	return replacer.Replace(s)
+}
 
 // TXTWriter 文本格式写入器
 type TXTWriter struct {
@@ -43,12 +65,31 @@ func (w *TXTWriter) Write(result *ScanResult) error {
 		return fmt.Errorf("writer is closed")
 	}
 
-	// 格式化 Details 为键值对字符串
+	// 防御性检查：nil result 会导致 panic
+	if result == nil {
+		return fmt.Errorf("result cannot be nil")
+	}
+
+	// 转义 Target 和 Status 中的控制字符（防止破坏输出格式）
+	target := escapeControlChars(result.Target)
+	status := escapeControlChars(result.Status)
+
+	// 格式化 Details 为键值对字符串（排序 key 以保证输出稳定）
 	var details string
 	if len(result.Details) > 0 {
+		// 提取并排序 keys
+		keys := make([]string, 0, len(result.Details))
+		for key := range result.Details {
+			keys = append(keys, key)
+		}
+		sortStrings(keys)
+
+		// 按排序后的 key 构建输出（值也需要转义）
 		var pairs []string
-		for key, value := range result.Details {
-			pairs = append(pairs, fmt.Sprintf("%s=%v", key, value))
+		for _, key := range keys {
+			value := fmt.Sprintf("%v", result.Details[key])
+			value = escapeControlChars(value)
+			pairs = append(pairs, fmt.Sprintf("%s=%s", key, value))
 		}
 		details = " " + strings.Join(pairs, " ")
 	}
@@ -57,8 +98,8 @@ func (w *TXTWriter) Write(result *ScanResult) error {
 	line := fmt.Sprintf("[%s] %s %s %s%s\n",
 		result.Time.Format("2006-01-02 15:04:05"),
 		result.Type,
-		result.Target,
-		result.Status,
+		target,
+		status,
 		details)
 
 	if _, err := w.file.WriteString(line); err != nil {
@@ -133,6 +174,11 @@ func (w *JSONWriter) Write(result *ScanResult) error {
 
 	if w.closed {
 		return fmt.Errorf("writer is closed")
+	}
+
+	// 防御性检查：nil result 会导致错误的输出
+	if result == nil {
+		return fmt.Errorf("result cannot be nil")
 	}
 
 	// 序列化对象
@@ -239,12 +285,25 @@ func (w *CSVWriter) Write(result *ScanResult) error {
 		return fmt.Errorf("writer is closed")
 	}
 
-	// 格式化 Details 为字符串
+	// 防御性检查：nil result 会导致 panic
+	if result == nil {
+		return fmt.Errorf("result cannot be nil")
+	}
+
+	// 格式化 Details 为字符串（排序 key 以保证输出稳定）
 	var details string
 	if len(result.Details) > 0 {
+		// 提取并排序 keys
+		keys := make([]string, 0, len(result.Details))
+		for key := range result.Details {
+			keys = append(keys, key)
+		}
+		sortStrings(keys)
+
+		// 按排序后的 key 构建输出
 		var pairs []string
-		for key, value := range result.Details {
-			pairs = append(pairs, fmt.Sprintf("%s=%v", key, value))
+		for _, key := range keys {
+			pairs = append(pairs, fmt.Sprintf("%s=%v", key, result.Details[key]))
 		}
 		details = strings.Join(pairs, "; ")
 	}

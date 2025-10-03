@@ -30,115 +30,331 @@ Linus式评价：
 // 核心逻辑测试：端口解析
 // =============================================================================
 
-// TestParsePortList 测试端口列表解析
-func TestParsePortList(t *testing.T) {
-	strategy := NewServiceScanStrategy()
+/*
+端口列表解析 - parsePortList 方法测试
+
+测试价值：用户指定端口解析是扫描器的核心入口，解析错误会导致：
+  - 扫描错误的端口
+  - 跳过用户指定的端口
+  - 扫描非法端口导致崩溃
+
+Linus式评价：
+"端口解析看起来简单，但涉及字符串转数字、范围验证、错误处理。
+这是真实的业务逻辑，bug会直接影响用户体验。必须测试。"
+*/
+
+// TestParsePortList_BasicParsing 测试基本的端口解析
+func TestParsePortList_BasicParsing(t *testing.T) {
+	s := NewServiceScanStrategy()
 
 	tests := []struct {
 		name     string
-		portStr  string
+		input    string
 		expected []int
 	}{
 		{
 			name:     "单个端口",
-			portStr:  "80",
-			expected: []int{80},
+			input:    "22",
+			expected: []int{22},
 		},
 		{
-			name:     "多个端口-逗号分隔",
-			portStr:  "80,443,8080",
-			expected: []int{80, 443, 8080},
+			name:     "两个端口-逗号分隔",
+			input:    "22,80",
+			expected: []int{22, 80},
 		},
 		{
-			name:     "包含空格",
-			portStr:  "80, 443, 8080",
-			expected: []int{80, 443, 8080},
-		},
-		{
-			name:     "多余空格",
-			portStr:  "  80  ,  443  ,  8080  ",
-			expected: []int{80, 443, 8080},
+			name:     "多个端口",
+			input:    "22,80,443,3306",
+			expected: []int{22, 80, 443, 3306},
 		},
 		{
 			name:     "空字符串",
-			portStr:  "",
+			input:    "",
 			expected: []int{},
 		},
 		{
 			name:     "all关键字",
-			portStr:  "all",
+			input:    "all",
 			expected: []int{},
-		},
-		{
-			name:     "非法端口-字母",
-			portStr:  "80,abc,443",
-			expected: []int{80, 443},
-		},
-		{
-			name:     "非法端口-混合",
-			portStr:  "80,443abc,8080",
-			expected: []int{80, 8080},
-		},
-		{
-			name:     "全是非法端口",
-			portStr:  "abc,def,ghi",
-			expected: []int{},
-		},
-		{
-			name:     "连续逗号",
-			portStr:  "80,,443,,,8080",
-			expected: []int{80, 443, 8080},
-		},
-		{
-			name:     "开头逗号",
-			portStr:  ",80,443",
-			expected: []int{80, 443},
-		},
-		{
-			name:     "结尾逗号",
-			portStr:  "80,443,",
-			expected: []int{80, 443},
-		},
-		{
-			name:     "只有逗号",
-			portStr:  ",,,",
-			expected: []int{},
-		},
-		{
-			name:     "负数端口",
-			portStr:  "80,-443,8080",
-			expected: []int{80, 8080}, // 修复后：负数被过滤（范围验证1-65535）
-		},
-		{
-			name:     "超大端口",
-			portStr:  "80,99999,8080",
-			expected: []int{80, 8080}, // 修复后：超范围被过滤（>65535）
-		},
-		{
-			name:     "常见端口组合",
-			portStr:  "21,22,23,80,443,3306,3389,8080",
-			expected: []int{21, 22, 23, 80, 443, 3306, 3389, 8080},
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			result := strategy.parsePortList(tt.portStr)
-
-			// 验证长度
-			if len(result) != len(tt.expected) {
-				t.Errorf("parsePortList(%q) 长度 = %d, 期望 %d", tt.portStr, len(result), len(tt.expected))
-				return
-			}
-
-			// 验证每个端口
-			for i := range result {
-				if result[i] != tt.expected[i] {
-					t.Errorf("parsePortList(%q)[%d] = %d, 期望 %d", tt.portStr, i, result[i], tt.expected[i])
-				}
+			result := s.parsePortList(tt.input)
+			if !intSlicesEqual(result, tt.expected) {
+				t.Errorf("parsePortList(%q) = %v, want %v",
+					tt.input, result, tt.expected)
 			}
 		})
 	}
+}
+
+// TestParsePortList_Whitespace 测试空格处理
+func TestParsePortList_Whitespace(t *testing.T) {
+	s := NewServiceScanStrategy()
+
+	tests := []struct {
+		name     string
+		input    string
+		expected []int
+	}{
+		{
+			name:     "端口前后有空格",
+			input:    " 22 ",
+			expected: []int{22},
+		},
+		{
+			name:     "逗号前后有空格",
+			input:    "22 , 80",
+			expected: []int{22, 80},
+		},
+		{
+			name:     "多个空格",
+			input:    "  22  ,  80  ,  443  ",
+			expected: []int{22, 80, 443},
+		},
+		{
+			name:     "Tab字符",
+			input:    "22\t,\t80",
+			expected: []int{22, 80},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result := s.parsePortList(tt.input)
+			if !intSlicesEqual(result, tt.expected) {
+				t.Errorf("parsePortList(%q) = %v, want %v",
+					tt.input, result, tt.expected)
+			}
+		})
+	}
+}
+
+// TestParsePortList_RangeValidation 测试端口范围验证
+func TestParsePortList_RangeValidation(t *testing.T) {
+	s := NewServiceScanStrategy()
+
+	tests := []struct {
+		name     string
+		input    string
+		expected []int
+		note     string
+	}{
+		{
+			name:     "最小有效端口-1",
+			input:    "1",
+			expected: []int{1},
+			note:     "端口1是最小的有效端口",
+		},
+		{
+			name:     "最大有效端口-65535",
+			input:    "65535",
+			expected: []int{65535},
+			note:     "端口65535是最大的有效端口",
+		},
+		{
+			name:     "边界值-1和65535",
+			input:    "1,65535",
+			expected: []int{1, 65535},
+			note:     "测试边界值组合",
+		},
+		{
+			name:     "端口0-无效",
+			input:    "0",
+			expected: []int{},
+			note:     "端口0应该被忽略",
+		},
+		{
+			name:     "端口65536-超出范围",
+			input:    "65536",
+			expected: []int{},
+			note:     "超出最大端口应该被忽略",
+		},
+		{
+			name:     "负数端口",
+			input:    "-1",
+			expected: []int{},
+			note:     "负数端口应该被忽略",
+		},
+		{
+			name:     "混合有效和无效端口",
+			input:    "0,22,80,65536,443",
+			expected: []int{22, 80, 443},
+			note:     "只保留有效端口",
+		},
+		{
+			name:     "常见端口范围边界",
+			input:    "1,1023,1024,49151,49152,65535",
+			expected: []int{1, 1023, 1024, 49151, 49152, 65535},
+			note:     "测试特权端口、注册端口、动态端口的边界",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result := s.parsePortList(tt.input)
+			if !intSlicesEqual(result, tt.expected) {
+				t.Errorf("parsePortList(%q) = %v, want %v\nNote: %s",
+					tt.input, result, tt.expected, tt.note)
+			}
+		})
+	}
+}
+
+// TestParsePortList_InvalidInput 测试非法输入处理
+func TestParsePortList_InvalidInput(t *testing.T) {
+	s := NewServiceScanStrategy()
+
+	tests := []struct {
+		name     string
+		input    string
+		expected []int
+		note     string
+	}{
+		{
+			name:     "非数字字符",
+			input:    "abc",
+			expected: []int{},
+			note:     "非数字应该被忽略",
+		},
+		{
+			name:     "混合数字和字母",
+			input:    "22,abc,80",
+			expected: []int{22, 80},
+			note:     "只提取有效的数字",
+		},
+		{
+			name:     "小数",
+			input:    "22.5",
+			expected: []int{},
+			note:     "小数应该被忽略",
+		},
+		{
+			name:     "科学计数法",
+			input:    "1e3",
+			expected: []int{},
+			note:     "科学计数法应该被忽略",
+		},
+		{
+			name:     "空白项",
+			input:    "22,,80",
+			expected: []int{22, 80},
+			note:     "空白项应该被跳过",
+		},
+		{
+			name:     "仅逗号",
+			input:    ",,,",
+			expected: []int{},
+			note:     "仅逗号应该返回空列表",
+		},
+		{
+			name:     "超大数字",
+			input:    "999999",
+			expected: []int{},
+			note:     "超大数字应该被忽略",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result := s.parsePortList(tt.input)
+			if !intSlicesEqual(result, tt.expected) {
+				t.Errorf("parsePortList(%q) = %v, want %v\nNote: %s",
+					tt.input, result, tt.expected, tt.note)
+			}
+		})
+	}
+}
+
+// TestParsePortList_ProductionScenarios 测试生产环境真实场景
+func TestParsePortList_ProductionScenarios(t *testing.T) {
+	s := NewServiceScanStrategy()
+
+	t.Run("常见Web端口", func(t *testing.T) {
+		input := "80,443,8080,8443"
+		expected := []int{80, 443, 8080, 8443}
+		result := s.parsePortList(input)
+		if !intSlicesEqual(result, expected) {
+			t.Errorf("应该正确解析常见Web端口")
+		}
+	})
+
+	t.Run("数据库端口", func(t *testing.T) {
+		input := "3306,5432,1433,27017"
+		expected := []int{3306, 5432, 1433, 27017}
+		result := s.parsePortList(input)
+		if !intSlicesEqual(result, expected) {
+			t.Errorf("应该正确解析常见数据库端口")
+		}
+	})
+
+	t.Run("用户复制粘贴带空格", func(t *testing.T) {
+		// 用户从文档复制 "22, 80, 443" 粘贴到命令行
+		input := "22, 80, 443"
+		expected := []int{22, 80, 443}
+		result := s.parsePortList(input)
+		if !intSlicesEqual(result, expected) {
+			t.Errorf("应该正确处理用户复制粘贴的空格")
+		}
+	})
+
+	t.Run("用户手误输入无效端口", func(t *testing.T) {
+		// 用户错误输入了0端口
+		input := "0,22,80"
+		expected := []int{22, 80}
+		result := s.parsePortList(input)
+		if !intSlicesEqual(result, expected) {
+			t.Errorf("应该过滤掉无效端口0")
+		}
+	})
+
+	t.Run("高端口号-动态端口", func(t *testing.T) {
+		// 测试动态端口范围 49152-65535
+		input := "49152,50000,60000,65535"
+		expected := []int{49152, 50000, 60000, 65535}
+		result := s.parsePortList(input)
+		if !intSlicesEqual(result, expected) {
+			t.Errorf("应该正确解析高端口号")
+		}
+	})
+}
+
+// TestParsePortList_ReturnValue 测试返回值特性
+func TestParsePortList_ReturnValue(t *testing.T) {
+	s := NewServiceScanStrategy()
+
+	t.Run("返回切片而非nil", func(t *testing.T) {
+		result := s.parsePortList("")
+		if result == nil {
+			t.Error("空输入应该返回空切片，而不是nil")
+		}
+	})
+
+	t.Run("端口不重复-但不保证去重", func(t *testing.T) {
+		// 注意：当前实现不去重，如果用户输入 "22,22"，会返回 [22, 22]
+		// 这是可以接受的，因为上层逻辑会处理重复
+		input := "22,22"
+		result := s.parsePortList(input)
+		// 这里我们只测试解析是否正确，不测试去重
+		if len(result) != 2 || result[0] != 22 || result[1] != 22 {
+			t.Errorf("当前实现不去重，应该返回两个22")
+		}
+	})
+}
+
+// intSlicesEqual 比较两个int切片是否相等
+func intSlicesEqual(a, b []int) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
 }
 
 // =============================================================================

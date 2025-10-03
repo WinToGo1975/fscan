@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net"
 	"github.com/shadow1ng/fscan/common"
-	"github.com/shadow1ng/fscan/common/i18n"
 	"github.com/shadow1ng/fscan/common/output"
 	"github.com/shadow1ng/fscan/common/parsers"
 	"golang.org/x/sync/errgroup"
@@ -44,7 +43,7 @@ func EnhancedPortScan(hosts []string, ports string, timeout int64) []string {
 
 	// 初始化端口扫描进度条
 	if totalTasks > 0 && common.ShowProgress {
-		description := i18n.GetTextF("progress_port_scanning_with_threads", common.ThreadNum)
+		description := fmt.Sprintf("端口扫描中（%d线程）", common.ThreadNum)
 		common.InitProgressBar(int64(totalTasks), description)
 	}
 
@@ -97,7 +96,7 @@ func EnhancedPortScan(hosts []string, ports string, timeout int64) []string {
 		common.FinishProgressBar()
 	}
 
-	common.LogBase(i18n.GetTextF("scan_complete_ports_found", count))
+	common.LogBase(fmt.Sprintf("扫描完成，发现 %d 个开放端口", count))
 
 	// 检查资源耗尽情况
 	resourceErrors := common.GetResourceExhaustedCount()

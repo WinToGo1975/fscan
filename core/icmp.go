@@ -85,7 +85,7 @@ func handleAliveHosts(chanHosts chan string, hostslist []string, isPing bool, al
 
 			// 保留原有的控制台输出
 			if !common.Silent {
-				common.LogInfo(i18n.GetTextF("target_alive", ip, protocol))
+				common.LogInfo(fmt.Sprintf("%s 存活 (协议: %s)", ip, protocol))
 			}
 		}
 		livewg.Done()
@@ -101,7 +101,7 @@ func probeWithICMP(hostslist []string, chanHosts chan string, aliveHosts *[]stri
 		return
 	}
 
-	common.LogError(i18n.GetTextF("icmp_listen_failed", err))
+	common.LogError(fmt.Sprintf("ICMP监听失败: %v", err))
 	common.LogBase(i18n.GetText("trying_no_listen_icmp"))
 
 	// 尝试无监听ICMP探测
@@ -112,7 +112,7 @@ func probeWithICMP(hostslist []string, chanHosts chan string, aliveHosts *[]stri
 		return
 	}
 
-	common.LogBase(i18n.GetTextF("icmp_connect_failed", err))
+	common.LogBase(fmt.Sprintf("ICMP连接失败: %v", err))
 	common.LogBase(i18n.GetText("insufficient_privileges"))
 	common.LogBase(i18n.GetText("switching_to_ping"))
 
@@ -145,7 +145,7 @@ func printAliveStats(aliveHosts []string, hostslist []string) {
 	if len(hostslist) > 1000 {
 		arrTop, arrLen := ArrayCountValueTop(aliveHosts, topCount, true)
 		for i := 0; i < len(arrTop); i++ {
-			common.LogInfo(i18n.GetTextF("subnet_16_alive", arrTop[i], arrLen[i]))
+			common.LogInfo(fmt.Sprintf("/16网段 %s 存活: %d", arrTop[i], arrLen[i]))
 		}
 	}
 
@@ -153,7 +153,7 @@ func printAliveStats(aliveHosts []string, hostslist []string) {
 	if len(hostslist) > 256 {
 		arrTop, arrLen := ArrayCountValueTop(aliveHosts, topCount, false)
 		for i := 0; i < len(arrTop); i++ {
-			common.LogInfo(i18n.GetTextF("subnet_24_alive", arrTop[i], arrLen[i]))
+			common.LogInfo(fmt.Sprintf("/24网段 %s 存活: %d", arrTop[i], arrLen[i]))
 		}
 	}
 }

@@ -2,7 +2,6 @@ package parsers
 
 import (
 	"encoding/hex"
-	"errors"
 	"fmt"
 	"regexp"
 	"strings"
@@ -292,7 +291,7 @@ func (cp *CredentialParser) validateUsername(username string) (string, bool, err
 	}
 
 	if len(username) > cp.options.MaxUsernameLength {
-		return "", false, errors.New(i18n.GetTextF("parser_username_too_long", len(username), cp.options.MaxUsernameLength))
+		return "", false, fmt.Errorf("username length %d exceeds maximum %d", len(username), cp.options.MaxUsernameLength)
 	}
 
 	// 检查特殊字符
@@ -310,7 +309,7 @@ func (cp *CredentialParser) validatePassword(password string) (string, bool, err
 	}
 
 	if len(password) > cp.options.MaxPasswordLength {
-		return "", false, errors.New(i18n.GetTextF("parser_password_too_long", len(password), cp.options.MaxPasswordLength))
+		return "", false, fmt.Errorf("password length %d exceeds maximum %d", len(password), cp.options.MaxPasswordLength)
 	}
 
 	return password, true, nil

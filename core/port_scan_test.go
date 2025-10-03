@@ -570,3 +570,162 @@ func indexOf(s, substr string) int {
 	}
 	return -1
 }
+
+// =============================================================================
+// 资源耗尽错误检测测试
+// =============================================================================
+
+/*
+资源耗尽错误检测 - isResourceExhaustedError 函数测试
+
+测试价值：资源耗尽检测是生产环境的关键逻辑，错误分类影响重试策略
+
+Linus式评价：
+"这是真正的业务逻辑。错误分类错了，扫描就会失败或死循环。
+这种函数必须测试，而且要测真实的错误场景。"
+*/
+
+// TestIsResourceExhaustedError_ActualErrors 测试真实的资源耗尽错误
+func TestIsResourceExhaustedError_ActualErrors(t *testing.T) {
+	tests := []struct {
+		name     string
+		err      error
+		expected bool
+	}{
+		{
+			name:     "文件描述符耗尽-Linux",
+			err:      fmt.Errorf("socket: too many open files"),
+			expected: true,
+		},
+		{
+			name:     "文件描述符耗尽-直接错误",
+			err:      fmt.Errorf("too many open files"),
+			expected: true,
+		},
+		{
+			name:     "缓冲区耗尽",
+			err:      fmt.Errorf("write: no buffer space available"),
+			expected: true,
+		},
+		{
+			name:     "本地端口耗尽",
+			err:      fmt.Errorf("dial tcp: cannot assign requested address"),
+			expected: true,
+		},
+		{
+			name:     "连接重置-高并发",
+			err:      fmt.Errorf("read tcp 192.168.1.1:1234->10.0.0.1:80: connection reset by peer"),
+			expected: true,
+		},
+		{
+			name:     "自定义发包限制",
+			err:      fmt.Errorf("发包受限"),
+			expected: true,
+		},
+		{
+			name:     "nil错误",
+			err:      nil,
+			expected: false,
+		},
+		{
+			name:     "普通网络错误-超时",
+			err:      fmt.Errorf("dial tcp: i/o timeout"),
+			expected: false,
+		},
+		{
+			name:     "普通网络错误-拒绝连接",
+			err:      fmt.Errorf("connection refused"),
+			expected: false,
+		},
+		{
+			name:     "认证错误",
+			err:      fmt.Errorf("authentication failed"),
+			expected: false,
+		},
+		{
+			name:     "空字符串错误",
+			err:      fmt.Errorf(""),
+			expected: false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result := isResourceExhaustedError(tt.err)
+			if result != tt.expected {
+				t.Errorf("isResourceExhaustedError() = %v, want %v (error: %v)",
+					result, tt.expected, tt.err)
+			}
+		})
+	}
+}
+
+// TestIsResourceExhaustedError_EdgeCases 测试边界情况
+func TestIsResourceExhaustedError_EdgeCases(t *testing.T) {
+	tests := []struct {
+		name     string
+		err      error
+		expected bool
+	}{
+		{
+			name:     "大小写混合",
+			err:      fmt.Errorf("Too Many Open Files"),
+			expected: false, // 当前实现区分大小写
+		},
+		{
+			name:     "错误信息包含但不完全匹配",
+			err:      fmt.Errorf("some error with no buffer space available suffix"),
+			expected: true, // strings.Contains会匹配完整短语
+		},
+		{
+			name:     "多个错误特征-只需匹配一个",
+			err:      fmt.Errorf("too many open files and no buffer space available"),
+			expected: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result := isResourceExhaustedError(tt.err)
+			if result != tt.expected {
+				t.Errorf("isResourceExhaustedError() = %v, want %v (error: %v)",
+					result, tt.expected, tt.err)
+			}
+		})
+	}
+}
+
+// TestIsResourceExhaustedError_ProductionScenarios 测试生产环境真实场景
+func TestIsResourceExhaustedError_ProductionScenarios(t *testing.T) {
+	// 场景1：ulimit设置太低
+	t.Run("ulimit限制触发", func(t *testing.T) {
+		err := fmt.Errorf("dial tcp 10.0.0.1:22: socket: too many open files")
+		if !isResourceExhaustedError(err) {
+			t.Error("应该识别出ulimit限制错误")
+		}
+	})
+
+	// 场景2：Windows端口耗尽
+	t.Run("Windows端口耗尽", func(t *testing.T) {
+		err := fmt.Errorf("dial tcp :0: bind: cannot assign requested address")
+		if !isResourceExhaustedError(err) {
+			t.Error("应该识别出端口耗尽错误")
+		}
+	})
+
+	// 场景3：并发扫描导致的连接重置
+	t.Run("高并发连接重置", func(t *testing.T) {
+		err := fmt.Errorf("read tcp: connection reset by peer")
+		if !isResourceExhaustedError(err) {
+			t.Error("应该识别出高并发导致的连接重置")
+		}
+	})
+
+	// 场景4：正常的认证失败不应被识别为资源耗尽
+	t.Run("认证失败-不是资源问题", func(t *testing.T) {
+		err := fmt.Errorf("ssh: handshake failed: ssh: unable to authenticate")
+		if isResourceExhaustedError(err) {
+			t.Error("认证失败不应被识别为资源耗尽")
+		}
+	})
+}

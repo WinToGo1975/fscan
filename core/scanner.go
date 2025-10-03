@@ -97,7 +97,7 @@ func finishScan() {
 	}
 	
 	// 输出扫描完成信息
-	common.LogBase(i18n.GetTextF("scan_task_complete", common.End, common.Num))
+	common.LogBase(fmt.Sprintf("扫描任务完成，耗时 %v，已扫描 %d 个目标", common.End, common.Num))
 }
 
 // parsePort 解析并验证端口号
@@ -185,7 +185,7 @@ func executeScanTask(pluginName string, target common.HostInfo, ch chan struct{}
 		defer func() {
 			// 捕获并记录任何可能的panic
 			if r := recover(); r != nil {
-				common.LogError(i18n.GetTextF("scan_plugin_panic",
+				common.LogError(fmt.Sprintf("插件 %s 扫描 %s:%s 时panic: %v",
 					pluginName, target.Host, target.Ports, r))
 			}
 
@@ -204,7 +204,7 @@ func executeScanTask(pluginName string, target common.HostInfo, ch chan struct{}
 		if plugin != nil {
 			result := plugin.Scan(context.Background(), &target)
 			if result != nil && result.Error != nil {
-				common.LogError(i18n.GetTextF("scan_plugin_error", target.Host, target.Ports, result.Error))
+				common.LogError(fmt.Sprintf("插件扫描错误 %s:%s - %v", target.Host, target.Ports, result.Error))
 			}
 		}
 	}()
