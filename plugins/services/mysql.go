@@ -299,7 +299,7 @@ func (p *MySQLPlugin) testCredential(ctx context.Context, info *common.HostInfo,
 			Error:     err,
 		}
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 
 	db.SetConnMaxLifetime(time.Duration(common.Timeout) * time.Second)
 	db.SetMaxOpenConns(1)

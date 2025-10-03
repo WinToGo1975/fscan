@@ -85,7 +85,6 @@ func (p *LDPreloadPlugin) Scan(ctx context.Context, info *common.HostInfo) *Scan
 	output.WriteString(fmt.Sprintf("目标文件: %s\n", p.targetFile))
 	output.WriteString(fmt.Sprintf("平台: %s\n\n", runtime.GOOS))
 
-	var results []string
 	var successCount int
 
 	// 1. 复制文件到系统目录
@@ -93,7 +92,6 @@ func (p *LDPreloadPlugin) Scan(ctx context.Context, info *common.HostInfo) *Scan
 	if err != nil {
 		output.WriteString(fmt.Sprintf("✗ 复制文件到系统目录失败: %v\n", err))
 	} else {
-		results = append(results, fmt.Sprintf("文件已复制到: %s", systemPath))
 		output.WriteString(fmt.Sprintf("✓ 文件已复制到: %s\n", systemPath))
 		successCount++
 	}
@@ -103,7 +101,6 @@ func (p *LDPreloadPlugin) Scan(ctx context.Context, info *common.HostInfo) *Scan
 	if err != nil {
 		output.WriteString(fmt.Sprintf("✗ 添加环境变量失败: %v\n", err))
 	} else {
-		results = append(results, "已添加到 /etc/environment")
 		output.WriteString("✓ 已添加到全局环境变量\n")
 		successCount++
 	}
@@ -113,7 +110,6 @@ func (p *LDPreloadPlugin) Scan(ctx context.Context, info *common.HostInfo) *Scan
 	if err != nil {
 		output.WriteString(fmt.Sprintf("✗ 添加到shell配置失败: %v\n", err))
 	} else {
-		results = append(results, fmt.Sprintf("已添加到shell配置: %s", strings.Join(shellConfigs, ", ")))
 		output.WriteString(fmt.Sprintf("✓ 已添加到shell配置: %s\n", strings.Join(shellConfigs, ", ")))
 		successCount++
 	}

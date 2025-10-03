@@ -330,7 +330,7 @@ func (p *MSSQLPlugin) testCredential(ctx context.Context, info *common.HostInfo,
 	err = db.PingContext(pingCtx)
 	if err != nil {
 		common.IncrementTCPFailedPacketCount()
-		db.Close()
+	_ = db.Close()
 		common.LogDebug(fmt.Sprintf("MSSQLping失败: %s, 错误: %v", target, err))
 		errorType := classifyMSSQLError(err)
 		return &MSSQLTestResult{
@@ -369,7 +369,7 @@ func (p *MSSQLPlugin) identifyService(ctx context.Context, info *common.HostInfo
 			Error:   err,
 		}
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 
 	pingCtx, cancel := context.WithTimeout(ctx, time.Duration(common.Timeout)*time.Second)
 	defer cancel()

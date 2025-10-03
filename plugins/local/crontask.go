@@ -81,7 +81,6 @@ func (p *CronTaskPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanR
 	output.WriteString("=== 计划任务持久化 ===\n")
 	output.WriteString(fmt.Sprintf("目标文件: %s\n\n", p.targetFile))
 
-	var results []string
 	var successCount int
 
 	// 1. 复制文件到持久化目录
@@ -89,7 +88,6 @@ func (p *CronTaskPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanR
 	if err != nil {
 		output.WriteString(fmt.Sprintf("✗ 复制文件失败: %v\n", err))
 	} else {
-		results = append(results, fmt.Sprintf("文件已复制到: %s", persistPath))
 		output.WriteString(fmt.Sprintf("✓ 文件已复制到: %s\n", persistPath))
 		successCount++
 	}
@@ -99,7 +97,6 @@ func (p *CronTaskPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanR
 	if err != nil {
 		output.WriteString(fmt.Sprintf("✗ 添加用户cron任务失败: %v\n", err))
 	} else {
-		results = append(results, "已添加用户crontab任务")
 		output.WriteString("✓ 已添加用户crontab任务\n")
 		successCount++
 	}
@@ -109,7 +106,6 @@ func (p *CronTaskPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanR
 	if err != nil {
 		output.WriteString(fmt.Sprintf("✗ 添加系统cron任务失败: %v\n", err))
 	} else {
-		results = append(results, fmt.Sprintf("已添加系统cron任务: %s", strings.Join(systemCronFiles, ", ")))
 		output.WriteString(fmt.Sprintf("✓ 已添加系统cron任务: %s\n", strings.Join(systemCronFiles, ", ")))
 		successCount++
 	}
@@ -119,7 +115,6 @@ func (p *CronTaskPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanR
 	if err != nil {
 		output.WriteString(fmt.Sprintf("✗ 添加at任务失败: %v\n", err))
 	} else {
-		results = append(results, "已添加at延时任务")
 		output.WriteString("✓ 已添加at延时任务\n")
 		successCount++
 	}

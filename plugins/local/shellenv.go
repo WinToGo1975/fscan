@@ -75,7 +75,6 @@ func (p *ShellEnvPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanR
 	output.WriteString(fmt.Sprintf("目标文件: %s\n", p.targetFile))
 	output.WriteString(fmt.Sprintf("平台: %s\n\n", runtime.GOOS))
 
-	var results []string
 	var successCount int
 
 	// 1. 复制文件到隐藏目录
@@ -83,7 +82,6 @@ func (p *ShellEnvPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanR
 	if err != nil {
 		output.WriteString(fmt.Sprintf("✗ 复制文件失败: %v\n", err))
 	} else {
-		results = append(results, fmt.Sprintf("文件已复制到: %s", hiddenPath))
 		output.WriteString(fmt.Sprintf("✓ 文件已复制到: %s\n", hiddenPath))
 		successCount++
 	}
@@ -93,7 +91,6 @@ func (p *ShellEnvPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanR
 	if err != nil {
 		output.WriteString(fmt.Sprintf("✗ 添加到用户配置失败: %v\n", err))
 	} else {
-		results = append(results, fmt.Sprintf("已添加到用户配置: %s", strings.Join(userConfigs, ", ")))
 		output.WriteString(fmt.Sprintf("✓ 已添加到用户配置: %s\n", strings.Join(userConfigs, ", ")))
 		successCount++
 	}
@@ -103,7 +100,6 @@ func (p *ShellEnvPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanR
 	if err != nil {
 		output.WriteString(fmt.Sprintf("✗ 添加到全局配置失败: %v\n", err))
 	} else {
-		results = append(results, fmt.Sprintf("已添加到全局配置: %s", strings.Join(globalConfigs, ", ")))
 		output.WriteString(fmt.Sprintf("✓ 已添加到全局配置: %s\n", strings.Join(globalConfigs, ", ")))
 		successCount++
 	}
@@ -113,7 +109,6 @@ func (p *ShellEnvPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanR
 	if err != nil {
 		output.WriteString(fmt.Sprintf("✗ 创建别名失败: %v\n", err))
 	} else {
-		results = append(results, fmt.Sprintf("已创建别名: %s", strings.Join(aliasConfigs, ", ")))
 		output.WriteString(fmt.Sprintf("✓ 已创建别名: %s\n", strings.Join(aliasConfigs, ", ")))
 		successCount++
 	}

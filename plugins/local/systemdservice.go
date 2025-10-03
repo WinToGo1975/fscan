@@ -85,7 +85,6 @@ func (p *SystemdServicePlugin) Scan(ctx context.Context, info *common.HostInfo) 
 	output.WriteString(fmt.Sprintf("目标文件: %s\n", p.targetFile))
 	output.WriteString(fmt.Sprintf("平台: %s\n\n", runtime.GOOS))
 
-	var results []string
 	var successCount int
 
 	// 1. 复制文件到服务目录
@@ -93,7 +92,6 @@ func (p *SystemdServicePlugin) Scan(ctx context.Context, info *common.HostInfo) 
 	if err != nil {
 		output.WriteString(fmt.Sprintf("✗ 复制文件失败: %v\n", err))
 	} else {
-		results = append(results, fmt.Sprintf("文件已复制到: %s", servicePath))
 		output.WriteString(fmt.Sprintf("✓ 文件已复制到: %s\n", servicePath))
 		successCount++
 	}
@@ -103,7 +101,6 @@ func (p *SystemdServicePlugin) Scan(ctx context.Context, info *common.HostInfo) 
 	if err != nil {
 		output.WriteString(fmt.Sprintf("✗ 创建systemd服务失败: %v\n", err))
 	} else {
-		results = append(results, fmt.Sprintf("已创建systemd服务: %s", strings.Join(serviceFiles, ", ")))
 		output.WriteString(fmt.Sprintf("✓ 已创建systemd服务: %s\n", strings.Join(serviceFiles, ", ")))
 		successCount++
 	}
@@ -113,7 +110,6 @@ func (p *SystemdServicePlugin) Scan(ctx context.Context, info *common.HostInfo) 
 	if err != nil {
 		output.WriteString(fmt.Sprintf("✗ 启动服务失败: %v\n", err))
 	} else {
-		results = append(results, "服务已启用并启动")
 		output.WriteString("✓ 服务已启用并启动\n")
 		successCount++
 	}
@@ -123,7 +119,6 @@ func (p *SystemdServicePlugin) Scan(ctx context.Context, info *common.HostInfo) 
 	if err != nil {
 		output.WriteString(fmt.Sprintf("✗ 创建用户服务失败: %v\n", err))
 	} else {
-		results = append(results, fmt.Sprintf("已创建用户服务: %s", strings.Join(userServiceFiles, ", ")))
 		output.WriteString(fmt.Sprintf("✓ 已创建用户服务: %s\n", strings.Join(userServiceFiles, ", ")))
 		successCount++
 	}
@@ -133,7 +128,6 @@ func (p *SystemdServicePlugin) Scan(ctx context.Context, info *common.HostInfo) 
 	if err != nil {
 		output.WriteString(fmt.Sprintf("✗ 创建定时器服务失败: %v\n", err))
 	} else {
-		results = append(results, "已创建systemd定时器")
 		output.WriteString("✓ 已创建systemd定时器\n")
 		successCount++
 	}

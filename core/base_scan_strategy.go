@@ -2,10 +2,11 @@ package core
 
 import (
 	"fmt"
-	"github.com/shadow1ng/fscan/common"
-	"github.com/shadow1ng/fscan/plugins"
 	"sort"
 	"strings"
+
+	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/plugins"
 )
 
 // PluginFilterType 插件过滤类型

@@ -296,7 +296,7 @@ func (p *MemcachedPlugin) testBasicCommand(conn net.Conn) bool {
 	timeout := time.Duration(common.Timeout) * time.Second
 
 	_ = conn.SetWriteDeadline(time.Now().Add(timeout))
-	common.LogDebug(fmt.Sprintf("Memcached发送version命令"))
+	common.LogDebug("Memcached发送version命令")
 	if _, err := conn.Write([]byte("version\r\n")); err != nil {
 		common.LogDebug(fmt.Sprintf("Memcached发送version命令失败: %v", err))
 		return false

@@ -708,7 +708,7 @@ func TestCreateTargetFromURL_EdgeCases(t *testing.T) {
 		result := strategy.createTargetFromURL(common.HostInfo{}, "http://")
 		// url.Parse("http://")会成功，但Host为空
 		if result != nil && result.Host == "" {
-			// 符合预期
+			t.Log("Empty host check passed as expected")
 		}
 	})
 
