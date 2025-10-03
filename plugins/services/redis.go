@@ -105,18 +105,18 @@ func (p *RedisPlugin) testCredential(ctx context.Context, info *common.HostInfo,
 			authCmd := fmt.Sprintf("AUTH %s\r\n", cred.Password)
 
 			_ = conn.SetWriteDeadline(time.Now().Add(timeout))
-			if _, err := conn.Write([]byte(authCmd)); err != nil {
+			if _, writeErr := conn.Write([]byte(authCmd)); writeErr != nil {
 				_ = conn.Close()
-				connChan <- connResult{nil, err}
+				connChan <- connResult{nil, writeErr}
 				return
 			}
 
 			_ = conn.SetReadDeadline(time.Now().Add(timeout))
 			response := make([]byte, 512)
-			n, err := conn.Read(response)
-			if err != nil {
+			n, readErr := conn.Read(response)
+			if readErr != nil {
 				_ = conn.Close()
-				connChan <- connResult{nil, err}
+				connChan <- connResult{nil, readErr}
 				return
 			}
 
@@ -139,18 +139,18 @@ func (p *RedisPlugin) testCredential(ctx context.Context, info *common.HostInfo,
 		// 发送PING命令测试连接
 		pingCmd := "PING\r\n"
 		_ = conn.SetWriteDeadline(time.Now().Add(timeout))
-		if _, err := conn.Write([]byte(pingCmd)); err != nil {
+		if _, pingWriteErr := conn.Write([]byte(pingCmd)); pingWriteErr != nil {
 			_ = conn.Close()
-			connChan <- connResult{nil, err}
+			connChan <- connResult{nil, pingWriteErr}
 			return
 		}
 
 		_ = conn.SetReadDeadline(time.Now().Add(timeout))
 		response := make([]byte, 512)
-		n, err := conn.Read(response)
-		if err != nil {
+		n, pingReadErr := conn.Read(response)
+		if pingReadErr != nil {
 			_ = conn.Close()
-			connChan <- connResult{nil, err}
+			connChan <- connResult{nil, pingReadErr}
 			return
 		}
 
@@ -333,33 +333,6 @@ func (p *RedisPlugin) testCredentialsConcurrently(ctx context.Context, info *com
 	}
 }
 
-// testFileWrite 测试文件写入功能
-func (p *RedisPlugin) testFileWrite(conn net.Conn) string {
-	timeout := time.Duration(common.Timeout) * time.Second
-
-	// 尝试设置一个测试键
-	setCmd := "SET fscan_test \"FScan Security Test\"\r\n"
-
-	_ = conn.SetWriteDeadline(time.Now().Add(timeout))
-	if _, err := conn.Write([]byte(setCmd)); err != nil {
-		return "❌ 无写权限: " + err.Error()
-	}
-
-	_ = conn.SetReadDeadline(time.Now().Add(timeout))
-	response := make([]byte, 512)
-	n, err := conn.Read(response)
-	if err != nil || !strings.Contains(string(response[:n]), "OK") {
-		return "❌ 设置键值失败"
-	}
-
-	// 删除测试键
-	delCmd := "DEL fscan_test\r\n"
-	_ = conn.SetWriteDeadline(time.Now().Add(timeout))
-	conn.Write([]byte(delCmd))
-
-	return "✅ 具有读写权限，可进行文件写入利用"
-}
-
 // identifyService 服务识别 - 检测Redis服务
 func (p *RedisPlugin) identifyService(ctx context.Context, info *common.HostInfo) *ScanResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
@@ -379,22 +352,22 @@ func (p *RedisPlugin) identifyService(ctx context.Context, info *common.HostInfo
 	// 发送PING命令识别
 	pingCmd := "PING\r\n"
 	_ = conn.SetWriteDeadline(time.Now().Add(timeout))
-	if _, err := conn.Write([]byte(pingCmd)); err != nil {
+	if _, writeErr := conn.Write([]byte(pingCmd)); writeErr != nil {
 		return &ScanResult{
 			Success: false,
 			Service: "redis",
-			Error:   err,
+			Error:   writeErr,
 		}
 	}
 
 	_ = conn.SetReadDeadline(time.Now().Add(timeout))
 	response := make([]byte, 512)
-	n, err := conn.Read(response)
-	if err != nil {
+	n, readErr := conn.Read(response)
+	if readErr != nil {
 		return &ScanResult{
 			Success: false,
 			Service: "redis",
-			Error:   err,
+			Error:   readErr,
 		}
 	}
 

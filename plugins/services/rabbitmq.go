@@ -563,10 +563,10 @@ func (p *RabbitMQPlugin) testUnauthorizedAccess(ctx context.Context, info *commo
 	if err == nil {
 		guestReq.SetBasicAuth("guest", "guest")
 
-		guestResp, err := client.Do(guestReq)
-		if err != nil {
+		guestResp, guestErr := client.Do(guestReq)
+		if guestErr != nil {
 			common.IncrementTCPFailedPacketCount()
-			common.LogDebug(fmt.Sprintf("RabbitMQ guest用户访问失败: %s, 错误: %v", target, err))
+			common.LogDebug(fmt.Sprintf("RabbitMQ guest用户访问失败: %s, 错误: %v", target, guestErr))
 		} else {
 			common.IncrementTCPSuccessPacketCount()
 			defer func() { _ = guestResp.Body.Close() }()

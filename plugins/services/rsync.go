@@ -402,12 +402,12 @@ func (p *RsyncPlugin) getModules(conn net.Conn) []string {
 		common.LogDebug(fmt.Sprintf("Rsync读取响应行 %d: %s", lineCount, line))
 
 		if line == "" {
-			common.LogDebug(fmt.Sprintf("Rsync跳过空行"))
+			common.LogDebug("Rsync跳过空行")
 			continue
 		}
 
 		if strings.HasPrefix(line, "@RSYNCD: EXIT") {
-			common.LogDebug(fmt.Sprintf("Rsync检测到退出标记，结束读取"))
+			common.LogDebug("Rsync检测到退出标记，结束读取")
 			break
 		}
 

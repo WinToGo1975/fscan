@@ -329,10 +329,15 @@ func (pm *ProcessManager) elevatePrivileges() error {
 
 	var tokenPrivileges TOKEN_PRIVILEGES
 
+	privilegeName, err := syscall.UTF16PtrFromString("SeDebugPrivilege")
+	if err != nil {
+		return fmt.Errorf("转换权限名称失败: %w", err)
+	}
+
 	lookupPrivilegeValue := pm.advapi32.MustFindProc("LookupPrivilegeValueW")
 	ret, _, err := lookupPrivilegeValue.Call(
 		0,
-		uintptr(unsafe.Pointer(syscall.StringToUTF16Ptr("SeDebugPrivilege"))),
+		uintptr(unsafe.Pointer(privilegeName)),
 		uintptr(unsafe.Pointer(&tokenPrivileges.Privileges[0].Luid)),
 	)
 	if ret == 0 {
@@ -419,7 +424,7 @@ func (pm *ProcessManager) dumpProcess(pid uint32, outputPath string) error {
 		MiniDumpWithProcessThreadData | MiniDumpWithPrivateReadWriteMemory |
 		MiniDumpWithFullMemoryInfo | MiniDumpWithThreadInfo | MiniDumpWithCodeSegs
 
-	ret, _, callErr := miniDumpWriteDump.Call(
+	ret, _, _ := miniDumpWriteDump.Call(
 		processHandle,
 		uintptr(pid),
 		fileHandle,
@@ -431,7 +436,7 @@ func (pm *ProcessManager) dumpProcess(pid uint32, outputPath string) error {
 		// 尝试使用较小的转储类型作为后备
 		fallbackDumpType := MiniDumpWithDataSegs | MiniDumpWithPrivateReadWriteMemory | MiniDumpWithHandleData
 
-		ret, _, callErr = miniDumpWriteDump.Call(
+		ret, _, _ = miniDumpWriteDump.Call(
 			processHandle,
 			uintptr(pid),
 			fileHandle,
@@ -440,8 +445,7 @@ func (pm *ProcessManager) dumpProcess(pid uint32, outputPath string) error {
 		)
 
 		if ret == 0 {
-			lastError := windows.GetLastError()
-			return fmt.Errorf("写入转储文件失败: %v (LastError: %d)", callErr, lastError)
+			return fmt.Errorf("写入转储文件失败 (LastError: %d)", windows.GetLastError())
 		}
 	}
 
