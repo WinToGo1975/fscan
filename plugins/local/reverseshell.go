@@ -94,7 +94,7 @@ func (p *ReverseShellPlugin) startNativeReverseShell(ctx context.Context, host s
 	if err != nil {
 		return fmt.Errorf("连接失败: %w", err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	common.LogSuccess(fmt.Sprintf("反弹Shell已连接到 %s:%d", host, port))
 

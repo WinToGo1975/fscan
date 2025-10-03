@@ -309,7 +309,7 @@ func (p *LDAPPlugin) testCredential(ctx context.Context, info *common.HostInfo, 
 	for i, dn := range dnFormats {
 		common.LogDebug(fmt.Sprintf("LDAP尝试DN格式 %d/%d: %s", i+1, len(dnFormats), dn))
 
-		if err := conn.Bind(dn, cred.Password); err == nil {
+		if bindErr := conn.Bind(dn, cred.Password); bindErr == nil {
 			common.LogDebug(fmt.Sprintf("LDAP绑定成功: %s，DN: %s", target, dn))
 			return &LDAPTestResult{
 				Client:    conn,

@@ -389,12 +389,12 @@ func (p *ActiveMQPlugin) identifyService(info *common.HostInfo) *ScanResult {
 
 	common.LogDebug(fmt.Sprintf("ActiveMQ发送STOMP识别请求: %s", target))
 	_ = conn.SetWriteDeadline(time.Now().Add(timeout))
-	if _, err := conn.Write([]byte(stompConnect)); err != nil {
-		common.LogDebug(fmt.Sprintf("ActiveMQ STOMP识别发送失败: %s, 错误: %v", target, err))
+	if _, writeErr := conn.Write([]byte(stompConnect)); writeErr != nil {
+		common.LogDebug(fmt.Sprintf("ActiveMQ STOMP识别发送失败: %s, 错误: %v", target, writeErr))
 		return &ScanResult{
 			Success: false,
 			Service: "activemq",
-			Error:   fmt.Errorf("无法发送STOMP请求: %w", err),
+			Error:   fmt.Errorf("无法发送STOMP请求: %w", writeErr),
 		}
 	}
 

@@ -160,7 +160,7 @@ func (p *ShellEnvPlugin) copyToHiddenPath() (string, error) {
 
 	var targetDir string
 	for _, dir := range hiddenDirs {
-		if err := os.MkdirAll(dir, 0755); err == nil {
+		if mkdirErr := os.MkdirAll(dir, 0755); mkdirErr == nil {
 			targetDir = dir
 			break
 		}

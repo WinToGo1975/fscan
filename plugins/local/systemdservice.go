@@ -295,7 +295,7 @@ func (p *SystemdServicePlugin) enableAndStartServices(serviceFiles []string) err
 
 	for _, serviceName := range serviceFiles {
 		// 重新加载systemd配置
-		exec.Command("systemctl", "daemon-reload").Run()
+		_ = exec.Command("systemctl", "daemon-reload").Run()
 
 		// 启用服务
 		if err := exec.Command("systemctl", "enable", serviceName).Run(); err != nil {
@@ -354,8 +354,8 @@ WantedBy=default.target
 			created = append(created, serviceName)
 
 			// 启用用户服务
-			exec.Command("systemctl", "--user", "enable", serviceName).Run()
-			exec.Command("systemctl", "--user", "start", serviceName).Run()
+			_ = exec.Command("systemctl", "--user", "enable", serviceName).Run()
+			_ = exec.Command("systemctl", "--user", "start", serviceName).Run()
 		}
 	}
 

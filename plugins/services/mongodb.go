@@ -185,7 +185,7 @@ func (p *MongoDBPlugin) testCredentialsConcurrently(ctx context.Context, info *c
 
 					if testResult != nil && testResult.Client != nil {
 						// MongoDB认证成功，关闭连接
-						testResult.Client.Disconnect(ctx)
+						_ = testResult.Client.Disconnect(ctx)
 
 						common.LogDebug(fmt.Sprintf("MongoDB认证成功: %s %s:%s", target, cred.Username, cred.Password))
 						common.LogSuccess(fmt.Sprintf("MongoDB %s %s:%s", target, cred.Username, cred.Password))

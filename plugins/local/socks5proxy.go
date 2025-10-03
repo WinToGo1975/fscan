@@ -262,14 +262,14 @@ func (p *Socks5ProxyPlugin) relayData(clientConn, targetConn net.Conn) {
 	// 客户端到目标服务器
 	go func() {
 		defer func() { done <- struct{}{} }()
-		io.Copy(targetConn, clientConn)
+		_, _ = io.Copy(targetConn, clientConn)
 		_ = targetConn.Close()
 	}()
 
 	// 目标服务器到客户端
 	go func() {
 		defer func() { done <- struct{}{} }()
-		io.Copy(clientConn, targetConn)
+		_, _ = io.Copy(clientConn, targetConn)
 		_ = clientConn.Close()
 	}()
 

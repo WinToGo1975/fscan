@@ -28,7 +28,7 @@ type MemcachedTestResult struct {
 }
 
 // isMemcachedNetworkError 判断是否为Memcached网络错误
-func isMemcachedNetworkError(err error) bool {
+func _isMemcachedNetworkError(err error) bool {
 	if err == nil {
 		return false
 	}
@@ -70,7 +70,7 @@ func isMemcachedNetworkError(err error) bool {
 }
 
 // isMemcachedAuthError 判断是否为Memcached认证错误
-func isMemcachedAuthError(err error) bool {
+func _isMemcachedAuthError(err error) bool {
 	if err == nil {
 		return false
 	}
@@ -111,16 +111,16 @@ func isMemcachedAuthError(err error) bool {
 }
 
 // classifyMemcachedError 分类Memcached错误
-func classifyMemcachedError(err error) MemcachedErrorType {
+func _classifyMemcachedError(err error) MemcachedErrorType {
 	if err == nil {
 		return MemcachedErrorUnknown
 	}
 
-	if isMemcachedAuthError(err) {
+	if _isMemcachedAuthError(err) {
 		return MemcachedErrorAuth
 	}
 
-	if isMemcachedNetworkError(err) {
+	if _isMemcachedNetworkError(err) {
 		return MemcachedErrorNetwork
 	}
 
