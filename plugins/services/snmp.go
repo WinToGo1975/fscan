@@ -69,7 +69,7 @@ func (p *SNMPPlugin) testCredential(ctx context.Context, info *common.HostInfo, 
 	packet := p.buildSNMPGetRequest(cred.Username, "1.3.6.1.2.1.1.1.0")
 
 	_ = conn.SetWriteDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
-	if _, err := conn.Write(packet); err != nil {
+	if _, writeErr := conn.Write(packet); writeErr != nil {
 		return false
 	}
 

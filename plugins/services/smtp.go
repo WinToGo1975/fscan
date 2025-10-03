@@ -476,8 +476,8 @@ func (p *SMTPPlugin) testVRFYCommand(ctx context.Context, info *common.HostInfo)
 
 	// 发送基本SMTP握手
 	common.LogDebug(fmt.Sprintf("SMTP VRFY检测发送握手: %s", target))
-	if _, err := fmt.Fprintf(conn, "HELO fscan.test\r\n"); err != nil {
-		common.LogDebug(fmt.Sprintf("SMTP VRFY HELO发送失败: %s, 错误: %v", target, err))
+	if _, heloWriteErr := fmt.Fprintf(conn, "HELO fscan.test\r\n"); heloWriteErr != nil {
+		common.LogDebug(fmt.Sprintf("SMTP VRFY HELO发送失败: %s, 错误: %v", target, heloWriteErr))
 		return nil
 	}
 
@@ -549,8 +549,8 @@ func (p *SMTPPlugin) testEXPNCommand(ctx context.Context, info *common.HostInfo)
 
 	// 发送基本SMTP握手
 	common.LogDebug(fmt.Sprintf("SMTP EXPN检测发送握手: %s", target))
-	if _, err := fmt.Fprintf(conn, "HELO fscan.test\r\n"); err != nil {
-		common.LogDebug(fmt.Sprintf("SMTP EXPN HELO发送失败: %s, 错误: %v", target, err))
+	if _, heloWriteErr := fmt.Fprintf(conn, "HELO fscan.test\r\n"); heloWriteErr != nil {
+		common.LogDebug(fmt.Sprintf("SMTP EXPN HELO发送失败: %s, 错误: %v", target, heloWriteErr))
 		return nil
 	}
 

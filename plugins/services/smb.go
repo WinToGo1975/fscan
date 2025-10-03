@@ -171,30 +171,6 @@ func isSMBAuthError(err error) bool {
 	return false
 }
 
-// classifySMBError 分类SMB错误
-func classifySMBError(err error) SMBErrorType {
-	if err == nil {
-		common.LogDebug("SMB错误分类: 错误为nil，返回Unknown类型")
-		return SMBErrorUnknown
-	}
-
-	common.LogDebug(fmt.Sprintf("SMB开始错误分类: 错误='%s'", err.Error()))
-
-	// 优先检查认证错误，因为认证错误通常更具体
-	if isSMBAuthError(err) {
-		common.LogDebug("SMB错误分类结果: 认证错误 (SMBErrorAuth)")
-		return SMBErrorAuth
-	}
-
-	if isSMBNetworkError(err) {
-		common.LogDebug("SMB错误分类结果: 网络错误 (SMBErrorNetwork)")
-		return SMBErrorNetwork
-	}
-
-	common.LogDebug("SMB错误分类结果: 未知错误 (SMBErrorUnknown)")
-	return SMBErrorUnknown
-}
-
 // classifySMBError 分类SMB错误 - 整合错误分析逻辑
 func (p *SmbPlugin) classifySMBError(err error) SMBErrorType {
 	if err == nil {
@@ -560,62 +536,6 @@ func (p *SmbPlugin) testCredential(ctx context.Context, info *common.HostInfo, c
 			Error:   ctx.Err(),
 		}
 	}
-}
-
-// getShares 获取共享列表
-func (p *SmbPlugin) getShares(ctx context.Context, info *common.HostInfo, creds plugins.Credential) []string {
-	options := smb.Options{
-		Host:        info.Host,
-		Port:        445,
-		User:        creds.Username,
-		Password:    creds.Password,
-		Domain:      common.Domain,
-		Workstation: "",
-	}
-
-	session, err := smb.NewSession(options, false)
-	if err != nil {
-		return nil
-	}
-	defer func() { session.Close() }()
-
-	if !session.IsAuthenticated {
-		return nil
-	}
-
-	// 简化实现，返回常见共享列表
-	// 原SMB库可能不支持ListShares，这里使用模拟实现
-	commonShares := []string{"ADMIN$", "C$", "IPC$", "Users", "Public"}
-	return commonShares
-}
-
-// testShareAccess 测试共享访问
-func (p *SmbPlugin) testShareAccess(ctx context.Context, info *common.HostInfo, creds plugins.Credential, shareName string) bool {
-	options := smb.Options{
-		Host:        info.Host,
-		Port:        445,
-		User:        creds.Username,
-		Password:    creds.Password,
-		Domain:      common.Domain,
-		Workstation: "",
-	}
-
-	session, err := smb.NewSession(options, false)
-	if err != nil {
-		return false
-	}
-	defer func() { session.Close() }()
-
-	if !session.IsAuthenticated {
-		return false
-	}
-
-	// 简化实现，假设管理员用户可以访问管理员共享
-	if creds.Username == "administrator" && (shareName == "ADMIN$" || shareName == "C$") {
-		return true
-	}
-	// 其他情况返回false
-	return false
 }
 
 // testUnauthorizedAccess 测试未授权访问

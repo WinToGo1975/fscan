@@ -477,7 +477,7 @@ func (p *Smb2Plugin) testCredential(ctx context.Context, info *common.HostInfo, 
 			Error:   fmt.Errorf("SMB2认证失败: %w", err),
 		}
 	}
-	defer s.Logoff()
+	defer func() { _ = s.Logoff() }()
 
 	common.LogDebug(fmt.Sprintf("SMB2会话建立成功: %s %s:%s", target, cred.Username, cred.Password))
 
@@ -511,76 +511,6 @@ func (p *Smb2Plugin) testCredential(ctx context.Context, info *common.HostInfo, 
 		Password: cred.Password,
 		Banner:   banner,
 	}
-}
-
-// detectProtocol 检测SMB2协议信息
-func (p *Smb2Plugin) detectProtocol(ctx context.Context, info *common.HostInfo) string {
-	// 使用统一TCP包装器，支持代理和限流
-	conn, err := common.WrapperTcpWithTimeout("tcp", fmt.Sprintf("%s:445", info.Host), 5*time.Second)
-	if err != nil {
-		return ""
-	}
-	defer func() { _ = conn.Close() }()
-
-	// 发送SMB2协商请求获取版本信息
-	negotiateReq := []byte{
-		0x00, 0x00, 0x00, 0x2a,
-		0xfe, 0x53, 0x4d, 0x42, 0x40, 0x00, 0x00, 0x00,
-		0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-		0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-		0x24, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00,
-		0x00, 0x00, 0x00, 0x00, 0x02, 0x02,
-	}
-
-	_, _ = conn.Write(negotiateReq)
-	response := make([]byte, 1024)
-	n, err := conn.Read(response)
-	if err != nil || n < 65 {
-		return ""
-	}
-
-	// 解析SMB2版本信息
-	if n >= 72 {
-		dialect := uint16(response[70]) | uint16(response[71])<<8
-		switch dialect {
-		case 0x0202:
-			return "SMB 2.0.2 协议"
-		case 0x0210:
-			return "SMB 2.1.0 协议"
-		case 0x0300:
-			return "SMB 3.0.0 协议"
-		case 0x0302:
-			return "SMB 3.0.2 协议"
-		case 0x0311:
-			return "SMB 3.1.1 协议"
-		default:
-			return fmt.Sprintf("SMB2 未知版本 (0x%04x)", dialect)
-		}
-	}
-
-	return "SMB2 协议"
-}
-
-// enumerateShares 枚举共享 - 模拟实现
-func (p *Smb2Plugin) enumerateShares(ctx context.Context, info *common.HostInfo, creds plugins.Credential) []string {
-	// 常见的默认共享
-	commonShares := []string{"ADMIN$", "C$", "IPC$", "SYSVOL", "NETLOGON", "Users", "Share"}
-
-	var foundShares []string
-	// 简化实现：返回可能存在的共享
-	for _, share := range commonShares {
-		if share == "IPC$" || share == "ADMIN$" || (creds.Username == "administrator") {
-			foundShares = append(foundShares, share)
-		}
-	}
-
-	return foundShares
-}
-
-// testAdminShare 测试管理员共享访问
-func (p *Smb2Plugin) testAdminShare(ctx context.Context, info *common.HostInfo, creds plugins.Credential, share string) bool {
-	// 简化实现：如果是administrator用户，则认为可以访问管理员共享
-	return creds.Username == "administrator" && (share == "ADMIN$" || share == "C$" || share == "D$")
 }
 
 // identifyService 服务识别
