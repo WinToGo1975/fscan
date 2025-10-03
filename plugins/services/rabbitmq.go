@@ -418,11 +418,6 @@ func min(a, b int) int {
 	return b
 }
 
-func (p *RabbitMQPlugin) testCredential(ctx context.Context, info *common.HostInfo, cred plugins.Credential) bool {
-	testResult := p.testCredentialWithResult(ctx, info, cred)
-	return testResult != nil && testResult.Client != nil
-}
-
 // testCredentialWithResult 测试RabbitMQ凭据，返回详细结果用于并发处理
 func (p *RabbitMQPlugin) testCredentialWithResult(ctx context.Context, info *common.HostInfo, cred plugins.Credential) *RabbitMQTestResult {
 	// 对于AMQP端口，尝试使用HTTP管理接口进行测试（通常是端口+10000）
@@ -574,7 +569,7 @@ func (p *RabbitMQPlugin) testUnauthorizedAccess(ctx context.Context, info *commo
 			common.LogDebug(fmt.Sprintf("RabbitMQ guest用户访问失败: %s, 错误: %v", target, err))
 		} else {
 			common.IncrementTCPSuccessPacketCount()
-			defer guestResp.Body.Close()
+			defer func() { _ = guestResp.Body.Close() }()
 
 			if guestResp.StatusCode == 200 {
 				common.LogDebug(fmt.Sprintf("RabbitMQ检测到guest用户未授权访问: %s", target))
@@ -597,7 +592,7 @@ func (p *RabbitMQPlugin) testUnauthorizedAccess(ctx context.Context, info *commo
 			common.LogDebug(fmt.Sprintf("RabbitMQ信息检查失败: %s, 错误: %v", target, err))
 		} else {
 			common.IncrementTCPSuccessPacketCount()
-			defer infoResp.Body.Close()
+			defer func() { _ = infoResp.Body.Close() }()
 
 			if infoResp.StatusCode == 200 {
 				body, err := io.ReadAll(infoResp.Body)

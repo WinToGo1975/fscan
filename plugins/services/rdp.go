@@ -1,7 +1,6 @@
 package services
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"time"
@@ -130,51 +129,6 @@ func (p *RDPPlugin) testRDPConnection(ctx context.Context, info *common.HostInfo
 	}
 
 	return false
-}
-
-// checkNLAStatus 检查网络级别身份验证状态
-func (p *RDPPlugin) checkNLAStatus(ctx context.Context, info *common.HostInfo) string {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
-
-	// WrapperTcpWithTimeout内部已包含发包限制检查
-	conn, err := common.WrapperTcpWithTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
-	if err != nil {
-		return "检测失败"
-	}
-	defer func() { _ = conn.Close() }()
-
-	_ = conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
-
-	// 发送支持NLA的连接请求
-	nlaRequest := []byte{
-		0x03, 0x00, 0x00, 0x2a, 0x25, 0xe0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x43, 0x6f, 0x6f, 0x6b, 0x69,
-		0x65, 0x3a, 0x20, 0x6d, 0x73, 0x74, 0x73, 0x68, 0x61, 0x73, 0x68, 0x3d, 0x61, 0x64, 0x6d, 0x69,
-		0x6e, 0x69, 0x73, 0x74, 0x72, 0x61, 0x74, 0x6f, 0x72, 0x0d, 0x0a,
-	}
-
-	_, err = conn.Write(nlaRequest)
-	if err != nil {
-		return "检测失败"
-	}
-
-	response := make([]byte, 1024)
-	n, err := conn.Read(response)
-	if err != nil || n == 0 {
-		return "检测失败"
-	}
-
-	// 简化的NLA状态检测
-	if bytes.Contains(response, []byte("SSL")) || bytes.Contains(response, []byte("TLS")) {
-		return "已启用"
-	}
-
-	return "未启用"
-}
-
-// detectRDPVersion 检测RDP版本
-func (p *RDPPlugin) detectRDPVersion(ctx context.Context, info *common.HostInfo) string {
-	// 简化实现，返回通用信息
-	return "RDP Protocol (Remote Desktop Protocol)"
 }
 
 // identifyService 服务识别 - 检测RDP服务

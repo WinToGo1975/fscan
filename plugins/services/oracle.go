@@ -689,7 +689,7 @@ func (p *OraclePlugin) identifyService(ctx context.Context, info *common.HostInf
 	conn, err := common.WrapperTcpWithTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
 	if err != nil {
 		common.LogDebug(fmt.Sprintf("Oracle服务识别连接失败: %s, 错误: %v", target, err))
-		common.LogDebug(fmt.Sprintf("Oracle服务识别结论: 端口不可达，非Oracle服务"))
+		common.LogDebug("Oracle服务识别结论: 端口不可达，非Oracle服务")
 		return &ScanResult{
 			Success: false,
 			Service: "oracle",
@@ -698,13 +698,13 @@ func (p *OraclePlugin) identifyService(ctx context.Context, info *common.HostInf
 	}
 	defer func() { _ = conn.Close() }()
 	common.LogDebug(fmt.Sprintf("Oracle TCP连接成功，服务可能存在: %s", target))
-	common.LogDebug(fmt.Sprintf("Oracle TCP成功包计数器增加"))
+	common.LogDebug("Oracle TCP成功包计数器增加")
 
 	// 由于Oracle驱动未安装，只能基于TCP连接判断
 	common.LogDebug(fmt.Sprintf("Oracle生成服务识别banner信息: %s", target))
 	banner := "Oracle (驱动未安装，仅TCP连接成功)"
 	common.LogDebug(fmt.Sprintf("Oracle服务识别成功: %s, banner: %s", target, banner))
-	common.LogDebug(fmt.Sprintf("Oracle建议: 在生产环境中安装Oracle驱动获取更详细的服务信息"))
+	common.LogDebug("Oracle建议: 在生产环境中安装Oracle驱动获取更详细的服务信息")
 	common.LogSuccess(fmt.Sprintf("Oracle %s %s", target, banner))
 
 	result := &ScanResult{

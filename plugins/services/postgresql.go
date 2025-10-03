@@ -465,7 +465,7 @@ func (p *PostgreSQLPlugin) identifyService(ctx context.Context, info *common.Hos
 			Error:   err,
 		}
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 
 	common.LogDebug(fmt.Sprintf("PostgreSQL服务识别执行ping测试: %s", target))
 	pingCtx, cancel := context.WithTimeout(ctx, time.Duration(common.Timeout)*time.Second)
