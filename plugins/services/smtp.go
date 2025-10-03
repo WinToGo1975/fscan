@@ -602,11 +602,6 @@ func (p *SMTPPlugin) testEXPNCommand(ctx context.Context, info *common.HostInfo)
 	return nil
 }
 
-func (p *SMTPPlugin) testCredential(ctx context.Context, info *common.HostInfo, cred plugins.Credential) bool {
-	testResult := p.testCredentialWithResult(ctx, info, cred)
-	return testResult != nil && testResult.Success
-}
-
 // testCredentialWithResult 测试SMTP凭据，返回详细结果用于并发处理
 func (p *SMTPPlugin) testCredentialWithResult(ctx context.Context, info *common.HostInfo, cred plugins.Credential) *SMTPTestResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)

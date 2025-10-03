@@ -29,53 +29,6 @@ type RsyncTestResult struct {
 	Error     error
 }
 
-// isRsyncNetworkError 判断是否为Rsync网络错误
-func isRsyncNetworkError(err error) bool {
-	if err == nil {
-		return false
-	}
-
-	errStr := strings.ToLower(err.Error())
-
-	// Rsync网络错误关键词
-	networkErrors := []string{
-		"connection refused",
-		"timeout",
-		"connection timed out",
-		"i/o timeout",
-		"network unreachable",
-		"broken pipe",
-		"connection reset by peer",
-		"no route to host",
-		"connection aborted",
-		"host is down",
-		"dial tcp",
-		"connection closed",
-		"eof",
-		"network error",
-		"context deadline exceeded",
-		"server closed the connection",
-		"connection lost",
-		"read: connection reset by peer",
-		"write: broken pipe",
-		"no such host",
-		"connection failure",
-		"connect: connection refused",
-		"protocol error",
-		"unexpected eof",
-		"connection abort",
-		"network down",
-	}
-
-	for _, keyword := range networkErrors {
-		if strings.Contains(errStr, keyword) {
-			return true
-		}
-	}
-
-	return false
-}
-
 // isRsyncAuthError 判断是否为Rsync认证错误
 func isRsyncAuthError(err error, response string) bool {
 	if err == nil && response == "" {
@@ -137,23 +90,6 @@ func isRsyncAuthError(err error, response string) bool {
 	}
 
 	return false
-}
-
-// classifyRsyncError 分类Rsync错误
-func classifyRsyncError(err error, response string) RsyncErrorType {
-	if err == nil && response == "" {
-		return RsyncErrorUnknown
-	}
-
-	if isRsyncAuthError(err, response) {
-		return RsyncErrorAuth
-	}
-
-	if isRsyncNetworkError(err) {
-		return RsyncErrorNetwork
-	}
-
-	return RsyncErrorUnknown
 }
 
 type RsyncPlugin struct {
@@ -368,11 +304,6 @@ func (p *RsyncPlugin) testUnauthorizedAccess(ctx context.Context, info *common.H
 	return nil
 }
 
-func (p *RsyncPlugin) testCredential(ctx context.Context, info *common.HostInfo, cred plugins.Credential) bool {
-	testResult := p.testCredentialWithResult(ctx, info, cred)
-	return testResult != nil && testResult.Success
-}
-
 // testCredentialWithResult 测试Rsync凭据，返回详细结果用于并发处理
 func (p *RsyncPlugin) testCredentialWithResult(ctx context.Context, info *common.HostInfo, cred plugins.Credential) *RsyncTestResult {
 	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
@@ -451,17 +382,17 @@ func (p *RsyncPlugin) connectToRsync(ctx context.Context, info *common.HostInfo)
 func (p *RsyncPlugin) getModules(conn net.Conn) []string {
 	timeout := time.Duration(common.Timeout) * time.Second
 
-	common.LogDebug(fmt.Sprintf("Rsync开始发送模块列表请求"))
+	common.LogDebug("Rsync开始发送模块列表请求")
 	_ = conn.SetWriteDeadline(time.Now().Add(timeout))
 	if _, err := conn.Write([]byte("\n")); err != nil {
 		common.LogDebug(fmt.Sprintf("Rsync发送模块列表请求失败: %v", err))
 		return nil
 	}
-	common.LogDebug(fmt.Sprintf("Rsync模块列表请求发送成功"))
+	common.LogDebug("Rsync模块列表请求发送成功")
 
 	_ = conn.SetReadDeadline(time.Now().Add(timeout))
 	scanner := bufio.NewScanner(conn)
-	common.LogDebug(fmt.Sprintf("Rsync开始读取模块列表响应"))
+	common.LogDebug("Rsync开始读取模块列表响应")
 
 	var modules []string
 	lineCount := 0

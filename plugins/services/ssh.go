@@ -3,8 +3,8 @@ package services
 import (
 	"context"
 	"fmt"
-	"io/ioutil"
 	"net"
+	"os"
 	"regexp"
 	"strings"
 	"time"
@@ -156,7 +156,7 @@ func (p *SSHPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult
 // scanWithKey 使用SSH私钥扫描
 func (p *SSHPlugin) scanWithKey(ctx context.Context, info *common.HostInfo) *ScanResult {
 	// 读取私钥文件
-	keyData, err := ioutil.ReadFile(common.SshKeyPath)
+	keyData, err := os.ReadFile(common.SshKeyPath)
 	if err != nil {
 		common.LogError(i18n.GetTextF("ssh_key_read_failed", err))
 		return nil

@@ -256,9 +256,9 @@ func (p *SMBInfoPlugin) handleSMBv2(target string) (*SMBInfo, error) {
 	if err != nil {
 		return nil, fmt.Errorf("SMBv2连接失败: %w", err)
 	}
-	defer conn2.Close()
+	defer func() { _ = conn2.Close() }()
 
-	conn2.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
+	_ = conn2.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
 
 	// 发送SMBv2协商包
 	_, err = conn2.Write(smbv2Negotiate1)
