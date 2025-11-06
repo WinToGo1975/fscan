@@ -63,7 +63,7 @@ func (p *WebTitlePlugin) Scan(ctx context.Context, info *common.HostInfo) *WebSc
 func (p *WebTitlePlugin) getWebTitle(ctx context.Context, info *common.HostInfo) (string, int, string, error) {
 	// 智能协议检测
 	protocol := p.detectProtocol(info)
-	url := fmt.Sprintf("%s://%s:%s", protocol, info.Host, info.Port)
+	url := fmt.Sprintf("%s://%s:%d", protocol, info.Host, info.Port)
 
 	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
 	if err != nil {
@@ -121,29 +121,53 @@ func (p *WebTitlePlugin) formatHeaders(headers http.Header) string {
 	return builder.String()
 }
 
-// detectProtocol 智能检测HTTP/HTTPS协议（基于服务识别结果）
+// detectProtocol 智能检测HTTP/HTTPS协议（基于服务识别和主动探测）
 func (p *WebTitlePlugin) detectProtocol(info *common.HostInfo) string {
 	host := info.Host
 	port := info.Port
 
-	// 第一优先级：检查是否通过服务识别已确定协议
-	if serviceInfo, exists := core.GetWebServiceInfo(host, port); exists {
+	serviceInfo, exists := core.GetWebServiceInfo(host, port)
+
+	if exists {
+		// 第一优先级：检查已缓存的协议检测结果
+		if protocol, ok := serviceInfo.Extras["protocol"]; ok {
+			return protocol
+		}
+
+		// 第二优先级：基于服务名称特征判断
 		serviceName := strings.ToLower(serviceInfo.Name)
+		var protocol string
 		if strings.Contains(serviceName, "https") || strings.Contains(serviceName, "ssl") ||
 			strings.Contains(serviceName, "tls") {
-			return "https"
+			protocol = "https"
+		} else if strings.Contains(serviceName, "http") {
+			protocol = "http"
 		}
-		if strings.Contains(serviceName, "http") {
-			return "http"
+
+		if protocol != "" {
+			// 缓存协议信息到Extras（避免重复判断）
+			if serviceInfo.Extras == nil {
+				serviceInfo.Extras = make(map[string]string)
+			}
+			serviceInfo.Extras["protocol"] = protocol
+			return protocol
 		}
 	}
 
-	// 第二优先级：已知的HTTPS端口
-	if port == 443 || port == 8443 || port == 9443 {
-		return "https"
+	// 第三优先级：主动协议检测（TLS握手）
+	detected := core.DetectHTTPScheme(host, port)
+	if detected != "" {
+		// 缓存检测结果（避免重复检测）
+		if exists {
+			if serviceInfo.Extras == nil {
+				serviceInfo.Extras = make(map[string]string)
+			}
+			serviceInfo.Extras["protocol"] = detected
+		}
+		return detected
 	}
 
-	// 其他情况优先尝试HTTP（更常见）
+	// 第四优先级：默认HTTP（fallback）
 	return "http"
 }
 

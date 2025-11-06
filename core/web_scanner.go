@@ -3,6 +3,7 @@ package core
 import (
 	"crypto/tls"
 	"fmt"
+	"net"
 	"net/http"
 	"net/url"
 	"strings"
@@ -23,6 +24,61 @@ type WebPortDetector struct{}
 // GetWebPortDetector 获取检测器实例 - 保持API兼容，删除单例模式
 func GetWebPortDetector() *WebPortDetector {
 	return &WebPortDetector{}
+}
+
+// DetectHTTPScheme 智能检测HTTP/HTTPS协议
+// 策略：TLS握手优先（快速且准确），失败后尝试HTTP
+// 返回: "https", "http", 或 "" (都不是Web服务)
+func DetectHTTPScheme(host string, port int) string {
+	timeout := time.Duration(common.WebTimeout) * time.Second
+	addr := fmt.Sprintf("%s:%d", host, port)
+
+	common.LogDebug(fmt.Sprintf("开始协议检测: %s", addr))
+
+	// 第一步：尝试TLS握手（优先检测HTTPS）
+	// 优势：握手失败代价小，不需要发送完整HTTP请求
+	tlsDialer := &net.Dialer{Timeout: timeout}
+	tlsConn, err := tls.DialWithDialer(
+		tlsDialer,
+		"tcp", addr,
+		&tls.Config{
+			InsecureSkipVerify: true,
+			MinVersion:         tls.VersionTLS10, // 兼容老版本TLS
+		},
+	)
+
+	if err == nil {
+		_ = tlsConn.Close()
+		common.LogDebug(fmt.Sprintf("TLS握手成功: %s → HTTPS", addr))
+		return "https"
+	}
+
+	// TLS握手失败，记录原因
+	common.LogDebug(fmt.Sprintf("TLS握手失败: %s, 错误: %v", addr, err))
+
+	// 第二步：尝试HTTP请求（回退检测HTTP）
+	client := &http.Client{
+		Timeout: timeout,
+		Transport: &http.Transport{
+			DisableKeepAlives: true,
+		},
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			return http.ErrUseLastResponse // 不跟随重定向
+		},
+	}
+
+	// 使用HEAD请求（更轻量）
+	httpURL := fmt.Sprintf("http://%s", addr)
+	resp, err := client.Head(httpURL)
+	if err == nil {
+		_ = resp.Body.Close()
+		common.LogDebug(fmt.Sprintf("HTTP请求成功: %s → HTTP", addr))
+		return "http"
+	}
+
+	// HTTP也失败，记录并返回空
+	common.LogDebug(fmt.Sprintf("HTTP请求失败: %s, 错误: %v", addr, err))
+	return ""
 }
 
 // createHTTPClient 创建统一的HTTP客户端 - 支持HTTP/HTTPS和代理

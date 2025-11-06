@@ -1,7 +1,12 @@
 package core
 
 import (
+	"crypto/tls"
 	"fmt"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"strconv"
 	"sync"
 	"testing"
 
@@ -757,6 +762,119 @@ func TestIsWebServiceByFingerprint_Priority(t *testing.T) {
 		result := IsWebServiceByFingerprint(serviceInfo)
 		if !result {
 			t.Error("Web服务名应优先，即使Banner包含非Web特征")
+		}
+	})
+}
+
+// =============================================================================
+// 协议检测测试
+// =============================================================================
+
+// TestDetectHTTPScheme 测试HTTP/HTTPS协议智能检测
+func TestDetectHTTPScheme(t *testing.T) {
+	// 设置WebTimeout避免测试超时
+	oldTimeout := common.WebTimeout
+	common.WebTimeout = 2
+	defer func() { common.WebTimeout = oldTimeout }()
+
+	t.Run("HTTPS服务器检测", func(t *testing.T) {
+		// 创建HTTPS测试服务器
+		server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusOK)
+		}))
+		defer server.Close()
+
+		// 解析服务器地址
+		host, portStr, err := net.SplitHostPort(server.Listener.Addr().String())
+		if err != nil {
+			t.Fatalf("解析服务器地址失败: %v", err)
+		}
+		port, _ := strconv.Atoi(portStr)
+
+		// 测试检测
+		result := DetectHTTPScheme(host, port)
+		if result != "https" {
+			t.Errorf("DetectHTTPScheme() = %q, 期望 'https'", result)
+		}
+	})
+
+	t.Run("HTTP服务器检测", func(t *testing.T) {
+		// 创建HTTP测试服务器
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusOK)
+		}))
+		defer server.Close()
+
+		// 解析服务器地址
+		host, portStr, err := net.SplitHostPort(server.Listener.Addr().String())
+		if err != nil {
+			t.Fatalf("解析服务器地址失败: %v", err)
+		}
+		port, _ := strconv.Atoi(portStr)
+
+		// 测试检测
+		result := DetectHTTPScheme(host, port)
+		if result != "http" {
+			t.Errorf("DetectHTTPScheme() = %q, 期望 'http'", result)
+		}
+	})
+
+	t.Run("不存在的服务", func(t *testing.T) {
+		// 使用127.0.0.1的一个未使用端口
+		result := DetectHTTPScheme("127.0.0.1", 65534)
+		if result != "" {
+			t.Errorf("不存在的服务应返回空字符串, 实际 %q", result)
+		}
+	})
+
+	t.Run("非Web服务端口", func(t *testing.T) {
+		// 创建一个TCP监听器但不响应HTTP
+		listener, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			t.Skipf("无法创建监听器: %v", err)
+		}
+		defer listener.Close()
+
+		// 启动一个接受连接但立即关闭的goroutine
+		go func() {
+			for {
+				conn, err := listener.Accept()
+				if err != nil {
+					return
+				}
+				conn.Close()
+			}
+		}()
+
+		// 解析端口
+		_, portStr, _ := net.SplitHostPort(listener.Addr().String())
+		port, _ := strconv.Atoi(portStr)
+
+		// 测试检测
+		result := DetectHTTPScheme("127.0.0.1", port)
+		if result != "" {
+			t.Logf("非Web服务检测返回: %q (预期空字符串，但立即关闭连接可能被误判)", result)
+		}
+	})
+
+	t.Run("TLS版本兼容性", func(t *testing.T) {
+		// 测试TLS 1.0兼容性（DetectHTTPScheme设置MinVersion为TLS 1.0）
+		server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusOK)
+		}))
+		server.TLS = &tls.Config{
+			MinVersion: tls.VersionTLS10,
+			MaxVersion: tls.VersionTLS10,
+		}
+		server.StartTLS()
+		defer server.Close()
+
+		host, portStr, _ := net.SplitHostPort(server.Listener.Addr().String())
+		port, _ := strconv.Atoi(portStr)
+
+		result := DetectHTTPScheme(host, port)
+		if result != "https" {
+			t.Errorf("TLS 1.0服务器应被检测为https, 实际 %q", result)
 		}
 	})
 }
