@@ -58,7 +58,7 @@ func (b *BaseScanStrategy) GetPlugins() ([]string, bool) {
 		// 警告用户显式指定的插件不存在
 		// 注意：使用fmt.Fprintf直接输出到stderr，确保错误消息不会被日志级别过滤
 		for _, name := range missingPlugins {
-			errMsg := i18n.GetTextF("scan_plugin_not_found", name)
+			errMsg := i18n.GetTextF("scan_plugin_not_found", name) //nolint:govet
 			fmt.Fprintf(os.Stderr, "[ERROR] %s\n", errMsg)
 		}
 

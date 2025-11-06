@@ -96,7 +96,7 @@ func DecodeData(s string) ([]byte, error) {
 // isValidHex 检查字符串是否为有效的十六进制
 func isValidHex(s string) bool {
 	for _, c := range s {
-		if !((c >= '0' && c <= '9') || (c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f')) {
+		if (c < '0' || c > '9') && (c < 'A' || c > 'F') && (c < 'a' || c > 'f') {
 			return false
 		}
 	}
