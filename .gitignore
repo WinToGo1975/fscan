@@ -44,6 +44,13 @@ coverage.html
 *.out
 coverage*.out
 
+# Test artifacts / 测试产物
+*_report.txt
+*_output.txt
+*_test_*.txt
+race_report.txt
+test_output.txt
+
 # Build artifacts / 构建产物
 dist/
 build/
