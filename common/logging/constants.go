@@ -77,10 +77,10 @@ const (
 // GetDefaultLevelColors 获取默认的日志级别颜色映射
 func GetDefaultLevelColors() map[LogLevel]interface{} {
 	return map[LogLevel]interface{}{
-		LevelError:   color.FgBlue,   // 错误日志显示蓝色
-		LevelBase:    color.FgYellow, // 基础日志显示黄色
-		LevelInfo:    color.FgGreen,  // 信息日志显示绿色
-		LevelSuccess: color.FgRed,    // 成功日志显示红色
-		LevelDebug:   color.FgWhite,  // 调试日志显示白色
+		LevelError:   color.FgRed,    // 错误日志显示红色（危险/错误）
+		LevelBase:    color.FgYellow, // 基础日志显示黄色（警告/提示）
+		LevelInfo:    color.FgCyan,   // 信息日志显示青色（中性信息）
+		LevelSuccess: color.FgGreen,  // 成功日志显示绿色（成功/通过）
+		LevelDebug:   color.FgWhite,  // 调试日志显示白色（详细信息）
 	}
 }

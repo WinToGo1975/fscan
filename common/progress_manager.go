@@ -46,6 +46,24 @@ type ProgressManager struct {
 	memStats      runtime.MemStats
 }
 
+// =============================================================================
+// ANSI终端控制码常量
+// =============================================================================
+
+const (
+	// 光标和行控制
+	AnsiClearLine  = "\033[2K\r" // 清除当前行并回到行首
+	AnsiMoveCursor = "\033[%dA"  // 向上移动N行（格式化字符串）
+
+	// 颜色代码
+	AnsiRed    = "\033[31m" // 红色文本
+	AnsiGreen  = "\033[32m" // 绿色文本
+	AnsiYellow = "\033[33m" // 黄色文本
+	AnsiCyan   = "\033[36m" // 青色文本
+	AnsiGray   = "\033[90m" // 灰色文本
+	AnsiReset  = "\033[0m"  // 重置所有属性
+)
+
 var (
 	globalProgressManager *ProgressManager
 	progressMutex         sync.Mutex
@@ -309,15 +327,16 @@ func (pm *ProgressManager) showCompletionInfo() {
 		fmt.Printf("[完成] %s %d/%d (耗时: %s)\n",
 			completionMsg, pm.total, pm.total, formatDuration(elapsed))
 	} else {
-		fmt.Printf("\033[32m[完成] %s %d/%d\033[0m \033[90m(耗时: %s)\033[0m\n",
-			completionMsg, pm.total, pm.total, formatDuration(elapsed))
+		fmt.Printf("%s[完成] %s %d/%d%s %s(耗时: %s)%s\n",
+			AnsiGreen, completionMsg, pm.total, pm.total, AnsiReset,
+			AnsiGray, formatDuration(elapsed), AnsiReset)
 	}
 }
 
 // clearProgressArea 清理进度条区域
 func (pm *ProgressManager) clearProgressArea() {
 	// 简单清除当前行
-	fmt.Print("\033[2K\r")
+	fmt.Print(AnsiClearLine)
 }
 
 // IsActive 检查进度条是否活跃
@@ -384,7 +403,7 @@ func LogWithProgress(message string) {
 	defer pm.outputMutex.Unlock()
 
 	// 清除当前行（清除进度条）
-	fmt.Print("\033[2K\r")
+	fmt.Print(AnsiClearLine)
 
 	// 输出日志消息
 	fmt.Println(message)
@@ -400,7 +419,7 @@ func (pm *ProgressManager) renderProgressUnsafe() {
 	}
 
 	// 移动到行首并清除当前行
-	fmt.Print("\033[2K\r")
+	fmt.Print(AnsiClearLine)
 
 	// 生成进度条内容
 	progressBar := pm.generateProgressBar()
@@ -409,7 +428,7 @@ func (pm *ProgressManager) renderProgressUnsafe() {
 	if NoColor {
 		fmt.Print(progressBar)
 	} else {
-		fmt.Printf("\033[36m%s\033[0m", progressBar) // 青色
+		fmt.Printf("%s%s%s", AnsiCyan, progressBar, AnsiReset)
 	}
 
 	// 刷新输出
@@ -497,14 +516,14 @@ func (pm *ProgressManager) getMemoryInfo() string {
 
 	// 根据内存使用量设置颜色
 	if memUsedMB < 50 {
-		colorCode = "\033[32m" // 绿色 - 内存使用较低
+		colorCode = AnsiGreen // 绿色 - 内存使用较低
 	} else if memUsedMB < 100 {
-		colorCode = "\033[33m" // 黄色 - 内存使用中等
+		colorCode = AnsiYellow // 黄色 - 内存使用中等
 	} else {
-		colorCode = "\033[31m" // 红色 - 内存使用较高
+		colorCode = AnsiRed // 红色 - 内存使用较高
 	}
 
-	return fmt.Sprintf("%s内存:%.1fMB\033[0m", colorCode, memUsedMB)
+	return fmt.Sprintf("%s内存:%.1fMB%s", colorCode, memUsedMB, AnsiReset)
 }
 
 // =============================================================================

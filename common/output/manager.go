@@ -21,11 +21,6 @@ func NewManager(config *ManagerConfig) (*Manager, error) {
 		return nil, fmt.Errorf("output config cannot be nil")
 	}
 
-	// 验证输出格式
-	if err := validateFormat(config.Format); err != nil {
-		return nil, err
-	}
-
 	// 创建输出目录
 	if err := createOutputDir(config.OutputPath); err != nil {
 		return nil, err
@@ -35,22 +30,12 @@ func NewManager(config *ManagerConfig) (*Manager, error) {
 		config: config,
 	}
 
-	// 初始化写入器
+	// 初始化写入器（内部会验证格式）
 	if err := manager.initializeWriter(); err != nil {
 		return nil, err
 	}
 
 	return manager, nil
-}
-
-// validateFormat 验证输出格式
-func validateFormat(format OutputFormat) error {
-	switch format {
-	case FormatTXT, FormatJSON, FormatCSV:
-		return nil
-	default:
-		return fmt.Errorf("unsupported output format: %s", format)
-	}
 }
 
 // createOutputDir 创建输出目录

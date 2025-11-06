@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/shadow1ng/fscan/common/logging"
@@ -37,13 +38,23 @@ import (
 // 日志系统简化接口
 // =============================================================================
 
-var globalLogger *logging.Logger
-var loggerMutex sync.Mutex
+var (
+	globalLogger     *logging.Logger
+	loggerMutex      sync.Mutex
+	loggerInitialized uint32 // 原子标志：0=未初始化，1=已初始化
+)
 
 func getGlobalLogger() *logging.Logger {
+	// 快速路径：无锁读取（如果已初始化）
+	if atomic.LoadUint32(&loggerInitialized) == 1 {
+		return globalLogger
+	}
+
+	// 慢速路径：加锁初始化
 	loggerMutex.Lock()
 	defer loggerMutex.Unlock()
 
+	// 双重检查：可能其他goroutine已经初始化了
 	if globalLogger == nil {
 		level := getLogLevelFromString(LogLevel)
 		config := &logging.LoggerConfig{
@@ -59,6 +70,9 @@ func getGlobalLogger() *logging.Logger {
 
 		// 设置协调输出函数，使用LogWithProgress
 		globalLogger.SetCoordinatedOutput(LogWithProgress)
+
+		// 标记为已初始化（写屏障确保globalLogger写入完成）
+		atomic.StoreUint32(&loggerInitialized, 1)
 	}
 	return globalLogger
 }
@@ -90,6 +104,7 @@ func getLogLevelFromString(levelStr string) logging.LogLevel {
 func InitLogger() {
 	loggerMutex.Lock()
 	globalLogger = nil
+	atomic.StoreUint32(&loggerInitialized, 0) // 重置初始化标志
 	loggerMutex.Unlock()
 	getGlobalLogger().Initialize()
 }
