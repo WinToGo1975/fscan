@@ -1,4 +1,4 @@
-//go:build windows
+//go:build (plugin_winregistry || !plugin_selective) && windows
 
 package local
 

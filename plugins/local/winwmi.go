@@ -1,4 +1,4 @@
-//go:build windows
+//go:build (plugin_winwmi || !plugin_selective) && windows
 
 package local
 

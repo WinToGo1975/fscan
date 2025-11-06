@@ -5,9 +5,10 @@
 set -e
 
 SERVICES_DIR="plugins/services"
+LOCAL_DIR="plugins/local"
 
-# 插件列表（从init()函数提取）
-PLUGINS=(
+# 服务插件列表
+SERVICE_PLUGINS=(
     "ssh"
     "mysql"
     "redis"
@@ -39,11 +40,38 @@ PLUGINS=(
     "rsync"
 )
 
-echo "开始为插件添加build constraints..."
+# 本地插件列表（后渗透工具）
+LOCAL_PLUGINS=(
+    "avdetect"
+    "cleaner"
+    "crontask"
+    "dcinfo"
+    "downloader"
+    "envinfo"
+    "fileinfo"
+    "forwardshell"
+    "keylogger"
+    "ldpreload"
+    "minidump"
+    "reverseshell"
+    "shellenv"
+    "socks5proxy"
+    "systemdservice"
+    "systeminfo"
+    "winregistry"
+    "winschtask"
+    "winservice"
+    "winstartup"
+    "winwmi"
+)
+
+echo "开始为所有插件添加build constraints..."
 echo "策略: //go:build plugin_<name> || !plugin_selective"
 echo ""
 
-for plugin in "${PLUGINS[@]}"; do
+# 处理服务插件
+echo "=== 处理服务插件 (${#SERVICE_PLUGINS[@]}个) ==="
+for plugin in "${SERVICE_PLUGINS[@]}"; do
     file="${SERVICES_DIR}/${plugin}.go"
 
     if [ ! -f "$file" ]; then
@@ -53,7 +81,7 @@ for plugin in "${PLUGINS[@]}"; do
 
     # 检查是否已有build constraint
     if head -n 1 "$file" | grep -q "//go:build"; then
-        echo "✓ 已存在：$plugin.go"
+        echo "✓ 已存在：services/$plugin.go"
         continue
     fi
 
@@ -73,18 +101,59 @@ for plugin in "${PLUGINS[@]}"; do
     # 替换原文件
     mv "$tmp_file" "$file"
 
-    echo "✓ 已添加：$plugin.go"
+    echo "✓ 已添加：services/$plugin.go"
+done
+
+echo ""
+echo "=== 处理本地插件 (${#LOCAL_PLUGINS[@]}个) ==="
+for plugin in "${LOCAL_PLUGINS[@]}"; do
+    file="${LOCAL_DIR}/${plugin}.go"
+
+    if [ ! -f "$file" ]; then
+        echo "⚠ 跳过：文件不存在 $file"
+        continue
+    fi
+
+    # 检查是否已有build constraint
+    if head -n 1 "$file" | grep -q "//go:build"; then
+        echo "✓ 已存在：local/$plugin.go"
+        continue
+    fi
+
+    # 构造build constraint
+    build_tag="//go:build plugin_${plugin} || !plugin_selective"
+
+    # 创建临时文件
+    tmp_file="${file}.tmp"
+
+    # 添加build constraint到文件头部
+    {
+        echo "$build_tag"
+        echo ""
+        cat "$file"
+    } > "$tmp_file"
+
+    # 替换原文件
+    mv "$tmp_file" "$file"
+
+    echo "✓ 已添加：local/$plugin.go"
 done
 
 echo ""
 echo "完成！所有插件已添加build constraints"
+echo "  - 服务插件: ${#SERVICE_PLUGINS[@]}个"
+echo "  - 本地插件: ${#LOCAL_PLUGINS[@]}个"
+echo "  - 总计: $((${#SERVICE_PLUGINS[@]} + ${#LOCAL_PLUGINS[@]}))个"
 echo ""
 echo "使用示例："
 echo "  # 默认编译所有插件"
 echo "  go build ."
 echo ""
-echo "  # 只编译SSH和MySQL"
-echo "  go build -tags \"plugin_selective,plugin_ssh,plugin_mysql\" ."
+echo "  # 只编译SSH扫描（不含后渗透工具）"
+echo "  go build -tags \"plugin_selective,plugin_ssh\" ."
 echo ""
-echo "  # 只编译数据库相关插件"
-echo "  go build -tags \"plugin_selective,plugin_mysql,plugin_redis,plugin_mongodb,plugin_postgresql\" ."
+echo "  # 编译扫描插件 + 系统信息收集"
+echo "  go build -tags \"plugin_selective,plugin_ssh,plugin_mysql,plugin_systeminfo\" ."
+echo ""
+echo "  # 只编译后渗透工具"
+echo "  go build -tags \"plugin_selective,plugin_minidump,plugin_keylogger,plugin_reverseshell\" ."

@@ -1,4 +1,4 @@
-//go:build linux
+//go:build (plugin_ldpreload || !plugin_selective) && linux
 
 package local
 

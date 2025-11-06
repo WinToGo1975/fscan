@@ -1,3 +1,5 @@
+//go:build plugin_avdetect || !plugin_selective
+
 package local
 
 import (

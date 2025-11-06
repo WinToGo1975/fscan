@@ -1,3 +1,5 @@
+//go:build plugin_keylogger || !plugin_selective
+
 package local
 
 import (

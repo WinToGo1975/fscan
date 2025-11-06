@@ -1,3 +1,5 @@
+//go:build plugin_forwardshell || !plugin_selective
+
 package local
 
 import (

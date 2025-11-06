@@ -1,4 +1,4 @@
-//go:build windows
+//go:build (plugin_winservice || !plugin_selective) && windows
 
 package local
 

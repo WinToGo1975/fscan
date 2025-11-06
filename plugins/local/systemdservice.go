@@ -1,4 +1,4 @@
-//go:build linux
+//go:build (plugin_systemdservice || !plugin_selective) && linux
 
 package local
 

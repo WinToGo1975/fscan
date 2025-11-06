@@ -1,3 +1,5 @@
+//go:build plugin_socks5proxy || !plugin_selective
+
 package local
 
 import (

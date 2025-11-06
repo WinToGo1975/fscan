@@ -1,3 +1,5 @@
+//go:build plugin_envinfo || !plugin_selective
+
 package local
 
 import (

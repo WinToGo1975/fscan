@@ -1,3 +1,5 @@
+//go:build plugin_cleaner || !plugin_selective
+
 package local
 
 import (

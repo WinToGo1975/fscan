@@ -1,3 +1,5 @@
+//go:build plugin_downloader || !plugin_selective
+
 package local
 
 import (

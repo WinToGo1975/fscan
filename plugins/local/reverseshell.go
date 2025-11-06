@@ -1,3 +1,5 @@
+//go:build plugin_reverseshell || !plugin_selective
+
 package local
 
 import (
