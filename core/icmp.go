@@ -9,6 +9,7 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/shadow1ng/fscan/common"
@@ -25,20 +26,21 @@ var (
 func CheckLive(hostslist []string, Ping bool) []string {
 	// 创建局部存活主机列表，预分配容量避免频繁扩容
 	aliveHosts := make([]string, 0, len(hostslist))
+	var aliveHostsMu sync.Mutex // 保护aliveHosts并发访问
 	existHosts := make(map[string]struct{}, len(hostslist))
 
 	// 创建主机通道
 	chanHosts := make(chan string, len(hostslist))
 
 	// 处理存活主机
-	go handleAliveHosts(chanHosts, hostslist, Ping, &aliveHosts, existHosts)
+	go handleAliveHosts(chanHosts, hostslist, Ping, &aliveHosts, &aliveHostsMu, existHosts)
 
 	// 根据Ping参数选择检测方式
 	if Ping {
 		// 使用ping方式探测
 		RunPing(hostslist, chanHosts)
 	} else {
-		probeWithICMP(hostslist, chanHosts, &aliveHosts)
+		probeWithICMP(hostslist, chanHosts, &aliveHosts, &aliveHostsMu)
 	}
 
 	// 等待所有检测完成
@@ -61,11 +63,15 @@ func IsContain(items []string, item string) bool {
 	return false
 }
 
-func handleAliveHosts(chanHosts chan string, hostslist []string, isPing bool, aliveHosts *[]string, existHosts map[string]struct{}) {
+func handleAliveHosts(chanHosts chan string, hostslist []string, isPing bool, aliveHosts *[]string, aliveHostsMu *sync.Mutex, existHosts map[string]struct{}) {
 	for ip := range chanHosts {
 		if _, ok := existHosts[ip]; !ok && IsContain(hostslist, ip) {
 			existHosts[ip] = struct{}{}
+
+			// 加锁保护aliveHosts并发写入
+			aliveHostsMu.Lock()
 			*aliveHosts = append(*aliveHosts, ip)
+			aliveHostsMu.Unlock()
 
 			// 使用Output系统保存存活主机信息
 			protocol := "ICMP"
@@ -94,11 +100,11 @@ func handleAliveHosts(chanHosts chan string, hostslist []string, isPing bool, al
 }
 
 // probeWithICMP 使用ICMP方式探测
-func probeWithICMP(hostslist []string, chanHosts chan string, aliveHosts *[]string) {
+func probeWithICMP(hostslist []string, chanHosts chan string, aliveHosts *[]string, aliveHostsMu *sync.Mutex) {
 	// 尝试监听本地ICMP
 	conn, err := icmp.ListenPacket("ip4:icmp", "0.0.0.0")
 	if err == nil {
-		RunIcmp1(hostslist, conn, chanHosts, aliveHosts)
+		RunIcmp1(hostslist, conn, chanHosts, aliveHosts, aliveHostsMu)
 		return
 	}
 
@@ -160,8 +166,9 @@ func printAliveStats(aliveHosts []string, hostslist []string) {
 }
 
 // RunIcmp1 使用ICMP批量探测主机存活(监听模式)
-func RunIcmp1(hostslist []string, conn *icmp.PacketConn, chanHosts chan string, aliveHosts *[]string) {
-	endflag := false
+func RunIcmp1(hostslist []string, conn *icmp.PacketConn, chanHosts chan string, aliveHosts *[]string, aliveHostsMu *sync.Mutex) {
+	// 使用atomic.Bool保证并发安全
+	var endflag atomic.Bool
 	var listenerWg sync.WaitGroup
 
 	// 启动监听协程
@@ -175,7 +182,7 @@ func RunIcmp1(hostslist []string, conn *icmp.PacketConn, chanHosts chan string, 
 		}()
 
 		for {
-			if endflag {
+			if endflag.Load() {
 				return
 			}
 
@@ -195,7 +202,7 @@ func RunIcmp1(hostslist []string, conn *icmp.PacketConn, chanHosts chan string, 
 				return
 			}
 
-			if sourceIP != nil && !endflag {
+			if sourceIP != nil && !endflag.Load() {
 				select {
 				case chanHosts <- sourceIP.String():
 					livewg.Add(1)
@@ -216,8 +223,13 @@ func RunIcmp1(hostslist []string, conn *icmp.PacketConn, chanHosts chan string, 
 	// 等待响应
 	start := time.Now()
 	for {
+		// 加锁读取aliveHosts长度
+		aliveHostsMu.Lock()
+		aliveCount := len(*aliveHosts)
+		aliveHostsMu.Unlock()
+
 		// 所有主机都已响应则退出
-		if len(*aliveHosts) == len(hostslist) {
+		if aliveCount == len(hostslist) {
 			break
 		}
 
@@ -233,7 +245,7 @@ func RunIcmp1(hostslist []string, conn *icmp.PacketConn, chanHosts chan string, 
 		}
 	}
 
-	endflag = true
+	endflag.Store(true)
 	_ = conn.Close()
 	listenerWg.Wait()
 }
