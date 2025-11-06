@@ -153,13 +153,11 @@ func (p *SmbGhostPlugin) detectVulnerability(ctx context.Context, info *common.H
 	addr := fmt.Sprintf("%s:445", info.Host)
 	timeout := time.Duration(common.Timeout) * time.Second
 
-	// WrapperTcpWithTimeout内部已包含发包限制检查
+	// WrapperTcpWithTimeout内部已包含发包限制检查和TCP包计数
 	conn, err := common.WrapperTcpWithTimeout("tcp", addr, timeout)
 	if err != nil {
-		common.IncrementTCPFailedPacketCount()
 		return false, fmt.Errorf("连接失败: %w", err)
 	}
-	common.IncrementTCPSuccessPacketCount()
 	defer func() { _ = conn.Close() }()
 
 	// 设置连接超时
