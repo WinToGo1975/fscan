@@ -98,39 +98,56 @@ func (p *RDPPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult
 func (p *RDPPlugin) testRDPConnection(ctx context.Context, info *common.HostInfo) bool {
 	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
-	// WrapperTcpWithTimeout内部已包含发包限制检查
-	conn, err := common.WrapperTcpWithTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
-	if err != nil {
+	// 在 goroutine 中执行阻塞操作，以支持 ctx 取消
+	resultChan := make(chan bool, 1)
+
+	go func() {
+		// WrapperTcpWithTimeout内部已包含发包限制检查
+		conn, err := common.WrapperTcpWithTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
+		if err != nil {
+			resultChan <- false
+			return
+		}
+		defer func() { _ = conn.Close() }()
+
+		_ = conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
+
+		// 发送简单的RDP连接请求
+		rdpRequest := []byte{
+			0x03, 0x00, 0x00, 0x13, 0x0e, 0xe0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x08, 0x00, 0x03,
+			0x00, 0x00, 0x00,
+		}
+
+		_, err = conn.Write(rdpRequest)
+		if err != nil {
+			resultChan <- false
+			return
+		}
+
+		// 读取响应
+		response := make([]byte, 1024)
+		n, err := conn.Read(response)
+		if err != nil || n == 0 {
+			resultChan <- false
+			return
+		}
+
+		// 简单检查是否为RDP响应
+		if len(response) >= 4 && response[0] == 0x03 && response[1] == 0x00 {
+			resultChan <- true
+			return
+		}
+
+		resultChan <- false
+	}()
+
+	// 等待结果或 ctx 取消
+	select {
+	case result := <-resultChan:
+		return result
+	case <-ctx.Done():
 		return false
 	}
-	defer func() { _ = conn.Close() }()
-
-	_ = conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
-
-	// 发送简单的RDP连接请求
-	rdpRequest := []byte{
-		0x03, 0x00, 0x00, 0x13, 0x0e, 0xe0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x08, 0x00, 0x03,
-		0x00, 0x00, 0x00,
-	}
-
-	_, err = conn.Write(rdpRequest)
-	if err != nil {
-		return false
-	}
-
-	// 读取响应
-	response := make([]byte, 1024)
-	n, err := conn.Read(response)
-	if err != nil || n == 0 {
-		return false
-	}
-
-	// 简单检查是否为RDP响应
-	if len(response) >= 4 && response[0] == 0x03 && response[1] == 0x00 {
-		return true
-	}
-
-	return false
 }
 
 // identifyService 服务识别 - 检测RDP服务

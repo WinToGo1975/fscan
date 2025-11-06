@@ -142,45 +142,65 @@ func (p *FTPPlugin) testCredential(ctx context.Context, info *common.HostInfo, c
 	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 	timeout := time.Duration(common.Timeout) * time.Second
 
-	conn, err := ftplib.Dial(target, ftplib.DialWithTimeout(timeout))
-	if err == nil {
-		// 计数成功连接
-		common.IncrementTCPSuccessPacketCount()
-		common.LogDebug(fmt.Sprintf("FTP连接成功: %s", target))
-	} else {
-		// 计数失败连接
-		common.IncrementTCPFailedPacketCount()
-		common.LogDebug(fmt.Sprintf("FTP连接失败: %s, 错误: %v", target, err))
+	// 在 goroutine 中执行阻塞操作，以支持 ctx 取消
+	resultChan := make(chan *FTPTestResult, 1)
 
-		// 分类错误类型
-		errorType := classifyFTPError(err)
+	go func() {
+		conn, err := ftplib.Dial(target, ftplib.DialWithTimeout(timeout))
+		if err == nil {
+			// 计数成功连接
+			common.IncrementTCPSuccessPacketCount()
+			common.LogDebug(fmt.Sprintf("FTP连接成功: %s", target))
+		} else {
+			// 计数失败连接
+			common.IncrementTCPFailedPacketCount()
+			common.LogDebug(fmt.Sprintf("FTP连接失败: %s, 错误: %v", target, err))
+
+			// 分类错误类型
+			errorType := classifyFTPError(err)
+			resultChan <- &FTPTestResult{
+				Client:    nil,
+				ErrorType: errorType,
+				Error:     err,
+			}
+			return
+		}
+
+		err = conn.Login(cred.Username, cred.Password)
+		if err != nil {
+			common.LogDebug(fmt.Sprintf("FTP登录失败: %s %s:%s, 错误: %v", target, cred.Username, cred.Password, err))
+			_ = conn.Quit()
+
+			// 分类错误类型
+			errorType := classifyFTPError(err)
+			resultChan <- &FTPTestResult{
+				Client:    nil,
+				ErrorType: errorType,
+				Error:     err,
+			}
+			return
+		}
+
+		common.LogDebug(fmt.Sprintf("FTP登录成功: %s %s:%s", target, cred.Username, cred.Password))
+
+		resultChan <- &FTPTestResult{
+			Client:    conn,
+			ErrorType: FTPErrorUnknown, // 成功时错误类型无意义
+			Error:     nil,
+		}
+	}()
+
+	// 等待结果或 ctx 取消
+	select {
+	case result := <-resultChan:
+		return result
+	case <-ctx.Done():
+		common.LogDebug(fmt.Sprintf("FTP连接被ctx取消: %s", target))
 		return &FTPTestResult{
 			Client:    nil,
-			ErrorType: errorType,
-			Error:     err,
+			ErrorType: FTPErrorNetwork,
+			Error:     ctx.Err(),
 		}
-	}
-
-	err = conn.Login(cred.Username, cred.Password)
-	if err != nil {
-		common.LogDebug(fmt.Sprintf("FTP登录失败: %s %s:%s, 错误: %v", target, cred.Username, cred.Password, err))
-		_ = conn.Quit()
-
-		// 分类错误类型
-		errorType := classifyFTPError(err)
-		return &FTPTestResult{
-			Client:    nil,
-			ErrorType: errorType,
-			Error:     err,
-		}
-	}
-
-	common.LogDebug(fmt.Sprintf("FTP登录成功: %s %s:%s", target, cred.Username, cred.Password))
-
-	return &FTPTestResult{
-		Client:    conn,
-		ErrorType: FTPErrorUnknown, // 成功时错误类型无意义
-		Error:     nil,
 	}
 }
 

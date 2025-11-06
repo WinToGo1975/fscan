@@ -341,33 +341,52 @@ func (p *LDAPPlugin) testCredential(ctx context.Context, info *common.HostInfo, 
 	}
 }
 
-func (p *LDAPPlugin) connectLDAP(ctx context.Context, info *common.HostInfo, creds plugins.Credential) (*ldaplib.Conn, error) {
+func (p *LDAPPlugin) connectLDAP(ctx context.Context, info *common.HostInfo, creds plugins.Credential) (*ldaplib.Conn, error) { //nolint:unparam
 	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
-	var conn *ldaplib.Conn
-	var err error
-
-	common.LogDebug(fmt.Sprintf("LDAP尝试连接: %s", target))
-
-	// 使用统一TCP包装器建立连接
-	tcpConn, err := common.WrapperTcpWithTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
-	if err != nil {
-		common.LogDebug(fmt.Sprintf("LDAP TCP连接失败: %s, 错误: %v", target, err))
-		return nil, err
+	// 在 goroutine 中执行阻塞操作，以支持 ctx 取消
+	type result struct {
+		conn *ldaplib.Conn
+		err  error
 	}
+	resultChan := make(chan result, 1)
 
-	if info.Port == 636 {
-		common.LogDebug(fmt.Sprintf("LDAP使用TLS连接: %s", target))
-		conn = ldaplib.NewConn(tcpConn, true)
-	} else {
-		common.LogDebug(fmt.Sprintf("LDAP使用普通连接: %s", target))
-		conn = ldaplib.NewConn(tcpConn, false)
+	go func() {
+		var conn *ldaplib.Conn
+		var err error
+
+		common.LogDebug(fmt.Sprintf("LDAP尝试连接: %s", target))
+
+		// 使用统一TCP包装器建立连接
+		tcpConn, err := common.WrapperTcpWithTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
+		if err != nil {
+			common.LogDebug(fmt.Sprintf("LDAP TCP连接失败: %s, 错误: %v", target, err))
+			resultChan <- result{nil, err}
+			return
+		}
+
+		if info.Port == 636 {
+			common.LogDebug(fmt.Sprintf("LDAP使用TLS连接: %s", target))
+			conn = ldaplib.NewConn(tcpConn, true)
+		} else {
+			common.LogDebug(fmt.Sprintf("LDAP使用普通连接: %s", target))
+			conn = ldaplib.NewConn(tcpConn, false)
+		}
+
+		common.LogDebug(fmt.Sprintf("LDAP连接建立成功: %s", target))
+		conn.Start()
+
+		resultChan <- result{conn, nil}
+	}()
+
+	// 等待结果或 ctx 取消
+	select {
+	case res := <-resultChan:
+		return res.conn, res.err
+	case <-ctx.Done():
+		common.LogDebug(fmt.Sprintf("LDAP连接被ctx取消: %s", target))
+		return nil, ctx.Err()
 	}
-
-	common.LogDebug(fmt.Sprintf("LDAP连接建立成功: %s", target))
-	conn.Start()
-
-	return conn, nil
 }
 
 func (p *LDAPPlugin) identifyService(ctx context.Context, info *common.HostInfo) *plugins.Result {

@@ -365,20 +365,35 @@ func (p *RsyncPlugin) testCredentialWithResult(ctx context.Context, info *common
 func (p *RsyncPlugin) connectToRsync(ctx context.Context, info *common.HostInfo) net.Conn {
 	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
-	timeout := time.Duration(common.Timeout) * time.Second
-	common.LogDebug(fmt.Sprintf("Rsync开始建立TCP连接: %s, 超时: %v", target, timeout))
+	// 在 goroutine 中执行阻塞操作，以支持 ctx 取消
+	connChan := make(chan net.Conn, 1)
 
-	// WrapperTcpWithTimeout内部已包含发包限制检查
-	conn, err := common.WrapperTcpWithTimeout("tcp", target, timeout)
-	if err != nil {
-		common.LogDebug(fmt.Sprintf("RsyncTCP连接失败: %s, 错误: %v", target, err))
+	go func() {
+		timeout := time.Duration(common.Timeout) * time.Second
+		common.LogDebug(fmt.Sprintf("Rsync开始建立TCP连接: %s, 超时: %v", target, timeout))
+
+		// WrapperTcpWithTimeout内部已包含发包限制检查
+		conn, err := common.WrapperTcpWithTimeout("tcp", target, timeout)
+		if err != nil {
+			common.LogDebug(fmt.Sprintf("RsyncTCP连接失败: %s, 错误: %v", target, err))
+			connChan <- nil
+			return
+		}
+		common.LogDebug(fmt.Sprintf("RsyncTCP连接成功: %s", target))
+
+		_ = conn.SetDeadline(time.Now().Add(timeout))
+		common.LogDebug(fmt.Sprintf("Rsync连接超时设置成功: %s, 超时: %v", target, timeout))
+		connChan <- conn
+	}()
+
+	// 等待结果或 ctx 取消
+	select {
+	case conn := <-connChan:
+		return conn
+	case <-ctx.Done():
+		common.LogDebug(fmt.Sprintf("Rsync连接被ctx取消: %s", target))
 		return nil
 	}
-	common.LogDebug(fmt.Sprintf("RsyncTCP连接成功: %s", target))
-
-	_ = conn.SetDeadline(time.Now().Add(timeout))
-	common.LogDebug(fmt.Sprintf("Rsync连接超时设置成功: %s, 超时: %v", target, timeout))
-	return conn
 }
 
 func (p *RsyncPlugin) getModules(conn net.Conn) []string {

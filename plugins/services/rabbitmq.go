@@ -324,92 +324,116 @@ func (p *RabbitMQPlugin) testCredentialsConcurrently(ctx context.Context, info *
 func (p *RabbitMQPlugin) testAMQPProtocol(ctx context.Context, info *common.HostInfo) *plugins.Result {
 	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
-	common.LogDebug(fmt.Sprintf("RabbitMQ开始AMQP协议检测: %s", target))
+	// 在 goroutine 中执行阻塞操作，以支持 ctx 取消
+	resultChan := make(chan *plugins.Result, 1)
 
-	common.LogDebug(fmt.Sprintf("RabbitMQ建立TCP连接: %s", target))
-	// WrapperTcpWithTimeout内部已包含发包限制检查
-	conn, err := common.WrapperTcpWithTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
-	if err != nil {
-		common.LogDebug(fmt.Sprintf("RabbitMQ TCP连接失败: %s, 错误: %v", target, err))
+	go func() {
+		common.LogDebug(fmt.Sprintf("RabbitMQ开始AMQP协议检测: %s", target))
+
+		common.LogDebug(fmt.Sprintf("RabbitMQ建立TCP连接: %s", target))
+		// WrapperTcpWithTimeout内部已包含发包限制检查
+		conn, err := common.WrapperTcpWithTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
+		if err != nil {
+			common.LogDebug(fmt.Sprintf("RabbitMQ TCP连接失败: %s, 错误: %v", target, err))
+			resultChan <- &plugins.Result{
+				Success: false,
+				Service: "rabbitmq",
+				Error:   err,
+			}
+			return
+		}
+		defer func() { _ = conn.Close() }()
+
+		common.LogDebug(fmt.Sprintf("RabbitMQ TCP连接成功，设置超时: %s", target))
+		// 设置超时
+		_ = conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
+
+		common.LogDebug(fmt.Sprintf("RabbitMQ发送AMQP协议头: %s", target))
+		// 发送AMQP协议头请求 (AMQP 0-9-1)
+		amqpHeader := []byte{0x41, 0x4d, 0x51, 0x50, 0x00, 0x00, 0x09, 0x01}
+		_, err = conn.Write(amqpHeader)
+		if err != nil {
+			common.LogDebug(fmt.Sprintf("RabbitMQ发送AMQP握手失败: %s, 错误: %v", target, err))
+			resultChan <- &plugins.Result{
+				Success: false,
+				Service: "rabbitmq",
+				Error:   fmt.Errorf("发送AMQP握手失败: %w", err),
+			}
+			return
+		}
+
+		common.LogDebug(fmt.Sprintf("RabbitMQ读取AMQP响应: %s", target))
+		// 读取服务器响应
+		buffer := make([]byte, 32)
+		n, err := conn.Read(buffer)
+		if err != nil {
+			common.LogDebug(fmt.Sprintf("RabbitMQ读取AMQP响应失败: %s, 错误: %v", target, err))
+			resultChan <- &plugins.Result{
+				Success: false,
+				Service: "rabbitmq",
+				Error:   fmt.Errorf("读取AMQP响应失败: %w", err),
+			}
+			return
+		}
+
+		// 调试信息
+		common.LogDebug(fmt.Sprintf("RabbitMQ AMQP响应长度: %d, 前8字节: %v", n, buffer[:min(n, 8)]))
+
+		// 检查AMQP协议头或连接开始帧
+		if n >= 4 && string(buffer[:4]) == "AMQP" {
+			// 服务器返回AMQP协议头
+			banner := fmt.Sprintf("RabbitMQ AMQP %d.%d.%d", buffer[5], buffer[6], buffer[7])
+			common.LogDebug(fmt.Sprintf("RabbitMQ AMQP协议识别成功: %s, 版本: %s", target, banner))
+			common.LogSuccess(fmt.Sprintf("RabbitMQ %s %s", target, banner))
+			resultChan <- &plugins.Result{
+				Success: true,
+				Service: "rabbitmq",
+				Banner:  banner,
+			}
+			return
+		} else if n >= 8 && buffer[0] == 0x01 && buffer[7] == 0xCE {
+			// Connection.Start方法帧 (AMQP 0-9-1)
+			banner := "RabbitMQ AMQP 0-9-1"
+			common.LogDebug(fmt.Sprintf("RabbitMQ AMQP 0-9-1协议识别成功: %s", target))
+			common.LogSuccess(fmt.Sprintf("RabbitMQ %s %s", target, banner))
+			resultChan <- &plugins.Result{
+				Success: true,
+				Service: "rabbitmq",
+				Banner:  banner,
+			}
+			return
+		} else if n >= 8 && buffer[0] == 0x01 {
+			// 可能是AMQP帧，但格式不同
+			banner := "RabbitMQ AMQP"
+			common.LogDebug(fmt.Sprintf("RabbitMQ AMQP协议识别成功(通用): %s", target))
+			common.LogSuccess(fmt.Sprintf("RabbitMQ %s %s", target, banner))
+			resultChan <- &plugins.Result{
+				Success: true,
+				Service: "rabbitmq",
+				Banner:  banner,
+			}
+			return
+		}
+
+		common.LogDebug(fmt.Sprintf("RabbitMQ AMQP协议识别失败，非AMQP响应: %s", target))
+		resultChan <- &plugins.Result{
+			Success: false,
+			Service: "rabbitmq",
+			Error:   fmt.Errorf("非AMQP协议响应"),
+		}
+	}()
+
+	// 等待结果或 ctx 取消
+	select {
+	case result := <-resultChan:
+		return result
+	case <-ctx.Done():
+		common.LogDebug(fmt.Sprintf("RabbitMQ AMQP协议检测被ctx取消: %s", target))
 		return &plugins.Result{
 			Success: false,
 			Service: "rabbitmq",
-			Error:   err,
+			Error:   ctx.Err(),
 		}
-	}
-	defer func() { _ = conn.Close() }()
-
-	common.LogDebug(fmt.Sprintf("RabbitMQ TCP连接成功，设置超时: %s", target))
-	// 设置超时
-	_ = conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
-
-	common.LogDebug(fmt.Sprintf("RabbitMQ发送AMQP协议头: %s", target))
-	// 发送AMQP协议头请求 (AMQP 0-9-1)
-	amqpHeader := []byte{0x41, 0x4d, 0x51, 0x50, 0x00, 0x00, 0x09, 0x01}
-	_, err = conn.Write(amqpHeader)
-	if err != nil {
-		common.LogDebug(fmt.Sprintf("RabbitMQ发送AMQP握手失败: %s, 错误: %v", target, err))
-		return &plugins.Result{
-			Success: false,
-			Service: "rabbitmq",
-			Error:   fmt.Errorf("发送AMQP握手失败: %w", err),
-		}
-	}
-
-	common.LogDebug(fmt.Sprintf("RabbitMQ读取AMQP响应: %s", target))
-	// 读取服务器响应
-	buffer := make([]byte, 32)
-	n, err := conn.Read(buffer)
-	if err != nil {
-		common.LogDebug(fmt.Sprintf("RabbitMQ读取AMQP响应失败: %s, 错误: %v", target, err))
-		return &plugins.Result{
-			Success: false,
-			Service: "rabbitmq",
-			Error:   fmt.Errorf("读取AMQP响应失败: %w", err),
-		}
-	}
-
-	// 调试信息
-	common.LogDebug(fmt.Sprintf("RabbitMQ AMQP响应长度: %d, 前8字节: %v", n, buffer[:min(n, 8)]))
-
-	// 检查AMQP协议头或连接开始帧
-	if n >= 4 && string(buffer[:4]) == "AMQP" {
-		// 服务器返回AMQP协议头
-		banner := fmt.Sprintf("RabbitMQ AMQP %d.%d.%d", buffer[5], buffer[6], buffer[7])
-		common.LogDebug(fmt.Sprintf("RabbitMQ AMQP协议识别成功: %s, 版本: %s", target, banner))
-		common.LogSuccess(fmt.Sprintf("RabbitMQ %s %s", target, banner))
-		return &plugins.Result{
-			Success: true,
-			Service: "rabbitmq",
-			Banner:  banner,
-		}
-	} else if n >= 8 && buffer[0] == 0x01 && buffer[7] == 0xCE {
-		// Connection.Start方法帧 (AMQP 0-9-1)
-		banner := "RabbitMQ AMQP 0-9-1"
-		common.LogDebug(fmt.Sprintf("RabbitMQ AMQP 0-9-1协议识别成功: %s", target))
-		common.LogSuccess(fmt.Sprintf("RabbitMQ %s %s", target, banner))
-		return &plugins.Result{
-			Success: true,
-			Service: "rabbitmq",
-			Banner:  banner,
-		}
-	} else if n >= 8 && buffer[0] == 0x01 {
-		// 可能是AMQP帧，但格式不同
-		banner := "RabbitMQ AMQP"
-		common.LogDebug(fmt.Sprintf("RabbitMQ AMQP协议识别成功(通用): %s", target))
-		common.LogSuccess(fmt.Sprintf("RabbitMQ %s %s", target, banner))
-		return &plugins.Result{
-			Success: true,
-			Service: "rabbitmq",
-			Banner:  banner,
-		}
-	}
-
-	common.LogDebug(fmt.Sprintf("RabbitMQ AMQP协议识别失败，非AMQP响应: %s", target))
-	return &plugins.Result{
-		Success: false,
-		Service: "rabbitmq",
-		Error:   fmt.Errorf("非AMQP协议响应"),
 	}
 }
 

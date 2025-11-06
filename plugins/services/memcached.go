@@ -278,20 +278,35 @@ func (p *MemcachedPlugin) testCredential(ctx context.Context, info *common.HostI
 func (p *MemcachedPlugin) connectToMemcached(ctx context.Context, info *common.HostInfo) net.Conn {
 	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
-	timeout := time.Duration(common.Timeout) * time.Second
-	common.LogDebug(fmt.Sprintf("Memcached尝试TCP连接: %s, 超时: %v", target, timeout))
+	// 在 goroutine 中执行阻塞操作，以支持 ctx 取消
+	connChan := make(chan net.Conn, 1)
 
-	// WrapperTcpWithTimeout内部已包含发包限制检查
-	conn, err := common.WrapperTcpWithTimeout("tcp", target, timeout)
-	if err != nil {
-		common.LogDebug(fmt.Sprintf("Memcached TCP连接失败: %s, 错误: %v", target, err))
+	go func() {
+		timeout := time.Duration(common.Timeout) * time.Second
+		common.LogDebug(fmt.Sprintf("Memcached尝试TCP连接: %s, 超时: %v", target, timeout))
+
+		// WrapperTcpWithTimeout内部已包含发包限制检查
+		conn, err := common.WrapperTcpWithTimeout("tcp", target, timeout)
+		if err != nil {
+			common.LogDebug(fmt.Sprintf("Memcached TCP连接失败: %s, 错误: %v", target, err))
+			connChan <- nil
+			return
+		}
+		common.LogDebug(fmt.Sprintf("Memcached TCP连接成功: %s", target))
+
+		_ = conn.SetDeadline(time.Now().Add(timeout))
+
+		connChan <- conn
+	}()
+
+	// 等待结果或 ctx 取消
+	select {
+	case conn := <-connChan:
+		return conn
+	case <-ctx.Done():
+		common.LogDebug(fmt.Sprintf("Memcached连接被ctx取消: %s", target))
 		return nil
 	}
-	common.LogDebug(fmt.Sprintf("Memcached TCP连接成功: %s", target))
-
-	_ = conn.SetDeadline(time.Now().Add(timeout))
-
-	return conn
 }
 
 func (p *MemcachedPlugin) testBasicCommand(conn net.Conn) bool {

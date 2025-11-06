@@ -681,41 +681,61 @@ func (p *OraclePlugin) checkOraclePortSignature(target string) bool {
 
 func (p *OraclePlugin) identifyService(ctx context.Context, info *common.HostInfo) *ScanResult {
 	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
-	common.LogDebug(fmt.Sprintf("Oracle进入服务识别函数: %s", target))
 
-	common.LogDebug(fmt.Sprintf("Oracle开始服务识别: %s", target))
+	// 在 goroutine 中执行阻塞操作，以支持 ctx 取消
+	resultChan := make(chan *ScanResult, 1)
 
-	common.LogDebug(fmt.Sprintf("Oracle尝试TCP连接进行服务识别: %s, timeout=%ds", target, common.Timeout))
+	go func() {
+		common.LogDebug(fmt.Sprintf("Oracle进入服务识别函数: %s", target))
 
-	// WrapperTcpWithTimeout内部已包含发包限制检查
-	conn, err := common.WrapperTcpWithTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
-	if err != nil {
-		common.LogDebug(fmt.Sprintf("Oracle服务识别连接失败: %s, 错误: %v", target, err))
-		common.LogDebug("Oracle服务识别结论: 端口不可达，非Oracle服务")
+		common.LogDebug(fmt.Sprintf("Oracle开始服务识别: %s", target))
+
+		common.LogDebug(fmt.Sprintf("Oracle尝试TCP连接进行服务识别: %s, timeout=%ds", target, common.Timeout))
+
+		// WrapperTcpWithTimeout内部已包含发包限制检查
+		conn, err := common.WrapperTcpWithTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
+		if err != nil {
+			common.LogDebug(fmt.Sprintf("Oracle服务识别连接失败: %s, 错误: %v", target, err))
+			common.LogDebug("Oracle服务识别结论: 端口不可达，非Oracle服务")
+			resultChan <- &ScanResult{
+				Success: false,
+				Service: "oracle",
+				Error:   err,
+			}
+			return
+		}
+		defer func() { _ = conn.Close() }()
+		common.LogDebug(fmt.Sprintf("Oracle TCP连接成功，服务可能存在: %s", target))
+		common.LogDebug("Oracle TCP成功包计数器增加")
+
+		// 由于Oracle驱动未安装，只能基于TCP连接判断
+		common.LogDebug(fmt.Sprintf("Oracle生成服务识别banner信息: %s", target))
+		banner := "Oracle (驱动未安装，仅TCP连接成功)"
+		common.LogDebug(fmt.Sprintf("Oracle服务识别成功: %s, banner: %s", target, banner))
+		common.LogDebug("Oracle建议: 在生产环境中安装Oracle驱动获取更详细的服务信息")
+		common.LogSuccess(fmt.Sprintf("Oracle %s %s", target, banner))
+
+		result := &ScanResult{
+			Success: true,
+			Service: "oracle",
+			Banner:  banner,
+		}
+		common.LogDebug(fmt.Sprintf("Oracle服务识别完成: %s, 返回成功结果", target))
+		resultChan <- result
+	}()
+
+	// 等待结果或 ctx 取消
+	select {
+	case result := <-resultChan:
+		return result
+	case <-ctx.Done():
+		common.LogDebug(fmt.Sprintf("Oracle服务识别被ctx取消: %s", target))
 		return &ScanResult{
 			Success: false,
 			Service: "oracle",
-			Error:   err,
+			Error:   ctx.Err(),
 		}
 	}
-	defer func() { _ = conn.Close() }()
-	common.LogDebug(fmt.Sprintf("Oracle TCP连接成功，服务可能存在: %s", target))
-	common.LogDebug("Oracle TCP成功包计数器增加")
-
-	// 由于Oracle驱动未安装，只能基于TCP连接判断
-	common.LogDebug(fmt.Sprintf("Oracle生成服务识别banner信息: %s", target))
-	banner := "Oracle (驱动未安装，仅TCP连接成功)"
-	common.LogDebug(fmt.Sprintf("Oracle服务识别成功: %s, banner: %s", target, banner))
-	common.LogDebug("Oracle建议: 在生产环境中安装Oracle驱动获取更详细的服务信息")
-	common.LogSuccess(fmt.Sprintf("Oracle %s %s", target, banner))
-
-	result := &ScanResult{
-		Success: true,
-		Service: "oracle",
-		Banner:  banner,
-	}
-	common.LogDebug(fmt.Sprintf("Oracle服务识别完成: %s, 返回成功结果", target))
-	return result
 }
 
 func init() {

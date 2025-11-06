@@ -202,7 +202,7 @@ func (p *SMBInfoPlugin) collectSMBInfo(conn net.Conn, target string) (*SMBInfo, 
 }
 
 // handleSMBv1 处理SMBv1协议信息收集
-func (p *SMBInfoPlugin) handleSMBv1(conn net.Conn, target string) (*SMBInfo, error) {
+func (p *SMBInfoPlugin) handleSMBv1(conn net.Conn, target string) (*SMBInfo, error) { //nolint:unparam
 	// 发送Session Setup请求
 	_, err := conn.Write(smbv1SessionSetup)
 	if err != nil {

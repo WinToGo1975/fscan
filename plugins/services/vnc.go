@@ -216,49 +216,68 @@ func (p *VNCPlugin) testCredentialWithResult(ctx context.Context, info *common.H
 func (p *VNCPlugin) testCredentialWithGoVNC(ctx context.Context, info *common.HostInfo, cred Credential) *VNCTestResult {
 	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
-	common.LogDebug(fmt.Sprintf("VNC开始测试凭据(go-vnc): %s 密码: %s", target, cred.Password))
+	// 在 goroutine 中执行阻塞操作，以支持 ctx 取消
+	resultChan := make(chan *VNCTestResult, 1)
 
-	common.LogDebug(fmt.Sprintf("VNC开始认证(go-vnc): %s 密码: %s", target, cred.Password))
+	go func() {
+		common.LogDebug(fmt.Sprintf("VNC开始测试凭据(go-vnc): %s 密码: %s", target, cred.Password))
+		common.LogDebug(fmt.Sprintf("VNC开始认证(go-vnc): %s 密码: %s", target, cred.Password))
 
-	// WrapperTcpWithTimeout内部已包含发包限制检查
-	conn, err := common.WrapperTcpWithTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
-	if err != nil {
-		common.LogDebug(fmt.Sprintf("VNC连接失败(go-vnc): %s, 错误: %v", target, err))
-		return &VNCTestResult{
-			Success:   false,
-			ErrorType: classifyVNCError(err),
-			Error:     err,
+		// WrapperTcpWithTimeout内部已包含发包限制检查
+		conn, err := common.WrapperTcpWithTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
+		if err != nil {
+			common.LogDebug(fmt.Sprintf("VNC连接失败(go-vnc): %s, 错误: %v", target, err))
+			resultChan <- &VNCTestResult{
+				Success:   false,
+				ErrorType: classifyVNCError(err),
+				Error:     err,
+			}
+			return
 		}
-	}
-	defer func() { _ = conn.Close() }()
+		defer func() { _ = conn.Close() }()
 
-	// 设置连接超时
-	_ = conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
+		// 设置连接超时
+		_ = conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
 
-	config := &vnc.ClientConfig{
-		Auth: []vnc.ClientAuth{
-			&vnc.PasswordAuth{
-				Password: cred.Password,
+		config := &vnc.ClientConfig{
+			Auth: []vnc.ClientAuth{
+				&vnc.PasswordAuth{
+					Password: cred.Password,
+				},
 			},
-		},
-	}
+		}
 
-	client, err := vnc.Client(conn, config)
-	if err != nil {
-		common.LogDebug(fmt.Sprintf("VNC认证失败(go-vnc): %s 密码: %s, 错误: %v", target, cred.Password, err))
+		client, err := vnc.Client(conn, config)
+		if err != nil {
+			common.LogDebug(fmt.Sprintf("VNC认证失败(go-vnc): %s 密码: %s, 错误: %v", target, cred.Password, err))
+			resultChan <- &VNCTestResult{
+				Success:   false,
+				ErrorType: classifyVNCError(err),
+				Error:     err,
+			}
+			return
+		}
+		defer func() { _ = client.Close() }()
+
+		common.LogDebug(fmt.Sprintf("VNC认证成功(go-vnc): %s 密码: %s", target, cred.Password))
+		resultChan <- &VNCTestResult{
+			Success:   true,
+			ErrorType: VNCErrorUnknown,
+			Error:     nil,
+		}
+	}()
+
+	// 等待结果或 ctx 取消
+	select {
+	case result := <-resultChan:
+		return result
+	case <-ctx.Done():
+		common.LogDebug(fmt.Sprintf("VNC连接被ctx取消: %s", target))
 		return &VNCTestResult{
 			Success:   false,
-			ErrorType: classifyVNCError(err),
-			Error:     err,
+			ErrorType: VNCErrorNetwork,
+			Error:     ctx.Err(),
 		}
-	}
-	defer func() { _ = client.Close() }()
-
-	common.LogDebug(fmt.Sprintf("VNC认证成功(go-vnc): %s 密码: %s", target, cred.Password))
-	return &VNCTestResult{
-		Success:   true,
-		ErrorType: VNCErrorUnknown,
-		Error:     nil,
 	}
 }
 

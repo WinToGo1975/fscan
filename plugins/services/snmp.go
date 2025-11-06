@@ -61,31 +61,47 @@ func (p *SNMPPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResul
 func (p *SNMPPlugin) testCredential(ctx context.Context, info *common.HostInfo, cred Credential) bool {
 	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
-	// 使用统一UDP包装器
-	conn, err := common.SafeUDPDial("udp", target, time.Duration(common.Timeout)*time.Second)
-	if err != nil {
+	// 在 goroutine 中执行阻塞操作，以支持 ctx 取消
+	resultChan := make(chan bool, 1)
+
+	go func() {
+		// 使用统一UDP包装器
+		conn, err := common.SafeUDPDial("udp", target, time.Duration(common.Timeout)*time.Second)
+		if err != nil {
+			resultChan <- false
+			return
+		}
+		defer func() { _ = conn.Close() }()
+
+		packet := p.buildSNMPGetRequest(cred.Username, "1.3.6.1.2.1.1.1.0")
+
+		_ = conn.SetWriteDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
+		if _, writeErr := conn.Write(packet); writeErr != nil {
+			resultChan <- false
+			return
+		}
+
+		_ = conn.SetReadDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
+		response := make([]byte, 1024)
+		n, err := conn.Read(response)
+		if err != nil {
+			resultChan <- false
+			return
+		}
+
+		resultChan <- p.isValidSNMPResponse(response[:n])
+	}()
+
+	// 等待结果或 ctx 取消
+	select {
+	case result := <-resultChan:
+		return result
+	case <-ctx.Done():
 		return false
 	}
-	defer func() { _ = conn.Close() }()
-
-	packet := p.buildSNMPGetRequest(cred.Username, "1.3.6.1.2.1.1.1.0")
-
-	_ = conn.SetWriteDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
-	if _, writeErr := conn.Write(packet); writeErr != nil {
-		return false
-	}
-
-	_ = conn.SetReadDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
-	response := make([]byte, 1024)
-	n, err := conn.Read(response)
-	if err != nil {
-		return false
-	}
-
-	return p.isValidSNMPResponse(response[:n])
 }
 
-func (p *SNMPPlugin) buildSNMPGetRequest(community, oid string) []byte {
+func (p *SNMPPlugin) buildSNMPGetRequest(community, oid string) []byte { //nolint:unparam
 	template := "302902010004067075626c6963a01c02020f7102010002010030113015060a2b060102010101000500"
 
 	packet, err := hex.DecodeString(template)

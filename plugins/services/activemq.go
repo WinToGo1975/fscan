@@ -270,47 +270,66 @@ func (p *ActiveMQPlugin) testCredentialsConcurrently(ctx context.Context, info *
 // testCredential 测试单个凭据
 func (p *ActiveMQPlugin) testCredential(ctx context.Context, info *common.HostInfo, cred Credential) *ActiveMQTestResult {
 	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
-
 	timeout := time.Duration(common.Timeout) * time.Second
 
-	common.LogDebug(fmt.Sprintf("ActiveMQ尝试连接: %s", target))
-	conn, err := common.WrapperTcpWithTimeout("tcp", target, timeout)
-	if err != nil {
-		common.LogDebug(fmt.Sprintf("ActiveMQ连接失败: %s, 错误: %v", target, err))
+	// 在 goroutine 中执行阻塞操作，以支持 ctx 取消
+	resultChan := make(chan *ActiveMQTestResult, 1)
+
+	go func() {
+		common.LogDebug(fmt.Sprintf("ActiveMQ尝试连接: %s", target))
+		conn, err := common.WrapperTcpWithTimeout("tcp", target, timeout)
+		if err != nil {
+			common.LogDebug(fmt.Sprintf("ActiveMQ连接失败: %s, 错误: %v", target, err))
+			// 分类错误类型
+			errorType := classifyActiveMQError(err)
+			resultChan <- &ActiveMQTestResult{
+				Success:   false,
+				ErrorType: errorType,
+				Error:     err,
+			}
+			return
+		}
+		defer func() {
+			common.LogDebug(fmt.Sprintf("ActiveMQ连接关闭: %s", target))
+			_ = conn.Close()
+		}()
+
+		common.LogDebug(fmt.Sprintf("ActiveMQ正在认证: %s %s:%s", target, cred.Username, cred.Password))
+		success, err := p.authenticateSTOMP(conn, cred.Username, cred.Password)
+		if success {
+			common.LogDebug(fmt.Sprintf("ActiveMQ STOMP认证成功: %s %s:%s", target, cred.Username, cred.Password))
+			resultChan <- &ActiveMQTestResult{
+				Success:   true,
+				ErrorType: ActiveMQErrorUnknown, // 成功时错误类型无意义
+				Error:     nil,
+			}
+			return
+		}
+
+		if err != nil {
+			common.LogDebug(fmt.Sprintf("ActiveMQ STOMP认证失败: %s %s:%s, 错误: %v", target, cred.Username, cred.Password, err))
+		}
+
 		// 分类错误类型
 		errorType := classifyActiveMQError(err)
-		return &ActiveMQTestResult{
+		resultChan <- &ActiveMQTestResult{
 			Success:   false,
 			ErrorType: errorType,
 			Error:     err,
 		}
-	}
-	defer func() {
-		common.LogDebug(fmt.Sprintf("ActiveMQ连接关闭: %s", target))
-		_ = conn.Close()
 	}()
 
-	common.LogDebug(fmt.Sprintf("ActiveMQ正在认证: %s %s:%s", target, cred.Username, cred.Password))
-	success, err := p.authenticateSTOMP(conn, cred.Username, cred.Password)
-	if success {
-		common.LogDebug(fmt.Sprintf("ActiveMQ STOMP认证成功: %s %s:%s", target, cred.Username, cred.Password))
+	// 等待结果或 ctx 取消
+	select {
+	case result := <-resultChan:
+		return result
+	case <-ctx.Done():
+		common.LogDebug(fmt.Sprintf("ActiveMQ连接被ctx取消: %s", target))
 		return &ActiveMQTestResult{
-			Success:   true,
-			ErrorType: ActiveMQErrorUnknown, // 成功时错误类型无意义
-			Error:     nil,
+			Success:   false,
+			ErrorType: ActiveMQErrorNetwork,
+			Error:     ctx.Err(),
 		}
-	}
-
-	if err != nil {
-		common.LogDebug(fmt.Sprintf("ActiveMQ STOMP认证失败: %s %s:%s, 错误: %v", target, cred.Username, cred.Password, err))
-	}
-
-	// 分类错误类型
-	errorType := classifyActiveMQError(err)
-	return &ActiveMQTestResult{
-		Success:   false,
-		ErrorType: errorType,
-		Error:     err,
 	}
 }
 

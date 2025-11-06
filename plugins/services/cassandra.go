@@ -347,47 +347,67 @@ func (p *CassandraPlugin) testCredential(ctx context.Context, info *common.HostI
 func (p *CassandraPlugin) identifyService(ctx context.Context, info *common.HostInfo) *ScanResult {
 	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
-	common.LogDebug(fmt.Sprintf("Cassandra服务识别开始: %s", target))
+	// 在 goroutine 中执行阻塞操作，以支持 ctx 取消
+	resultChan := make(chan *ScanResult, 1)
 
-	cluster := gocql.NewCluster(info.Host)
-	cluster.Port = info.Port
-	timeout := time.Duration(common.Timeout) * time.Second
-	cluster.Timeout = timeout
-	cluster.ConnectTimeout = timeout
+	go func() {
+		common.LogDebug(fmt.Sprintf("Cassandra服务识别开始: %s", target))
 
-	session, err := cluster.CreateSession()
-	if err != nil {
-		common.IncrementTCPFailedPacketCount()
-		common.LogDebug(fmt.Sprintf("Cassandra服务识别连接失败: %s, 错误: %v", target, err))
+		cluster := gocql.NewCluster(info.Host)
+		cluster.Port = info.Port
+		timeout := time.Duration(common.Timeout) * time.Second
+		cluster.Timeout = timeout
+		cluster.ConnectTimeout = timeout
 
-		if strings.Contains(strings.ToLower(err.Error()), "authentication") {
-			banner := "Cassandra (需要认证)"
-			common.LogSuccess(fmt.Sprintf("Cassandra %s %s", target, banner))
-			common.LogDebug(fmt.Sprintf("Cassandra服务识别完成(需要认证): %s", target))
-			return &ScanResult{
-				Success: true,
-				Service: "cassandra",
-				Banner:  banner,
+		session, err := cluster.CreateSession()
+		if err != nil {
+			common.IncrementTCPFailedPacketCount()
+			common.LogDebug(fmt.Sprintf("Cassandra服务识别连接失败: %s, 错误: %v", target, err))
+
+			if strings.Contains(strings.ToLower(err.Error()), "authentication") {
+				banner := "Cassandra (需要认证)"
+				common.LogSuccess(fmt.Sprintf("Cassandra %s %s", target, banner))
+				common.LogDebug(fmt.Sprintf("Cassandra服务识别完成(需要认证): %s", target))
+				resultChan <- &ScanResult{
+					Success: true,
+					Service: "cassandra",
+					Banner:  banner,
+				}
+				return
 			}
+			common.LogDebug(fmt.Sprintf("Cassandra服务识别失败: %s", target))
+			resultChan <- &ScanResult{
+				Success: false,
+				Service: "cassandra",
+				Error:   err,
+			}
+			return
 		}
-		common.LogDebug(fmt.Sprintf("Cassandra服务识别失败: %s", target))
+		common.IncrementTCPSuccessPacketCount()
+		common.LogDebug(fmt.Sprintf("Cassandra服务识别连接成功: %s", target))
+		defer func() { session.Close() }()
+
+		banner := "Cassandra"
+		common.LogSuccess(fmt.Sprintf("Cassandra %s %s", target, banner))
+		common.LogDebug(fmt.Sprintf("Cassandra服务识别完成(无认证): %s", target))
+		resultChan <- &ScanResult{
+			Success: true,
+			Service: "cassandra",
+			Banner:  banner,
+		}
+	}()
+
+	// 等待结果或 ctx 取消
+	select {
+	case result := <-resultChan:
+		return result
+	case <-ctx.Done():
+		common.LogDebug(fmt.Sprintf("Cassandra服务识别被ctx取消: %s", target))
 		return &ScanResult{
 			Success: false,
 			Service: "cassandra",
-			Error:   err,
+			Error:   ctx.Err(),
 		}
-	}
-	common.IncrementTCPSuccessPacketCount()
-	common.LogDebug(fmt.Sprintf("Cassandra服务识别连接成功: %s", target))
-	defer func() { session.Close() }()
-
-	banner := "Cassandra"
-	common.LogSuccess(fmt.Sprintf("Cassandra %s %s", target, banner))
-	common.LogDebug(fmt.Sprintf("Cassandra服务识别完成(无认证): %s", target))
-	return &ScanResult{
-		Success: true,
-		Service: "cassandra",
-		Banner:  banner,
 	}
 }
 

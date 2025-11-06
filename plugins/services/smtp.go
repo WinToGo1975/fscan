@@ -365,47 +365,65 @@ func (p *SMTPPlugin) testAnonymousAccess(ctx context.Context, info *common.HostI
 
 	common.LogDebug(fmt.Sprintf("SMTP建立连接测试匿名访问: %s", target))
 
-	// 使用统一TCP包装器，支持代理和限流
-	conn, err := common.WrapperTcpWithTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
-	if err == nil {
-		common.LogDebug(fmt.Sprintf("SMTP匿名访问连接成功: %s", target))
-	} else {
-		common.LogDebug(fmt.Sprintf("SMTP匿名访问连接失败: %s, 错误: %v", target, err))
-		return nil
-	}
-	defer func() { _ = conn.Close() }()
+	// 在 goroutine 中执行阻塞操作，以支持 ctx 取消
+	resultChan := make(chan *plugins.Result, 1)
 
-	client, err := smtp.NewClient(conn, info.Host)
-	if err != nil {
-		common.LogDebug(fmt.Sprintf("SMTP匿名访问客户端创建失败: %s, 错误: %v", target, err))
-		return nil
-	}
-	defer func() { _ = client.Quit() }()
+	go func() {
+		// 使用统一TCP包装器，支持代理和限流
+		conn, err := common.WrapperTcpWithTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
+		if err == nil {
+			common.LogDebug(fmt.Sprintf("SMTP匿名访问连接成功: %s", target))
+		} else {
+			common.LogDebug(fmt.Sprintf("SMTP匿名访问连接失败: %s, 错误: %v", target, err))
+			resultChan <- nil
+			return
+		}
+		defer func() { _ = conn.Close() }()
 
-	common.LogDebug(fmt.Sprintf("SMTP匿名访问发送HELLO: %s", target))
-	if err := client.Hello("fscan.test"); err != nil {
-		common.LogDebug(fmt.Sprintf("SMTP匿名访问HELLO失败: %s, 错误: %v", target, err))
-		return nil
-	}
+		client, err := smtp.NewClient(conn, info.Host)
+		if err != nil {
+			common.LogDebug(fmt.Sprintf("SMTP匿名访问客户端创建失败: %s, 错误: %v", target, err))
+			resultChan <- nil
+			return
+		}
+		defer func() { _ = client.Quit() }()
 
-	// 尝试不认证直接发送邮件
-	common.LogDebug(fmt.Sprintf("SMTP匿名访问测试MAIL命令: %s", target))
-	if err := client.Mail("anonymous@test.com"); err != nil {
-		common.LogDebug(fmt.Sprintf("SMTP匿名MAIL命令失败: %s, 错误: %v", target, err))
-		return nil
-	}
+		common.LogDebug(fmt.Sprintf("SMTP匿名访问发送HELLO: %s", target))
+		if err := client.Hello("fscan.test"); err != nil {
+			common.LogDebug(fmt.Sprintf("SMTP匿名访问HELLO失败: %s, 错误: %v", target, err))
+			resultChan <- nil
+			return
+		}
 
-	common.LogDebug(fmt.Sprintf("SMTP匿名访问测试RCPT命令: %s", target))
-	if err := client.Rcpt("test@local.domain"); err != nil {
-		common.LogDebug(fmt.Sprintf("SMTP匿名RCPT命令失败: %s, 错误: %v", target, err))
-		return nil
-	}
+		// 尝试不认证直接发送邮件
+		common.LogDebug(fmt.Sprintf("SMTP匿名访问测试MAIL命令: %s", target))
+		if err := client.Mail("anonymous@test.com"); err != nil {
+			common.LogDebug(fmt.Sprintf("SMTP匿名MAIL命令失败: %s, 错误: %v", target, err))
+			resultChan <- nil
+			return
+		}
 
-	common.LogDebug(fmt.Sprintf("SMTP检测到匿名邮件发送: %s", target))
-	return &plugins.Result{
-		Success: true,
-		Service: "smtp",
-		Banner:  "未授权访问 - 允许匿名邮件发送",
+		common.LogDebug(fmt.Sprintf("SMTP匿名访问测试RCPT命令: %s", target))
+		if err := client.Rcpt("test@local.domain"); err != nil {
+			common.LogDebug(fmt.Sprintf("SMTP匿名RCPT命令失败: %s, 错误: %v", target, err))
+			resultChan <- nil
+			return
+		}
+
+		common.LogDebug(fmt.Sprintf("SMTP检测到匿名邮件发送: %s", target))
+		resultChan <- &plugins.Result{
+			Success: true,
+			Service: "smtp",
+			Banner:  "未授权访问 - 允许匿名邮件发送",
+		}
+	}()
+
+	// 等待结果或 ctx 取消
+	select {
+	case result := <-resultChan:
+		return result
+	case <-ctx.Done():
+		return nil
 	}
 }
 
@@ -414,47 +432,65 @@ func (p *SMTPPlugin) testOpenRelay(ctx context.Context, info *common.HostInfo) *
 
 	common.LogDebug(fmt.Sprintf("SMTP开放中继检测建立连接: %s", target))
 
-	// 使用统一TCP包装器，支持代理和限流
-	conn, err := common.WrapperTcpWithTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
-	if err == nil {
-		common.LogDebug(fmt.Sprintf("SMTP开放中继连接成功: %s", target))
-	} else {
-		common.LogDebug(fmt.Sprintf("SMTP开放中继连接失败: %s, 错误: %v", target, err))
-		return nil
-	}
-	defer func() { _ = conn.Close() }()
+	// 在 goroutine 中执行阻塞操作，以支持 ctx 取消
+	resultChan := make(chan *plugins.Result, 1)
 
-	client, err := smtp.NewClient(conn, info.Host)
-	if err != nil {
-		common.LogDebug(fmt.Sprintf("SMTP开放中继客户端创建失败: %s, 错误: %v", target, err))
-		return nil
-	}
-	defer func() { _ = client.Quit() }()
+	go func() {
+		// 使用统一TCP包装器，支持代理和限流
+		conn, err := common.WrapperTcpWithTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
+		if err == nil {
+			common.LogDebug(fmt.Sprintf("SMTP开放中继连接成功: %s", target))
+		} else {
+			common.LogDebug(fmt.Sprintf("SMTP开放中继连接失败: %s, 错误: %v", target, err))
+			resultChan <- nil
+			return
+		}
+		defer func() { _ = conn.Close() }()
 
-	common.LogDebug(fmt.Sprintf("SMTP开放中继发送HELLO: %s", target))
-	if err := client.Hello("fscan.test"); err != nil {
-		common.LogDebug(fmt.Sprintf("SMTP开放中继HELLO失败: %s, 错误: %v", target, err))
-		return nil
-	}
+		client, err := smtp.NewClient(conn, info.Host)
+		if err != nil {
+			common.LogDebug(fmt.Sprintf("SMTP开放中继客户端创建失败: %s, 错误: %v", target, err))
+			resultChan <- nil
+			return
+		}
+		defer func() { _ = client.Quit() }()
 
-	common.LogDebug(fmt.Sprintf("SMTP开放中继测试外部发送者: %s", target))
-	if err := client.Mail("test@fscan.test"); err != nil {
-		common.LogDebug(fmt.Sprintf("SMTP开放中继MAIL失败: %s, 错误: %v", target, err))
-		return nil
-	}
+		common.LogDebug(fmt.Sprintf("SMTP开放中继发送HELLO: %s", target))
+		if err := client.Hello("fscan.test"); err != nil {
+			common.LogDebug(fmt.Sprintf("SMTP开放中继HELLO失败: %s, 错误: %v", target, err))
+			resultChan <- nil
+			return
+		}
 
-	// 关键：尝试向外部域发送邮件（开放中继的标志）
-	common.LogDebug(fmt.Sprintf("SMTP开放中继测试外部收件人: %s", target))
-	if err := client.Rcpt("external@example.com"); err != nil {
-		common.LogDebug(fmt.Sprintf("SMTP开放中继RCPT失败: %s, 错误: %v", target, err))
-		return nil
-	}
+		common.LogDebug(fmt.Sprintf("SMTP开放中继测试外部发送者: %s", target))
+		if err := client.Mail("test@fscan.test"); err != nil {
+			common.LogDebug(fmt.Sprintf("SMTP开放中继MAIL失败: %s, 错误: %v", target, err))
+			resultChan <- nil
+			return
+		}
 
-	common.LogDebug(fmt.Sprintf("SMTP检测到开放中继: %s", target))
-	return &plugins.Result{
-		Success: true,
-		Service: "smtp",
-		Banner:  "未授权访问 - 开放中继",
+		// 关键：尝试向外部域发送邮件（开放中继的标志）
+		common.LogDebug(fmt.Sprintf("SMTP开放中继测试外部收件人: %s", target))
+		if err := client.Rcpt("external@example.com"); err != nil {
+			common.LogDebug(fmt.Sprintf("SMTP开放中继RCPT失败: %s, 错误: %v", target, err))
+			resultChan <- nil
+			return
+		}
+
+		common.LogDebug(fmt.Sprintf("SMTP检测到开放中继: %s", target))
+		resultChan <- &plugins.Result{
+			Success: true,
+			Service: "smtp",
+			Banner:  "未授权访问 - 开放中继",
+		}
+	}()
+
+	// 等待结果或 ctx 取消
+	select {
+	case result := <-resultChan:
+		return result
+	case <-ctx.Done():
+		return nil
 	}
 }
 
@@ -464,71 +500,89 @@ func (p *SMTPPlugin) testVRFYCommand(ctx context.Context, info *common.HostInfo)
 
 	common.LogDebug(fmt.Sprintf("SMTP VRFY命令检测建立连接: %s", target))
 
-	// 使用统一TCP包装器，支持代理和限流
-	conn, err := common.WrapperTcpWithTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
-	if err == nil {
-		common.LogDebug(fmt.Sprintf("SMTP VRFY检测连接成功: %s", target))
-	} else {
-		common.LogDebug(fmt.Sprintf("SMTP VRFY检测连接失败: %s, 错误: %v", target, err))
-		return nil
-	}
-	defer func() { _ = conn.Close() }()
+	// 在 goroutine 中执行阻塞操作，以支持 ctx 取消
+	resultChan := make(chan *plugins.Result, 1)
 
-	_ = conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
+	go func() {
+		// 使用统一TCP包装器，支持代理和限流
+		conn, err := common.WrapperTcpWithTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
+		if err == nil {
+			common.LogDebug(fmt.Sprintf("SMTP VRFY检测连接成功: %s", target))
+		} else {
+			common.LogDebug(fmt.Sprintf("SMTP VRFY检测连接失败: %s, 错误: %v", target, err))
+			resultChan <- nil
+			return
+		}
+		defer func() { _ = conn.Close() }()
 
-	// 发送基本SMTP握手
-	common.LogDebug(fmt.Sprintf("SMTP VRFY检测发送握手: %s", target))
-	if _, heloWriteErr := fmt.Fprintf(conn, "HELO fscan.test\r\n"); heloWriteErr != nil {
-		common.LogDebug(fmt.Sprintf("SMTP VRFY HELO发送失败: %s, 错误: %v", target, heloWriteErr))
-		return nil
-	}
+		_ = conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
 
-	// 读取响应
-	buffer := make([]byte, 1024)
-	n, err := conn.Read(buffer)
-	if err != nil {
-		common.LogDebug(fmt.Sprintf("SMTP VRFY HELO响应读取失败: %s, 错误: %v", target, err))
-		return nil
-	}
-	response := string(buffer[:n])
-
-	if !strings.HasPrefix(response, "250") {
-		common.LogDebug(fmt.Sprintf("SMTP VRFY HELO响应错误: %s, 响应: %s", target, strings.TrimSpace(response)))
-		return nil
-	}
-
-	// 测试VRFY命令枚举常见用户
-	testUsers := []string{"admin", "root", "test", "user", "postmaster", "administrator"}
-
-	for _, user := range testUsers {
-		common.LogDebug(fmt.Sprintf("SMTP VRFY测试用户: %s %s", target, user))
-
-		if _, err := fmt.Fprintf(conn, "VRFY %s\r\n", user); err != nil {
-			common.LogDebug(fmt.Sprintf("SMTP VRFY命令发送失败: %s %s, 错误: %v", target, user, err))
-			continue
+		// 发送基本SMTP握手
+		common.LogDebug(fmt.Sprintf("SMTP VRFY检测发送握手: %s", target))
+		if _, heloWriteErr := fmt.Fprintf(conn, "HELO fscan.test\r\n"); heloWriteErr != nil {
+			common.LogDebug(fmt.Sprintf("SMTP VRFY HELO发送失败: %s, 错误: %v", target, heloWriteErr))
+			resultChan <- nil
+			return
 		}
 
+		// 读取响应
+		buffer := make([]byte, 1024)
 		n, err := conn.Read(buffer)
 		if err != nil {
-			common.LogDebug(fmt.Sprintf("SMTP VRFY响应读取失败: %s %s, 错误: %v", target, user, err))
-			continue
+			common.LogDebug(fmt.Sprintf("SMTP VRFY HELO响应读取失败: %s, 错误: %v", target, err))
+			resultChan <- nil
+			return
+		}
+		response := string(buffer[:n])
+
+		if !strings.HasPrefix(response, "250") {
+			common.LogDebug(fmt.Sprintf("SMTP VRFY HELO响应错误: %s, 响应: %s", target, strings.TrimSpace(response)))
+			resultChan <- nil
+			return
 		}
 
-		vrfyResponse := strings.TrimSpace(string(buffer[:n]))
-		common.LogDebug(fmt.Sprintf("SMTP VRFY响应: %s %s, 响应: %s", target, user, vrfyResponse))
+		// 测试VRFY命令枚举常见用户
+		testUsers := []string{"admin", "root", "test", "user", "postmaster", "administrator"}
 
-		if strings.HasPrefix(vrfyResponse, "250") {
-			common.LogDebug(fmt.Sprintf("SMTP检测到VRFY用户枚举: %s, 用户: %s", target, user))
-			return &plugins.Result{
-				Success: true,
-				Service: "smtp",
-				Banner:  fmt.Sprintf("未授权访问 - VRFY命令枚举用户(%s)", user),
+		for _, user := range testUsers {
+			common.LogDebug(fmt.Sprintf("SMTP VRFY测试用户: %s %s", target, user))
+
+			if _, err := fmt.Fprintf(conn, "VRFY %s\r\n", user); err != nil {
+				common.LogDebug(fmt.Sprintf("SMTP VRFY命令发送失败: %s %s, 错误: %v", target, user, err))
+				continue
+			}
+
+			n, err := conn.Read(buffer)
+			if err != nil {
+				common.LogDebug(fmt.Sprintf("SMTP VRFY响应读取失败: %s %s, 错误: %v", target, user, err))
+				continue
+			}
+
+			vrfyResponse := strings.TrimSpace(string(buffer[:n]))
+			common.LogDebug(fmt.Sprintf("SMTP VRFY响应: %s %s, 响应: %s", target, user, vrfyResponse))
+
+			if strings.HasPrefix(vrfyResponse, "250") {
+				common.LogDebug(fmt.Sprintf("SMTP检测到VRFY用户枚举: %s, 用户: %s", target, user))
+				resultChan <- &plugins.Result{
+					Success: true,
+					Service: "smtp",
+					Banner:  fmt.Sprintf("未授权访问 - VRFY命令枚举用户(%s)", user),
+				}
+				return
 			}
 		}
-	}
 
-	common.LogDebug(fmt.Sprintf("SMTP未检测到VRFY用户枚举: %s", target))
-	return nil
+		common.LogDebug(fmt.Sprintf("SMTP未检测到VRFY用户枚举: %s", target))
+		resultChan <- nil
+	}()
+
+	// 等待结果或 ctx 取消
+	select {
+	case result := <-resultChan:
+		return result
+	case <-ctx.Done():
+		return nil
+	}
 }
 
 // testEXPNCommand 测试EXPN命令邮件列表枚举
@@ -537,71 +591,89 @@ func (p *SMTPPlugin) testEXPNCommand(ctx context.Context, info *common.HostInfo)
 
 	common.LogDebug(fmt.Sprintf("SMTP EXPN命令检测建立连接: %s", target))
 
-	// 使用统一TCP包装器，支持代理和限流
-	conn, err := common.WrapperTcpWithTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
-	if err == nil {
-		common.LogDebug(fmt.Sprintf("SMTP EXPN检测连接成功: %s", target))
-	} else {
-		common.LogDebug(fmt.Sprintf("SMTP EXPN检测连接失败: %s, 错误: %v", target, err))
-		return nil
-	}
-	defer func() { _ = conn.Close() }()
+	// 在 goroutine 中执行阻塞操作，以支持 ctx 取消
+	resultChan := make(chan *plugins.Result, 1)
 
-	_ = conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
+	go func() {
+		// 使用统一TCP包装器，支持代理和限流
+		conn, err := common.WrapperTcpWithTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
+		if err == nil {
+			common.LogDebug(fmt.Sprintf("SMTP EXPN检测连接成功: %s", target))
+		} else {
+			common.LogDebug(fmt.Sprintf("SMTP EXPN检测连接失败: %s, 错误: %v", target, err))
+			resultChan <- nil
+			return
+		}
+		defer func() { _ = conn.Close() }()
 
-	// 发送基本SMTP握手
-	common.LogDebug(fmt.Sprintf("SMTP EXPN检测发送握手: %s", target))
-	if _, heloWriteErr := fmt.Fprintf(conn, "HELO fscan.test\r\n"); heloWriteErr != nil {
-		common.LogDebug(fmt.Sprintf("SMTP EXPN HELO发送失败: %s, 错误: %v", target, heloWriteErr))
-		return nil
-	}
+		_ = conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
 
-	// 读取响应
-	buffer := make([]byte, 1024)
-	n, err := conn.Read(buffer)
-	if err != nil {
-		common.LogDebug(fmt.Sprintf("SMTP EXPN HELO响应读取失败: %s, 错误: %v", target, err))
-		return nil
-	}
-
-	response := string(buffer[:n])
-	if !strings.HasPrefix(response, "250") {
-		common.LogDebug(fmt.Sprintf("SMTP EXPN HELO响应错误: %s, 响应: %s", target, strings.TrimSpace(response)))
-		return nil
-	}
-
-	// 测试EXPN命令枚举常见邮件列表
-	testLists := []string{"all", "staff", "users", "admin", "everyone", "postmaster"}
-
-	for _, list := range testLists {
-		common.LogDebug(fmt.Sprintf("SMTP EXPN测试邮件列表: %s %s", target, list))
-
-		if _, err := fmt.Fprintf(conn, "EXPN %s\r\n", list); err != nil {
-			common.LogDebug(fmt.Sprintf("SMTP EXPN命令发送失败: %s %s, 错误: %v", target, list, err))
-			continue
+		// 发送基本SMTP握手
+		common.LogDebug(fmt.Sprintf("SMTP EXPN检测发送握手: %s", target))
+		if _, heloWriteErr := fmt.Fprintf(conn, "HELO fscan.test\r\n"); heloWriteErr != nil {
+			common.LogDebug(fmt.Sprintf("SMTP EXPN HELO发送失败: %s, 错误: %v", target, heloWriteErr))
+			resultChan <- nil
+			return
 		}
 
+		// 读取响应
+		buffer := make([]byte, 1024)
 		n, err := conn.Read(buffer)
 		if err != nil {
-			common.LogDebug(fmt.Sprintf("SMTP EXPN响应读取失败: %s %s, 错误: %v", target, list, err))
-			continue
+			common.LogDebug(fmt.Sprintf("SMTP EXPN HELO响应读取失败: %s, 错误: %v", target, err))
+			resultChan <- nil
+			return
 		}
 
-		expnResponse := strings.TrimSpace(string(buffer[:n]))
-		common.LogDebug(fmt.Sprintf("SMTP EXPN响应: %s %s, 响应: %s", target, list, expnResponse))
+		response := string(buffer[:n])
+		if !strings.HasPrefix(response, "250") {
+			common.LogDebug(fmt.Sprintf("SMTP EXPN HELO响应错误: %s, 响应: %s", target, strings.TrimSpace(response)))
+			resultChan <- nil
+			return
+		}
 
-		if strings.HasPrefix(expnResponse, "250") {
-			common.LogDebug(fmt.Sprintf("SMTP检测到EXPN邮件列表枚举: %s, 列表: %s", target, list))
-			return &plugins.Result{
-				Success: true,
-				Service: "smtp",
-				Banner:  fmt.Sprintf("未授权访问 - EXPN命令枚举邮件列表(%s)", list),
+		// 测试EXPN命令枚举常见邮件列表
+		testLists := []string{"all", "staff", "users", "admin", "everyone", "postmaster"}
+
+		for _, list := range testLists {
+			common.LogDebug(fmt.Sprintf("SMTP EXPN测试邮件列表: %s %s", target, list))
+
+			if _, err := fmt.Fprintf(conn, "EXPN %s\r\n", list); err != nil {
+				common.LogDebug(fmt.Sprintf("SMTP EXPN命令发送失败: %s %s, 错误: %v", target, list, err))
+				continue
+			}
+
+			n, err := conn.Read(buffer)
+			if err != nil {
+				common.LogDebug(fmt.Sprintf("SMTP EXPN响应读取失败: %s %s, 错误: %v", target, list, err))
+				continue
+			}
+
+			expnResponse := strings.TrimSpace(string(buffer[:n]))
+			common.LogDebug(fmt.Sprintf("SMTP EXPN响应: %s %s, 响应: %s", target, list, expnResponse))
+
+			if strings.HasPrefix(expnResponse, "250") {
+				common.LogDebug(fmt.Sprintf("SMTP检测到EXPN邮件列表枚举: %s, 列表: %s", target, list))
+				resultChan <- &plugins.Result{
+					Success: true,
+					Service: "smtp",
+					Banner:  fmt.Sprintf("未授权访问 - EXPN命令枚举邮件列表(%s)", list),
+				}
+				return
 			}
 		}
-	}
 
-	common.LogDebug(fmt.Sprintf("SMTP未检测到EXPN列表枚举: %s", target))
-	return nil
+		common.LogDebug(fmt.Sprintf("SMTP未检测到EXPN列表枚举: %s", target))
+		resultChan <- nil
+	}()
+
+	// 等待结果或 ctx 取消
+	select {
+	case result := <-resultChan:
+		return result
+	case <-ctx.Done():
+		return nil
+	}
 }
 
 // testCredentialWithResult 测试SMTP凭据，返回详细结果用于并发处理
@@ -609,77 +681,97 @@ func (p *SMTPPlugin) testCredentialWithResult(ctx context.Context, info *common.
 	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 	timeout := time.Duration(common.Timeout) * time.Second
 
-	common.LogDebug(fmt.Sprintf("SMTP测试凭据: %s %s:%s", target, cred.Username, cred.Password))
+	// 在 goroutine 中执行阻塞操作，以支持 ctx 取消
+	resultChan := make(chan *SMTPTestResult, 1)
 
-	// WrapperTcpWithTimeout内部已包含发包限制检查
-	common.LogDebug(fmt.Sprintf("SMTP建立TCP连接: %s %s:%s", target, cred.Username, cred.Password))
+	go func() {
+		common.LogDebug(fmt.Sprintf("SMTP测试凭据: %s %s:%s", target, cred.Username, cred.Password))
+		common.LogDebug(fmt.Sprintf("SMTP建立TCP连接: %s %s:%s", target, cred.Username, cred.Password))
 
-	conn, err := common.WrapperTcpWithTimeout("tcp", target, timeout)
-	if err == nil {
-		common.LogDebug(fmt.Sprintf("SMTP TCP连接成功: %s %s:%s", target, cred.Username, cred.Password))
-	} else {
-		common.LogDebug(fmt.Sprintf("SMTP TCP连接失败: %s %s:%s, 错误: %v", target, cred.Username, cred.Password, err))
-		errorType := classifySMTPError(err)
-		return &SMTPTestResult{
-			Success:   false,
-			ErrorType: errorType,
-			Error:     err,
-		}
-	}
-	defer func() { _ = conn.Close() }()
-
-	// 设置读写超时
-	common.LogDebug(fmt.Sprintf("SMTP设置连接超时: %s %s:%s", target, cred.Username, cred.Password))
-	_ = conn.SetDeadline(time.Now().Add(timeout))
-
-	common.LogDebug(fmt.Sprintf("SMTP创建客户端: %s %s:%s", target, cred.Username, cred.Password))
-	client, err := smtp.NewClient(conn, info.Host)
-	if err != nil {
-		common.LogDebug(fmt.Sprintf("SMTP客户端创建失败: %s %s:%s, 错误: %v", target, cred.Username, cred.Password, err))
-		errorType := classifySMTPError(err)
-		return &SMTPTestResult{
-			Success:   false,
-			ErrorType: errorType,
-			Error:     err,
-		}
-	}
-	defer func() { _ = client.Close() }()
-
-	// 如果有用户名密码，则尝试认证
-	if cred.Username != "" {
-		common.LogDebug(fmt.Sprintf("SMTP开始认证: %s %s:%s", target, cred.Username, cred.Password))
-		auth := smtp.PlainAuth("", cred.Username, cred.Password, info.Host)
-		if err := client.Auth(auth); err != nil {
-			common.LogDebug(fmt.Sprintf("SMTP认证失败: %s %s:%s, 错误: %v", target, cred.Username, cred.Password, err))
+		conn, err := common.WrapperTcpWithTimeout("tcp", target, timeout)
+		if err == nil {
+			common.LogDebug(fmt.Sprintf("SMTP TCP连接成功: %s %s:%s", target, cred.Username, cred.Password))
+		} else {
+			common.LogDebug(fmt.Sprintf("SMTP TCP连接失败: %s %s:%s, 错误: %v", target, cred.Username, cred.Password, err))
 			errorType := classifySMTPError(err)
-			return &SMTPTestResult{
+			resultChan <- &SMTPTestResult{
 				Success:   false,
 				ErrorType: errorType,
 				Error:     err,
 			}
+			return
 		}
-		common.LogDebug(fmt.Sprintf("SMTP认证成功: %s %s:%s", target, cred.Username, cred.Password))
-	} else {
-		common.LogDebug(fmt.Sprintf("SMTP测试匿名访问: %s", target))
-	}
+		defer func() { _ = conn.Close() }()
 
-	// 尝试发送邮件测试权限
-	common.LogDebug(fmt.Sprintf("SMTP测试MAIL命令权限: %s %s:%s", target, cred.Username, cred.Password))
-	if err := client.Mail("test@test.com"); err != nil {
-		common.LogDebug(fmt.Sprintf("SMTP MAIL命令失败: %s %s:%s, 错误: %v", target, cred.Username, cred.Password, err))
-		errorType := classifySMTPError(err)
+		// 设置读写超时
+		common.LogDebug(fmt.Sprintf("SMTP设置连接超时: %s %s:%s", target, cred.Username, cred.Password))
+		_ = conn.SetDeadline(time.Now().Add(timeout))
+
+		common.LogDebug(fmt.Sprintf("SMTP创建客户端: %s %s:%s", target, cred.Username, cred.Password))
+		client, err := smtp.NewClient(conn, info.Host)
+		if err != nil {
+			common.LogDebug(fmt.Sprintf("SMTP客户端创建失败: %s %s:%s, 错误: %v", target, cred.Username, cred.Password, err))
+			errorType := classifySMTPError(err)
+			resultChan <- &SMTPTestResult{
+				Success:   false,
+				ErrorType: errorType,
+				Error:     err,
+			}
+			return
+		}
+		defer func() { _ = client.Close() }()
+
+		// 如果有用户名密码，则尝试认证
+		if cred.Username != "" {
+			common.LogDebug(fmt.Sprintf("SMTP开始认证: %s %s:%s", target, cred.Username, cred.Password))
+			auth := smtp.PlainAuth("", cred.Username, cred.Password, info.Host)
+			if err := client.Auth(auth); err != nil {
+				common.LogDebug(fmt.Sprintf("SMTP认证失败: %s %s:%s, 错误: %v", target, cred.Username, cred.Password, err))
+				errorType := classifySMTPError(err)
+				resultChan <- &SMTPTestResult{
+					Success:   false,
+					ErrorType: errorType,
+					Error:     err,
+				}
+				return
+			}
+			common.LogDebug(fmt.Sprintf("SMTP认证成功: %s %s:%s", target, cred.Username, cred.Password))
+		} else {
+			common.LogDebug(fmt.Sprintf("SMTP测试匿名访问: %s", target))
+		}
+
+		// 尝试发送邮件测试权限
+		common.LogDebug(fmt.Sprintf("SMTP测试MAIL命令权限: %s %s:%s", target, cred.Username, cred.Password))
+		if err := client.Mail("test@test.com"); err != nil {
+			common.LogDebug(fmt.Sprintf("SMTP MAIL命令失败: %s %s:%s, 错误: %v", target, cred.Username, cred.Password, err))
+			errorType := classifySMTPError(err)
+			resultChan <- &SMTPTestResult{
+				Success:   false,
+				ErrorType: errorType,
+				Error:     err,
+			}
+			return
+		}
+
+		common.LogDebug(fmt.Sprintf("SMTP凭据测试成功: %s %s:%s", target, cred.Username, cred.Password))
+		resultChan <- &SMTPTestResult{
+			Success:   true,
+			ErrorType: SMTPErrorUnknown, // 成功时错误类型无意义
+			Error:     nil,
+		}
+	}()
+
+	// 等待结果或 ctx 取消
+	select {
+	case result := <-resultChan:
+		return result
+	case <-ctx.Done():
+		common.LogDebug(fmt.Sprintf("SMTP连接被ctx取消: %s", target))
 		return &SMTPTestResult{
 			Success:   false,
-			ErrorType: errorType,
-			Error:     err,
+			ErrorType: SMTPErrorNetwork,
+			Error:     ctx.Err(),
 		}
-	}
-
-	common.LogDebug(fmt.Sprintf("SMTP凭据测试成功: %s %s:%s", target, cred.Username, cred.Password))
-	return &SMTPTestResult{
-		Success:   true,
-		ErrorType: SMTPErrorUnknown, // 成功时错误类型无意义
-		Error:     nil,
 	}
 }
 
@@ -688,34 +780,50 @@ func (p *SMTPPlugin) getServerInfo(ctx context.Context, info *common.HostInfo) s
 
 	common.LogDebug(fmt.Sprintf("SMTP开始获取服务器信息: %s", target))
 
-	// 使用统一TCP包装器
-	conn, err := common.SafeTCPDial(target, time.Duration(common.Timeout)*time.Second)
-	if err != nil {
-		common.LogDebug(fmt.Sprintf("SMTP服务器信息连接失败: %s, 错误: %v", target, err))
+	// 在 goroutine 中执行阻塞操作，以支持 ctx 取消
+	resultChan := make(chan string, 1)
+
+	go func() {
+		// 使用统一TCP包装器
+		conn, err := common.SafeTCPDial(target, time.Duration(common.Timeout)*time.Second)
+		if err != nil {
+			common.LogDebug(fmt.Sprintf("SMTP服务器信息连接失败: %s, 错误: %v", target, err))
+			resultChan <- ""
+			return
+		}
+		defer func() { _ = conn.Close() }()
+
+		common.LogDebug(fmt.Sprintf("SMTP服务器信息连接成功，读取响应: %s", target))
+		_ = conn.SetReadDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
+		buffer := make([]byte, 1024)
+		n, err := conn.Read(buffer)
+		if err != nil {
+			common.LogDebug(fmt.Sprintf("SMTP服务器信息读取失败: %s, 错误: %v", target, err))
+			resultChan <- ""
+			return
+		}
+
+		welcome := strings.TrimSpace(string(buffer[:n]))
+		common.LogDebug(fmt.Sprintf("SMTP服务器响应: %s, 内容: %s", target, welcome))
+
+		if strings.HasPrefix(welcome, "220") {
+			serverInfo := strings.TrimPrefix(welcome, "220 ")
+			common.LogDebug(fmt.Sprintf("SMTP服务器信息解析成功: %s, 信息: %s", target, serverInfo))
+			resultChan <- serverInfo
+			return
+		}
+
+		common.LogDebug(fmt.Sprintf("SMTP服务器信息格式异常: %s, 响应: %s", target, welcome))
+		resultChan <- welcome
+	}()
+
+	// 等待结果或 ctx 取消
+	select {
+	case result := <-resultChan:
+		return result
+	case <-ctx.Done():
 		return ""
 	}
-	defer func() { _ = conn.Close() }()
-
-	common.LogDebug(fmt.Sprintf("SMTP服务器信息连接成功，读取响应: %s", target))
-	_ = conn.SetReadDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
-	buffer := make([]byte, 1024)
-	n, err := conn.Read(buffer)
-	if err != nil {
-		common.LogDebug(fmt.Sprintf("SMTP服务器信息读取失败: %s, 错误: %v", target, err))
-		return ""
-	}
-
-	welcome := strings.TrimSpace(string(buffer[:n]))
-	common.LogDebug(fmt.Sprintf("SMTP服务器响应: %s, 内容: %s", target, welcome))
-
-	if strings.HasPrefix(welcome, "220") {
-		serverInfo := strings.TrimPrefix(welcome, "220 ")
-		common.LogDebug(fmt.Sprintf("SMTP服务器信息解析成功: %s, 信息: %s", target, serverInfo))
-		return serverInfo
-	}
-
-	common.LogDebug(fmt.Sprintf("SMTP服务器信息格式异常: %s, 响应: %s", target, welcome))
-	return welcome
 }
 
 func (p *SMTPPlugin) identifyService(ctx context.Context, info *common.HostInfo) *plugins.Result {

@@ -189,67 +189,82 @@ func (p *TelnetPlugin) testUnauthAccess(ctx context.Context, info *common.HostIn
 
 	common.LogDebug(fmt.Sprintf("Telnet开始未授权访问检测: %s", target))
 
-	// WrapperTcpWithTimeout内部已包含发包限制检查
-	common.LogDebug(fmt.Sprintf("Telnet尝试连接: %s", target))
-	conn, err := common.WrapperTcpWithTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
-	if err != nil {
-		common.LogDebug(fmt.Sprintf("Telnet连接失败: %s, 错误: %v", target, err))
+	// 在 goroutine 中执行阻塞操作，以支持 ctx 取消
+	resultChan := make(chan *plugins.Result, 1)
+
+	go func() {
+		// WrapperTcpWithTimeout内部已包含发包限制检查
+		common.LogDebug(fmt.Sprintf("Telnet尝试连接: %s", target))
+		conn, err := common.WrapperTcpWithTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
+		if err != nil {
+			common.LogDebug(fmt.Sprintf("Telnet连接失败: %s, 错误: %v", target, err))
+			resultChan <- nil
+			return
+		}
+		defer func() { _ = conn.Close() }()
+
+		common.LogDebug(fmt.Sprintf("Telnet连接成功: %s", target))
+		_ = conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
+
+		common.LogDebug(fmt.Sprintf("Telnet读取初始响应: %s", target))
+		buffer := make([]byte, 1024)
+
+		// 读取初始响应，检查是否直接获得shell
+		attempts := 0
+		maxAttempts := 10
+
+		for attempts < maxAttempts {
+			attempts++
+			common.LogDebug(fmt.Sprintf("Telnet未授权检测第%d次尝试: %s", attempts, target))
+
+			_ = conn.SetReadDeadline(time.Now().Add(3 * time.Second))
+			n, err := conn.Read(buffer)
+			if err != nil {
+				common.LogDebug(fmt.Sprintf("Telnet未授权检测读取失败: %s, 第%d次, 错误: %v", target, attempts, err))
+				time.Sleep(500 * time.Millisecond)
+				continue
+			}
+
+			response := string(buffer[:n])
+			cleaned := p.cleanResponse(response)
+			common.LogDebug(fmt.Sprintf("Telnet未授权检测响应: %s, 第%d次: %q -> %q", target, attempts, response, cleaned))
+
+			// 处理IAC协商
+			p.handleIACNegotiation(conn, buffer[:n])
+
+			// 检查是否直接获得shell提示符（无需认证）
+			if p.isShellPrompt(cleaned) {
+				common.LogDebug(fmt.Sprintf("Telnet检测到未授权shell访问: %s", target))
+				resultChan <- &plugins.Result{
+					Success: true,
+					Service: "telnet",
+					Banner:  "Telnet远程终端服务 (未授权访问)",
+				}
+				return
+			}
+
+			// 检查是否需要登录（正常情况）
+			if strings.Contains(strings.ToLower(cleaned), "login") ||
+				strings.Contains(strings.ToLower(cleaned), "username") ||
+				strings.Contains(cleaned, ":") {
+				common.LogDebug(fmt.Sprintf("Telnet检测到需要认证: %s", target))
+				break
+			}
+
+			time.Sleep(500 * time.Millisecond)
+		}
+
+		common.LogDebug(fmt.Sprintf("Telnet未授权访问检测完成，需要认证: %s", target))
+		resultChan <- nil
+	}()
+
+	// 等待结果或 ctx 取消
+	select {
+	case result := <-resultChan:
+		return result
+	case <-ctx.Done():
 		return nil
 	}
-	defer func() { _ = conn.Close() }()
-
-	common.LogDebug(fmt.Sprintf("Telnet连接成功: %s", target))
-	_ = conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
-
-	common.LogDebug(fmt.Sprintf("Telnet读取初始响应: %s", target))
-	buffer := make([]byte, 1024)
-
-	// 读取初始响应，检查是否直接获得shell
-	attempts := 0
-	maxAttempts := 10
-
-	for attempts < maxAttempts {
-		attempts++
-		common.LogDebug(fmt.Sprintf("Telnet未授权检测第%d次尝试: %s", attempts, target))
-
-		_ = conn.SetReadDeadline(time.Now().Add(3 * time.Second))
-		n, err := conn.Read(buffer)
-		if err != nil {
-			common.LogDebug(fmt.Sprintf("Telnet未授权检测读取失败: %s, 第%d次, 错误: %v", target, attempts, err))
-			time.Sleep(500 * time.Millisecond)
-			continue
-		}
-
-		response := string(buffer[:n])
-		cleaned := p.cleanResponse(response)
-		common.LogDebug(fmt.Sprintf("Telnet未授权检测响应: %s, 第%d次: %q -> %q", target, attempts, response, cleaned))
-
-		// 处理IAC协商
-		p.handleIACNegotiation(conn, buffer[:n])
-
-		// 检查是否直接获得shell提示符（无需认证）
-		if p.isShellPrompt(cleaned) {
-			common.LogDebug(fmt.Sprintf("Telnet检测到未授权shell访问: %s", target))
-			return &plugins.Result{
-				Success: true,
-				Service: "telnet",
-				Banner:  "Telnet远程终端服务 (未授权访问)",
-			}
-		}
-
-		// 检查是否需要登录（正常情况）
-		if strings.Contains(strings.ToLower(cleaned), "login") ||
-			strings.Contains(strings.ToLower(cleaned), "username") ||
-			strings.Contains(cleaned, ":") {
-			common.LogDebug(fmt.Sprintf("Telnet检测到需要认证: %s", target))
-			break
-		}
-
-		time.Sleep(500 * time.Millisecond)
-	}
-
-	common.LogDebug(fmt.Sprintf("Telnet未授权访问检测完成，需要认证: %s", target))
-	return nil
 }
 
 // testCredentialsConcurrently 并发测试多个凭据
@@ -389,37 +404,56 @@ func (p *TelnetPlugin) testCredentialsConcurrently(ctx context.Context, info *co
 func (p *TelnetPlugin) testCredentialWithResult(ctx context.Context, info *common.HostInfo, cred plugins.Credential) *TelnetTestResult {
 	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
-	common.LogDebug(fmt.Sprintf("Telnet开始测试凭据: %s %s:%s", target, cred.Username, cred.Password))
+	// 在 goroutine 中执行阻塞操作，以支持 ctx 取消
+	resultChan := make(chan *TelnetTestResult, 1)
 
-	// WrapperTcpWithTimeout内部已包含发包限制检查
-	conn, err := common.WrapperTcpWithTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
-	if err != nil {
-		common.LogDebug(fmt.Sprintf("Telnet连接失败: %s %s:%s, 错误: %v", target, cred.Username, cred.Password, err))
+	go func() {
+		common.LogDebug(fmt.Sprintf("Telnet开始测试凭据: %s %s:%s", target, cred.Username, cred.Password))
+
+		// WrapperTcpWithTimeout内部已包含发包限制检查
+		conn, err := common.WrapperTcpWithTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
+		if err != nil {
+			common.LogDebug(fmt.Sprintf("Telnet连接失败: %s %s:%s, 错误: %v", target, cred.Username, cred.Password, err))
+			resultChan <- &TelnetTestResult{
+				Success:   false,
+				ErrorType: classifyTelnetError(err),
+				Error:     err,
+			}
+			return
+		}
+		defer func() { _ = conn.Close() }()
+
+		_ = conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
+
+		common.LogDebug(fmt.Sprintf("Telnet开始认证流程: %s %s:%s", target, cred.Username, cred.Password))
+		if p.performTelnetAuth(conn, cred.Username, cred.Password) {
+			common.LogDebug(fmt.Sprintf("Telnet认证成功: %s %s:%s", target, cred.Username, cred.Password))
+			resultChan <- &TelnetTestResult{
+				Success:   true,
+				ErrorType: TelnetErrorUnknown, // 成功时错误类型无意义
+				Error:     nil,
+			}
+		} else {
+			err := fmt.Errorf("认证失败")
+			common.LogDebug(fmt.Sprintf("Telnet认证失败: %s %s:%s", target, cred.Username, cred.Password))
+			resultChan <- &TelnetTestResult{
+				Success:   false,
+				ErrorType: TelnetErrorAuth, // 认证失败归类为认证错误
+				Error:     err,
+			}
+		}
+	}()
+
+	// 等待结果或 ctx 取消
+	select {
+	case result := <-resultChan:
+		return result
+	case <-ctx.Done():
+		common.LogDebug(fmt.Sprintf("Telnet连接被ctx取消: %s", target))
 		return &TelnetTestResult{
 			Success:   false,
-			ErrorType: classifyTelnetError(err),
-			Error:     err,
-		}
-	}
-	defer func() { _ = conn.Close() }()
-
-	_ = conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
-
-	common.LogDebug(fmt.Sprintf("Telnet开始认证流程: %s %s:%s", target, cred.Username, cred.Password))
-	if p.performTelnetAuth(conn, cred.Username, cred.Password) {
-		common.LogDebug(fmt.Sprintf("Telnet认证成功: %s %s:%s", target, cred.Username, cred.Password))
-		return &TelnetTestResult{
-			Success:   true,
-			ErrorType: TelnetErrorUnknown, // 成功时错误类型无意义
-			Error:     nil,
-		}
-	} else {
-		err := fmt.Errorf("认证失败")
-		common.LogDebug(fmt.Sprintf("Telnet认证失败: %s %s:%s", target, cred.Username, cred.Password))
-		return &TelnetTestResult{
-			Success:   false,
-			ErrorType: TelnetErrorAuth, // 认证失败归类为认证错误
-			Error:     err,
+			ErrorType: TelnetErrorNetwork,
+			Error:     ctx.Err(),
 		}
 	}
 }
@@ -781,82 +815,101 @@ func (p *TelnetPlugin) identifyService(ctx context.Context, info *common.HostInf
 
 	common.LogDebug(fmt.Sprintf("Telnet服务识别开始: %s", target))
 
-	// WrapperTcpWithTimeout内部已包含发包限制检查
-	common.LogDebug(fmt.Sprintf("Telnet服务识别开始连接: %s", target))
-	conn, err := common.WrapperTcpWithTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
-	if err != nil {
-		common.LogDebug(fmt.Sprintf("Telnet服务识别连接失败: %s, 错误: %v", target, err))
+	// 在 goroutine 中执行阻塞操作，以支持 ctx 取消
+	resultChan := make(chan *plugins.Result, 1)
+
+	go func() {
+		// WrapperTcpWithTimeout内部已包含发包限制检查
+		common.LogDebug(fmt.Sprintf("Telnet服务识别开始连接: %s", target))
+		conn, err := common.WrapperTcpWithTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
+		if err != nil {
+			common.LogDebug(fmt.Sprintf("Telnet服务识别连接失败: %s, 错误: %v", target, err))
+			resultChan <- &plugins.Result{
+				Success: false,
+				Service: "telnet",
+				Error:   err,
+			}
+			return
+		}
+		defer func() { _ = conn.Close() }()
+
+		common.LogDebug(fmt.Sprintf("Telnet服务识别连接成功: %s", target))
+		_ = conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
+
+		buffer := make([]byte, 2048) // 增大缓冲区
+		common.LogDebug(fmt.Sprintf("Telnet服务识别读取响应: %s", target))
+		n, err := conn.Read(buffer)
+		if err != nil {
+			common.LogDebug(fmt.Sprintf("Telnet服务识别读取失败: %s, 错误: %v", target, err))
+			resultChan <- &plugins.Result{
+				Success: false,
+				Service: "telnet",
+				Error:   err,
+			}
+			return
+		}
+
+		rawData := string(buffer[:n])
+		common.LogDebug(fmt.Sprintf("Telnet服务识别原始响应: %s, 长度: %d, 内容: %q", target, len(rawData), rawData))
+
+		// 处理IAC协商
+		p.handleIACNegotiation(conn, buffer[:n])
+
+		// 清理telnet数据
+		cleaned := p.cleanResponse(rawData)
+		common.LogDebug(fmt.Sprintf("Telnet服务识别清理后: %s, 内容: %q", target, cleaned))
+
+		var banner string
+		var serviceType string
+
+		// 分析服务类型
+		if p.isShellPrompt(cleaned) {
+			banner = "Telnet远程终端服务 (未授权访问)"
+			serviceType = "unauthorized"
+			common.LogDebug(fmt.Sprintf("Telnet服务识别: 检测到未授权访问 - %s", target))
+		} else if strings.Contains(strings.ToLower(cleaned), "login") ||
+			strings.Contains(strings.ToLower(cleaned), "username") ||
+			strings.Contains(strings.ToLower(cleaned), "user") {
+			banner = "Telnet远程终端服务 (需要认证)"
+			serviceType = "authenticated"
+			common.LogDebug(fmt.Sprintf("Telnet服务识别: 检测到需要认证 - %s", target))
+		} else if strings.Contains(strings.ToLower(cleaned), "password") {
+			banner = "Telnet远程终端服务 (只需密码)"
+			serviceType = "password_only"
+			common.LogDebug(fmt.Sprintf("Telnet服务识别: 检测到只需密码 - %s", target))
+		} else if cleaned != "" {
+			banner = fmt.Sprintf("Telnet远程终端服务 (自定义欢迎: %s)", strings.TrimSpace(cleaned)[:50])
+			if len(cleaned) > 50 {
+				banner += "..."
+			}
+			serviceType = "custom"
+			common.LogDebug(fmt.Sprintf("Telnet服务识别: 检测到自定义欢迎信息 - %s", target))
+		} else {
+			banner = "Telnet远程终端服务"
+			serviceType = "standard"
+			common.LogDebug(fmt.Sprintf("Telnet服务识别: 检测到标准服务 - %s", target))
+		}
+
+		common.LogDebug(fmt.Sprintf("Telnet服务识别完成: %s, 类型: %s, 标识: %s", target, serviceType, banner))
+		common.LogSuccess(fmt.Sprintf("Telnet %s %s", target, banner))
+
+		resultChan <- &plugins.Result{
+			Success: true,
+			Service: "telnet",
+			Banner:  banner,
+		}
+	}()
+
+	// 等待结果或 ctx 取消
+	select {
+	case result := <-resultChan:
+		return result
+	case <-ctx.Done():
 		return &plugins.Result{
 			Success: false,
 			Service: "telnet",
-			Error:   err,
+			Error:   ctx.Err(),
 		}
-	}
-	defer func() { _ = conn.Close() }()
-
-	common.LogDebug(fmt.Sprintf("Telnet服务识别连接成功: %s", target))
-	_ = conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
-
-	buffer := make([]byte, 2048) // 增大缓冲区
-	common.LogDebug(fmt.Sprintf("Telnet服务识别读取响应: %s", target))
-	n, err := conn.Read(buffer)
-	if err != nil {
-		common.LogDebug(fmt.Sprintf("Telnet服务识别读取失败: %s, 错误: %v", target, err))
-		return &plugins.Result{
-			Success: false,
-			Service: "telnet",
-			Error:   err,
-		}
-	}
-
-	rawData := string(buffer[:n])
-	common.LogDebug(fmt.Sprintf("Telnet服务识别原始响应: %s, 长度: %d, 内容: %q", target, len(rawData), rawData))
-
-	// 处理IAC协商
-	p.handleIACNegotiation(conn, buffer[:n])
-
-	// 清理telnet数据
-	cleaned := p.cleanResponse(rawData)
-	common.LogDebug(fmt.Sprintf("Telnet服务识别清理后: %s, 内容: %q", target, cleaned))
-
-	var banner string
-	var serviceType string
-
-	// 分析服务类型
-	if p.isShellPrompt(cleaned) {
-		banner = "Telnet远程终端服务 (未授权访问)"
-		serviceType = "unauthorized"
-		common.LogDebug(fmt.Sprintf("Telnet服务识别: 检测到未授权访问 - %s", target))
-	} else if strings.Contains(strings.ToLower(cleaned), "login") ||
-		strings.Contains(strings.ToLower(cleaned), "username") ||
-		strings.Contains(strings.ToLower(cleaned), "user") {
-		banner = "Telnet远程终端服务 (需要认证)"
-		serviceType = "authenticated"
-		common.LogDebug(fmt.Sprintf("Telnet服务识别: 检测到需要认证 - %s", target))
-	} else if strings.Contains(strings.ToLower(cleaned), "password") {
-		banner = "Telnet远程终端服务 (只需密码)"
-		serviceType = "password_only"
-		common.LogDebug(fmt.Sprintf("Telnet服务识别: 检测到只需密码 - %s", target))
-	} else if cleaned != "" {
-		banner = fmt.Sprintf("Telnet远程终端服务 (自定义欢迎: %s)", strings.TrimSpace(cleaned)[:50])
-		if len(cleaned) > 50 {
-			banner += "..."
-		}
-		serviceType = "custom"
-		common.LogDebug(fmt.Sprintf("Telnet服务识别: 检测到自定义欢迎信息 - %s", target))
-	} else {
-		banner = "Telnet远程终端服务"
-		serviceType = "standard"
-		common.LogDebug(fmt.Sprintf("Telnet服务识别: 检测到标准服务 - %s", target))
-	}
-
-	common.LogDebug(fmt.Sprintf("Telnet服务识别完成: %s, 类型: %s, 标识: %s", target, serviceType, banner))
-	common.LogSuccess(fmt.Sprintf("Telnet %s %s", target, banner))
-
-	return &plugins.Result{
-		Success: true,
-		Service: "telnet",
-		Banner:  banner,
 	}
 }
 

@@ -153,45 +153,68 @@ func (p *SmbGhostPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanR
 // detectVulnerability 检测SMB Ghost漏洞
 func (p *SmbGhostPlugin) detectVulnerability(ctx context.Context, info *common.HostInfo) (bool, error) {
 	addr := fmt.Sprintf("%s:445", info.Host)
-	timeout := time.Duration(common.Timeout) * time.Second
 
-	// WrapperTcpWithTimeout内部已包含发包限制检查和TCP包计数
-	conn, err := common.WrapperTcpWithTimeout("tcp", addr, timeout)
-	if err != nil {
-		return false, fmt.Errorf("连接失败: %w", err)
+	// 在 goroutine 中执行阻塞操作，以支持 ctx 取消
+	type result struct {
+		vulnerable bool
+		err        error
 	}
-	defer func() { _ = conn.Close() }()
+	resultChan := make(chan result, 1)
 
-	// 设置连接超时
-	if err = conn.SetDeadline(time.Now().Add(timeout)); err != nil {
-		return false, fmt.Errorf("设置超时失败: %w", err)
+	go func() {
+		timeout := time.Duration(common.Timeout) * time.Second
+
+		// WrapperTcpWithTimeout内部已包含发包限制检查和TCP包计数
+		conn, err := common.WrapperTcpWithTimeout("tcp", addr, timeout)
+		if err != nil {
+			resultChan <- result{false, fmt.Errorf("连接失败: %w", err)}
+			return
+		}
+		defer func() { _ = conn.Close() }()
+
+		// 设置连接超时
+		if err = conn.SetDeadline(time.Now().Add(timeout)); err != nil {
+			resultChan <- result{false, fmt.Errorf("设置超时失败: %w", err)}
+			return
+		}
+
+		// 发送SMB Ghost检测数据包
+		if _, err = conn.Write([]byte(smbGhostPacket)); err != nil {
+			resultChan <- result{false, fmt.Errorf("发送数据包失败: %w", err)}
+			return
+		}
+
+		// 读取响应
+		buff := make([]byte, 1024)
+		n, err := conn.Read(buff)
+		if err != nil || n == 0 {
+			resultChan <- result{false, fmt.Errorf("读取响应失败: %w", err)}
+			return
+		}
+
+		// 分析响应，检测CVE-2020-0796特征
+		// 检查条件：
+		// 1. 响应包含"Public"字符串
+		// 2. 响应长度大于等于76字节
+		// 3. 特征字节匹配 (0x11,0x03) 和 (0x02,0x00)
+		if bytes.Contains(buff[:n], []byte("Public")) &&
+			len(buff[:n]) >= 76 &&
+			bytes.Equal(buff[72:74], []byte{0x11, 0x03}) &&
+			bytes.Equal(buff[74:76], []byte{0x02, 0x00}) {
+			resultChan <- result{true, nil}
+			return
+		}
+
+		resultChan <- result{false, nil}
+	}()
+
+	// 等待结果或 ctx 取消
+	select {
+	case res := <-resultChan:
+		return res.vulnerable, res.err
+	case <-ctx.Done():
+		return false, ctx.Err()
 	}
-
-	// 发送SMB Ghost检测数据包
-	if _, err = conn.Write([]byte(smbGhostPacket)); err != nil {
-		return false, fmt.Errorf("发送数据包失败: %w", err)
-	}
-
-	// 读取响应
-	buff := make([]byte, 1024)
-	n, err := conn.Read(buff)
-	if err != nil || n == 0 {
-		return false, fmt.Errorf("读取响应失败: %w", err)
-	}
-
-	// 分析响应，检测CVE-2020-0796特征
-	// 检查条件：
-	// 1. 响应包含"Public"字符串
-	// 2. 响应长度大于等于76字节
-	// 3. 特征字节匹配 (0x11,0x03) 和 (0x02,0x00)
-	if bytes.Contains(buff[:n], []byte("Public")) &&
-		len(buff[:n]) >= 76 &&
-		bytes.Equal(buff[72:74], []byte{0x11, 0x03}) &&
-		bytes.Equal(buff[74:76], []byte{0x02, 0x00}) {
-		return true, nil
-	}
-
-	return false, nil
 }
 
 // init 自动注册插件
