@@ -53,7 +53,7 @@ func (p *RedisPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResu
 
 	// 首先检查未授权访问
 	if result := p.testUnauthorizedAccess(ctx, info); result != nil && result.Success {
-		common.LogSuccess(i18n.GetTextF("redis_unauth_success", target)) //nolint:govet,printf
+		common.LogSuccess(i18n.GetTextF("redis_unauth_success", target)) //nolint:govet
 		return result
 	}
 
@@ -253,7 +253,7 @@ func (p *RedisPlugin) testCredentialsConcurrently(ctx context.Context, info *com
 
 						common.LogDebug(fmt.Sprintf("Redis认证成功: %s %s:%s", target, cred.Username, cred.Password))
 						// 记录成功发现弱密码
-						common.LogSuccess(i18n.GetTextF("redis_scan_success", target, cred.Password))  //nolint:govet,printf
+						common.LogSuccess(i18n.GetTextF("redis_scan_success", target, cred.Password))  //nolint:govet
 
 						resultChan <- &ScanResult{
 							Success:  true,
@@ -338,60 +338,81 @@ func (p *RedisPlugin) testCredentialsConcurrently(ctx context.Context, info *com
 // identifyService 服务识别 - 检测Redis服务
 func (p *RedisPlugin) identifyService(ctx context.Context, info *common.HostInfo) *ScanResult {
 	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
-	timeout := time.Duration(common.Timeout) * time.Second
 
-	// WrapperTcpWithTimeout内部已包含发包限制检查
-	conn, err := common.WrapperTcpWithTimeout("tcp", target, timeout)
-	if err != nil {
+	// 在 goroutine 中执行阻塞操作，以支持 ctx 取消
+	resultChan := make(chan *ScanResult, 1)
+
+	go func() {
+		timeout := time.Duration(common.Timeout) * time.Second
+
+		// WrapperTcpWithTimeout内部已包含发包限制检查
+		conn, err := common.WrapperTcpWithTimeout("tcp", target, timeout)
+		if err != nil {
+			resultChan <- &ScanResult{
+				Success: false,
+				Service: "redis",
+				Error:   err,
+			}
+			return
+		}
+		defer func() { _ = conn.Close() }()
+
+		// 发送PING命令识别
+		pingCmd := "PING\r\n"
+		_ = conn.SetWriteDeadline(time.Now().Add(timeout))
+		if _, writeErr := conn.Write([]byte(pingCmd)); writeErr != nil {
+			resultChan <- &ScanResult{
+				Success: false,
+				Service: "redis",
+				Error:   writeErr,
+			}
+			return
+		}
+
+		_ = conn.SetReadDeadline(time.Now().Add(timeout))
+		response := make([]byte, 512)
+		n, readErr := conn.Read(response)
+		if readErr != nil {
+			resultChan <- &ScanResult{
+				Success: false,
+				Service: "redis",
+				Error:   readErr,
+			}
+			return
+		}
+
+		responseStr := string(response[:n])
+		var banner string
+
+		if strings.Contains(responseStr, "PONG") {
+			banner = "Redis服务 (PONG响应)"
+		} else if strings.Contains(responseStr, "-NOAUTH") {
+			banner = "Redis服务 (需要认证)"
+		} else if strings.Contains(responseStr, "-ERR") {
+			banner = "Redis服务 (协议响应)"
+		} else {
+			banner = "Redis服务"
+		}
+
+		common.LogSuccess(i18n.GetTextF("redis_service_identified", target, banner)) //nolint:govet
+
+		resultChan <- &ScanResult{
+			Success: true,
+			Service: "redis",
+			Banner:  banner,
+		}
+	}()
+
+	// 等待结果或 ctx 取消
+	select {
+	case result := <-resultChan:
+		return result
+	case <-ctx.Done():
 		return &ScanResult{
 			Success: false,
 			Service: "redis",
-			Error:   err,
+			Error:   ctx.Err(),
 		}
-	}
-	defer func() { _ = conn.Close() }()
-
-	// 发送PING命令识别
-	pingCmd := "PING\r\n"
-	_ = conn.SetWriteDeadline(time.Now().Add(timeout))
-	if _, writeErr := conn.Write([]byte(pingCmd)); writeErr != nil {
-		return &ScanResult{
-			Success: false,
-			Service: "redis",
-			Error:   writeErr,
-		}
-	}
-
-	_ = conn.SetReadDeadline(time.Now().Add(timeout))
-	response := make([]byte, 512)
-	n, readErr := conn.Read(response)
-	if readErr != nil {
-		return &ScanResult{
-			Success: false,
-			Service: "redis",
-			Error:   readErr,
-		}
-	}
-
-	responseStr := string(response[:n])
-	var banner string
-
-	if strings.Contains(responseStr, "PONG") {
-		banner = "Redis服务 (PONG响应)"
-	} else if strings.Contains(responseStr, "-NOAUTH") {
-		banner = "Redis服务 (需要认证)"
-	} else if strings.Contains(responseStr, "-ERR") {
-		banner = "Redis服务 (协议响应)"
-	} else {
-		banner = "Redis服务"
-	}
-
-	common.LogSuccess(i18n.GetTextF("redis_service_identified", target, banner))  //nolint:govet,printf
-
-	return &ScanResult{
-		Success: true,
-		Service: "redis",
-		Banner:  banner,
 	}
 }
 

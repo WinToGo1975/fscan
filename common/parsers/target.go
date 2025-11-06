@@ -394,7 +394,7 @@ func (tp *TargetParser) parsePorts(input *TargetInput) ([]int, []error, []string
 }
 
 // parseExcludePorts 解析排除端口
-func (tp *TargetParser) parseExcludePorts(input *TargetInput) ([]int, []error, []string) {
+func (tp *TargetParser) parseExcludePorts(input *TargetInput) ([]int, []error, []string) { //nolint:unparam
 	var excludePorts []int
 	var errors []error
 	var warnings []string
@@ -412,7 +412,7 @@ func (tp *TargetParser) parseExcludePorts(input *TargetInput) ([]int, []error, [
 }
 
 // parseHostPorts 解析主机端口组合
-func (tp *TargetParser) parseHostPorts(input *TargetInput) ([]string, []error, []string) {
+func (tp *TargetParser) parseHostPorts(input *TargetInput) ([]string, []error, []string) { //nolint:unparam
 	var hostPorts []string
 	var errors []error
 	var warnings []string

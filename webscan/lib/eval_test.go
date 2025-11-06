@@ -372,7 +372,7 @@ func TestRandomString(t *testing.T) {
 
 			// 验证所有字符都是字母或数字
 			for _, c := range str {
-				if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) {
+				if (c < 'a' || c > 'z') && (c < 'A' || c > 'Z') && (c < '0' || c > '9') {
 					t.Errorf("randomString() 包含非字母数字字符: %c", c)
 					break
 				}
@@ -698,7 +698,7 @@ func TestRandomStrHelpers(t *testing.T) {
 				t.Errorf("randomString(15) 长度 = %d, want 15", len(result))
 			}
 			for _, c := range result {
-				if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) {
+				if (c < 'a' || c > 'z') && (c < 'A' || c > 'Z') && (c < '0' || c > '9') {
 					t.Errorf("randomString() 包含非字母数字字符: %c", c)
 					break
 				}

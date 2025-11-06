@@ -46,7 +46,7 @@ func (p *Probe) parseProbeInfo(probeStr string) {
 	other := probeStr[4:]
 
 	// 验证协议类型
-	if !(proto == "TCP " || proto == "UDP ") {
+	if proto != "TCP " && proto != "UDP " {
 		errMsg := "探测器协议必须是 TCP 或 UDP"
 		common.LogDebug("错误: " + errMsg)
 		panic(errMsg)
@@ -220,7 +220,7 @@ func (v *VScan) parseProbesFromContent(content string) {
 
 	// 验证第一行格式
 	firstLine := lines[0]
-	if !(strings.HasPrefix(firstLine, "Exclude ") || strings.HasPrefix(firstLine, "Probe ")) {
+	if !strings.HasPrefix(firstLine, "Exclude ") && !strings.HasPrefix(firstLine, "Probe ") {
 		errMsg := "解析错误: 首行必须以\"Probe \"或\"Exclude \"开头"
 		common.LogDebug("错误: " + errMsg)
 		panic(errMsg)

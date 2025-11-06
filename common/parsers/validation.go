@@ -268,7 +268,7 @@ func (vp *ValidationParser) checkPerformance(input *ValidationInput, config *Par
 }
 
 // validateScanMode 验证扫描模式
-func (vp *ValidationParser) validateScanMode(scanMode string) error {
+func (vp *ValidationParser) validateScanMode(scanMode string) error { //nolint:unparam
 	validModes := []string{"all", "icmp"}
 
 	// 检查是否为预定义模式

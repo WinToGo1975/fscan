@@ -184,7 +184,7 @@ func (np *NetworkParser) parseSocks5Proxy(proxyStr string) (string, []error, []s
 }
 
 // parseTimeouts 解析超时配置
-func (np *NetworkParser) parseTimeouts(timeout, webTimeout int64) (time.Duration, time.Duration, []error, []string) {
+func (np *NetworkParser) parseTimeouts(timeout, webTimeout int64) (time.Duration, time.Duration, []error, []string) { //nolint:unparam
 	var errors []error
 	var warnings []string
 
