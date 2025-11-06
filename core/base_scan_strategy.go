@@ -2,10 +2,12 @@ package core
 
 import (
 	"fmt"
+	"os"
 	"sort"
 	"strings"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/common/i18n"
 	"github.com/shadow1ng/fscan/plugins"
 )
 
@@ -44,10 +46,20 @@ func (b *BaseScanStrategy) GetPlugins() ([]string, bool) {
 
 		// 验证插件是否存在
 		var validPlugins []string
+		var missingPlugins []string
 		for _, name := range requestedPlugins {
 			if b.pluginExists(name) {
 				validPlugins = append(validPlugins, name)
+			} else {
+				missingPlugins = append(missingPlugins, name)
 			}
+		}
+
+		// 警告用户显式指定的插件不存在
+		// 注意：使用fmt.Fprintf直接输出到stderr，确保错误消息不会被日志级别过滤
+		for _, name := range missingPlugins {
+			errMsg := i18n.GetTextF("scan_plugin_not_found", name)
+			fmt.Fprintf(os.Stderr, "[ERROR] %s\n", errMsg)
 		}
 
 		return validPlugins, true
