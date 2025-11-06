@@ -147,7 +147,7 @@ func (p *ActiveMQPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanR
 
 // testCredentialsConcurrently 并发测试多个凭据
 func (p *ActiveMQPlugin) testCredentialsConcurrently(ctx context.Context, info *common.HostInfo, credentials []Credential) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// 使用ModuleThreadNum控制并发度
 	concurrency := common.ModuleThreadNum
@@ -267,7 +267,7 @@ func (p *ActiveMQPlugin) testCredentialsConcurrently(ctx context.Context, info *
 
 // testCredential 测试单个凭据
 func (p *ActiveMQPlugin) testCredential(ctx context.Context, info *common.HostInfo, cred Credential) *ActiveMQTestResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	timeout := time.Duration(common.Timeout) * time.Second
 
@@ -364,7 +364,7 @@ func (p *ActiveMQPlugin) authenticateSTOMP(conn net.Conn, username, password str
 
 // identifyService ActiveMQ服务识别
 func (p *ActiveMQPlugin) identifyService(info *common.HostInfo) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	common.LogDebug(fmt.Sprintf("ActiveMQ服务识别开始: %s", target))
 

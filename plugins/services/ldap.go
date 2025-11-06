@@ -124,7 +124,7 @@ func NewLDAPPlugin() *LDAPPlugin {
 
 // testCredentialsConcurrently 并发测试多个凭据
 func (p *LDAPPlugin) testCredentialsConcurrently(ctx context.Context, info *common.HostInfo, credentials []plugins.Credential) *plugins.Result {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// 使用ModuleThreadNum控制并发度，LDAP默认20并发
 	concurrency := common.ModuleThreadNum
@@ -282,7 +282,7 @@ func (p *LDAPPlugin) Scan(ctx context.Context, info *common.HostInfo) *plugins.R
 }
 
 func (p *LDAPPlugin) testCredential(ctx context.Context, info *common.HostInfo, cred plugins.Credential) *LDAPTestResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// connectLDAP内部调用WrapperTcpWithTimeout，已包含发包限制检查
 	conn, err := p.connectLDAP(ctx, info, cred)
@@ -340,7 +340,7 @@ func (p *LDAPPlugin) testCredential(ctx context.Context, info *common.HostInfo, 
 }
 
 func (p *LDAPPlugin) connectLDAP(ctx context.Context, info *common.HostInfo, creds plugins.Credential) (*ldaplib.Conn, error) {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	var conn *ldaplib.Conn
 	var err error
@@ -354,7 +354,7 @@ func (p *LDAPPlugin) connectLDAP(ctx context.Context, info *common.HostInfo, cre
 		return nil, err
 	}
 
-	if info.Ports == "636" {
+	if info.Port == 636 {
 		common.LogDebug(fmt.Sprintf("LDAP使用TLS连接: %s", target))
 		conn = ldaplib.NewConn(tcpConn, true)
 	} else {
@@ -369,7 +369,7 @@ func (p *LDAPPlugin) connectLDAP(ctx context.Context, info *common.HostInfo, cre
 }
 
 func (p *LDAPPlugin) identifyService(ctx context.Context, info *common.HostInfo) *plugins.Result {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// connectLDAP内部调用WrapperTcpWithTimeout，已包含发包限制检查
 	conn, err := p.connectLDAP(ctx, info, plugins.Credential{})

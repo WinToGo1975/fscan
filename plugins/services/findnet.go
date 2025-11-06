@@ -32,10 +32,10 @@ func NewFindNetPlugin() *FindNetPlugin {
 
 // Scan 执行FindNet扫描 - Windows网络信息收集
 func (p *FindNetPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// 检查是否为RPC端口
-	if info.Ports != "135" {
+	if info.Port != 135 {
 		return &ScanResult{
 			Success: false,
 			Service: "findnet",

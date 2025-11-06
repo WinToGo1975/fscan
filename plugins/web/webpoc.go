@@ -3,7 +3,6 @@ package web
 import (
 	"context"
 	"fmt"
-	"strconv"
 
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/core"
@@ -32,14 +31,13 @@ func (p *WebPocPlugin) Scan(ctx context.Context, info *common.HostInfo) *WebScan
 		}
 	}
 
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 	common.LogDebug(fmt.Sprintf("WebPOC %s 开始扫描", target))
 
 	// 尝试从缓存获取指纹信息
-	portInt, _ := strconv.Atoi(info.Ports)
-	if fingerprints, exists := core.GetFingerprints(info.Host, portInt); exists {
+	if fingerprints, exists := core.GetFingerprints(info.Host, info.Port); exists {
 		common.LogDebug(fmt.Sprintf("WebPOC %s 使用指纹筛选: %v", target, fingerprints))
-		info.Infostr = fingerprints
+		info.Info = fingerprints
 	}
 
 	// 执行Web扫描（如果有指纹会自动筛选POC）

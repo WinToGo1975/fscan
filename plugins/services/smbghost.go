@@ -111,10 +111,10 @@ func NewSmbGhostPlugin() *SmbGhostPlugin {
 
 // Scan 执行SMB Ghost漏洞检测
 func (p *SmbGhostPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// 检查端口
-	if info.Ports != "445" {
+	if info.Port != 445 {
 		return &ScanResult{
 			Success: false,
 			Service: "smbghost",

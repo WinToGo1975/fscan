@@ -42,7 +42,7 @@ func NewRedisPlugin() *RedisPlugin {
 
 // Scan 执行Redis扫描 - 未授权访问检测和弱密码检测
 func (p *RedisPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// 如果禁用暴力破解，只做服务识别
 	if common.DisableBrute {
@@ -81,7 +81,7 @@ func (p *RedisPlugin) testUnauthorizedAccess(ctx context.Context, info *common.H
 
 // testCredential 测试单个凭据 - 返回RedisTestResult结构体
 func (p *RedisPlugin) testCredential(ctx context.Context, info *common.HostInfo, cred Credential) *RedisTestResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 	timeout := time.Duration(common.Timeout) * time.Second
 
 	// 使用Context控制超时的连接
@@ -195,7 +195,7 @@ func (p *RedisPlugin) testCredential(ctx context.Context, info *common.HostInfo,
 
 // testCredentialsConcurrently 并发测试多个凭据
 func (p *RedisPlugin) testCredentialsConcurrently(ctx context.Context, info *common.HostInfo, credentials []Credential) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// 使用ModuleThreadNum控制并发度
 	concurrency := common.ModuleThreadNum
@@ -335,7 +335,7 @@ func (p *RedisPlugin) testCredentialsConcurrently(ctx context.Context, info *com
 
 // identifyService 服务识别 - 检测Redis服务
 func (p *RedisPlugin) identifyService(ctx context.Context, info *common.HostInfo) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 	timeout := time.Duration(common.Timeout) * time.Second
 
 	// WrapperTcpWithTimeout内部已包含发包限制检查

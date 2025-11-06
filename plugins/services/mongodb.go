@@ -133,7 +133,7 @@ func NewMongoDBPlugin() *MongoDBPlugin {
 
 // testCredentialsConcurrently 并发测试多个凭据
 func (p *MongoDBPlugin) testCredentialsConcurrently(ctx context.Context, info *common.HostInfo, credentials []plugins.Credential) *plugins.Result {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// 使用ModuleThreadNum控制并发度，MongoDB默认20并发
 	concurrency := common.ModuleThreadNum
@@ -273,7 +273,7 @@ func (p *MongoDBPlugin) testCredentialsConcurrently(ctx context.Context, info *c
 }
 
 func (p *MongoDBPlugin) Scan(ctx context.Context, info *common.HostInfo) *plugins.Result {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	if common.DisableBrute {
 		return p.identifyService(ctx, info)
@@ -319,7 +319,7 @@ func (p *MongoDBPlugin) Scan(ctx context.Context, info *common.HostInfo) *plugin
 }
 
 func (p *MongoDBPlugin) identifyService(ctx context.Context, info *common.HostInfo) *plugins.Result {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// 尝试检测MongoDB服务
 	isUnauth, err := p.mongodbUnauth(ctx, info)
@@ -354,7 +354,7 @@ func (p *MongoDBPlugin) mongodbUnauth(ctx context.Context, info *common.HostInfo
 	msgPacket := p.createOpMsgPacket()
 	queryPacket := p.createOpQueryPacket()
 
-	realhost := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	realhost := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// 尝试OP_MSG查询
 	reply, err := p.checkMongoAuth(ctx, realhost, msgPacket)
@@ -457,7 +457,7 @@ func (p *MongoDBPlugin) createOpQueryPacket() []byte {
 
 // testCredential 测试MongoDB凭据，返回详细结果用于并发处理
 func (p *MongoDBPlugin) testCredential(ctx context.Context, info *common.HostInfo, cred plugins.Credential) *MongoDBTestResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	common.LogDebug(fmt.Sprintf("MongoDB开始连接: %s %s:%s", target, cred.Username, cred.Password))
 
@@ -465,17 +465,17 @@ func (p *MongoDBPlugin) testCredential(ctx context.Context, info *common.HostInf
 	var uri string
 	if cred.Username != "" && cred.Password != "" {
 		uri = fmt.Sprintf("mongodb://%s:%s@%s:%s/?connectTimeoutMS=%d000&serverSelectionTimeoutMS=%d000",
-			cred.Username, cred.Password, info.Host, info.Ports, common.Timeout, common.Timeout)
+			cred.Username, cred.Password, info.Host, info.Port, common.Timeout, common.Timeout)
 		common.LogDebug(fmt.Sprintf("MongoDB使用认证连接URI: %s", target))
 	} else if cred.Username != "" {
 		// 对于有用户名但密码为空的情况，仍然尝试认证
 		uri = fmt.Sprintf("mongodb://%s:@%s:%s/?connectTimeoutMS=%d000&serverSelectionTimeoutMS=%d000",
-			cred.Username, info.Host, info.Ports, common.Timeout, common.Timeout)
+			cred.Username, info.Host, info.Port, common.Timeout, common.Timeout)
 		common.LogDebug(fmt.Sprintf("MongoDB使用空密码认证URI: %s", target))
 	} else {
 		// 无用户名的情况，尝试无认证连接
 		uri = fmt.Sprintf("mongodb://%s:%s/?connectTimeoutMS=%d000&serverSelectionTimeoutMS=%d000",
-			info.Host, info.Ports, common.Timeout, common.Timeout)
+			info.Host, info.Port, common.Timeout, common.Timeout)
 		common.LogDebug(fmt.Sprintf("MongoDB使用无认证连接URI: %s", target))
 	}
 

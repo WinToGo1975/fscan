@@ -53,8 +53,8 @@ func TestLocalScanStrategy_PrepareTargets(t *testing.T) {
 		{
 			name: "完整HostInfo",
 			input: common.HostInfo{
-				Host:  "127.0.0.1",
-				Ports: "80,443",
+				Host: "127.0.0.1",
+				Port: 80,
 			},
 			expected: 1,
 		},
@@ -74,8 +74,8 @@ func TestLocalScanStrategy_PrepareTargets(t *testing.T) {
 				if targets[0].Host != tt.input.Host {
 					t.Errorf("targets[0].Host = %q, 期望 %q", targets[0].Host, tt.input.Host)
 				}
-				if targets[0].Ports != tt.input.Ports {
-					t.Errorf("targets[0].Ports = %q, 期望 %q", targets[0].Ports, tt.input.Ports)
+				if targets[0].Port != tt.input.Port {
+					t.Errorf("targets[0].Port = %q, 期望 %q", targets[0].Port, tt.input.Port)
 				}
 			}
 		})
@@ -87,13 +87,13 @@ func TestLocalScanStrategy_PrepareTargets_ImmutabilityCheck(t *testing.T) {
 	strategy := NewLocalScanStrategy()
 
 	original := common.HostInfo{
-		Host:  "192.168.1.1",
-		Ports: "22,80",
+		Host: "192.168.1.1",
+		Port: 22,
 	}
 
 	// 保存原始值副本
 	originalHost := original.Host
-	originalPorts := original.Ports
+	originalPort := original.Port
 
 	// 调用PrepareTargets
 	targets := strategy.PrepareTargets(original)
@@ -102,8 +102,8 @@ func TestLocalScanStrategy_PrepareTargets_ImmutabilityCheck(t *testing.T) {
 	if original.Host != originalHost {
 		t.Errorf("输入被修改: original.Host = %q, 期望 %q", original.Host, originalHost)
 	}
-	if original.Ports != originalPorts {
-		t.Errorf("输入被修改: original.Ports = %q, 期望 %q", original.Ports, originalPorts)
+	if original.Port != originalPort {
+		t.Errorf("输入被修改: original.Port = %d, 期望 %d", original.Port, originalPort)
 	}
 
 	// 验证返回值与输入相等

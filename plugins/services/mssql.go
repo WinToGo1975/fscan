@@ -133,7 +133,7 @@ func NewMSSQLPlugin() *MSSQLPlugin {
 
 // testCredentialsConcurrently 并发测试多个凭据
 func (p *MSSQLPlugin) testCredentialsConcurrently(ctx context.Context, info *common.HostInfo, credentials []plugins.Credential) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// 使用ModuleThreadNum控制并发度，MSSQL默认20并发
 	concurrency := common.ModuleThreadNum
@@ -273,7 +273,7 @@ func (p *MSSQLPlugin) testCredentialsConcurrently(ctx context.Context, info *com
 }
 
 func (p *MSSQLPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	if common.DisableBrute {
 		common.LogDebug(fmt.Sprintf("MSSQL暴力破解已禁用，仅进行服务识别: %s", target))
@@ -299,12 +299,12 @@ func (p *MSSQLPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResu
 
 // testCredential 测试MSSQL凭据，返回详细结果用于并发处理
 func (p *MSSQLPlugin) testCredential(ctx context.Context, info *common.HostInfo, cred plugins.Credential) *MSSQLTestResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	common.LogDebug(fmt.Sprintf("MSSQL开始连接: %s %s:%s", target, cred.Username, cred.Password))
 
 	connStr := fmt.Sprintf("server=%s;user id=%s;password=%s;port=%s;database=master;connection timeout=%d",
-		info.Host, cred.Username, cred.Password, info.Ports, common.Timeout)
+		info.Host, cred.Username, cred.Password, info.Port, common.Timeout)
 
 	common.LogDebug(fmt.Sprintf("MSSQL尝试打开数据库连接: %s", target))
 	db, err := sql.Open("mssql", connStr)
@@ -352,12 +352,12 @@ func (p *MSSQLPlugin) testCredential(ctx context.Context, info *common.HostInfo,
 }
 
 func (p *MSSQLPlugin) identifyService(ctx context.Context, info *common.HostInfo) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	common.LogDebug(fmt.Sprintf("MSSQL开始服务识别: %s", target))
 
 	connStr := fmt.Sprintf("server=%s;user id=invalid;password=invalid;port=%s;database=master;connection timeout=%d",
-		info.Host, info.Ports, common.Timeout)
+		info.Host, info.Port, common.Timeout)
 
 	common.LogDebug(fmt.Sprintf("MSSQL使用无效凭据进行服务识别: %s", target))
 	db, err := sql.Open("mssql", connStr)

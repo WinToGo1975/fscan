@@ -23,10 +23,10 @@ globals.go - 全局配置变量
 
 // HostInfo 主机信息结构 - 最核心的数据结构
 type HostInfo struct {
-	Host    string   // 主机地址
-	Ports   string   // 端口范围
-	Url     string   // URL地址
-	Infostr []string // 附加信息
+	Host string   // 主机地址
+	Port int      // 端口号（单个端口）
+	Url  string   // URL地址
+	Info []string // 附加信息
 }
 
 // =============================================================================

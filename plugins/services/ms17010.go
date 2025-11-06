@@ -41,10 +41,10 @@ func (p *MS17010Plugin) Scan(ctx context.Context, info *common.HostInfo) *ScanRe
 		}
 	}
 
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// 检查端口
-	if info.Ports != "445" {
+	if info.Port != 445 {
 		return &ScanResult{
 			Success: false,
 			Service: "ms17010",
@@ -85,7 +85,7 @@ func (p *MS17010Plugin) Scan(ctx context.Context, info *common.HostInfo) *ScanRe
 
 // Exploit 执行MS17-010漏洞利用
 func (p *MS17010Plugin) Exploit(ctx context.Context, info *common.HostInfo, creds Credential) *ExploitResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 	common.LogSuccess(fmt.Sprintf("MS17-010利用开始: %s", target))
 
 	var output strings.Builder

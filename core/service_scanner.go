@@ -184,17 +184,12 @@ func (s *ServiceScanStrategy) LogVulnerabilityPluginInfo(targets []common.HostIn
 
 		// 检查插件是否适用于任意一个目标
 		for _, target := range targets {
-			if target.Ports == "" {
-				continue
-			}
-
-			port, err := strconv.Atoi(target.Ports)
-			if err != nil {
+			if target.Port == 0 {
 				continue
 			}
 
 			// 使用 host:port 信息检查插件适用性（Web插件需要host信息）
-			if s.isPluginApplicableToPortWithHost(pluginName, target.Host, port) {
+			if s.isPluginApplicableToPortWithHost(pluginName, target.Host, target.Port) {
 				servicePluginSet[pluginName] = true
 				break // 只要适用于一个目标就添加
 			}
@@ -300,20 +295,22 @@ func (s *ServiceScanStrategy) convertToTargetInfos(ports []string, baseInfo comm
 		}
 
 		// 验证端口范围（与scanner.go中parsePort保持一致）
-		if port, err := strconv.Atoi(portStr); err != nil {
+		port, err := strconv.Atoi(portStr)
+		if err != nil {
 			common.LogError(fmt.Sprintf("主机 %s 端口格式非法: %s", host, portStr))
 			continue
-		} else if port < 1 || port > 65535 {
+		}
+		if port < 1 || port > 65535 {
 			common.LogError(fmt.Sprintf("主机 %s 端口超出范围: %d (有效范围: 1-65535)", host, port))
 			continue
 		}
 
 		info := baseInfo
 		info.Host = host
-		info.Ports = portStr
-		// 深拷贝Infostr避免多个target共享slice底层数组
-		if len(baseInfo.Infostr) > 0 {
-			info.Infostr = append([]string(nil), baseInfo.Infostr...)
+		info.Port = port
+		// 深拷贝Info避免多个target共享slice底层数组
+		if len(baseInfo.Info) > 0 {
+			info.Info = append([]string(nil), baseInfo.Info...)
 		}
 		infos = append(infos, info)
 	}

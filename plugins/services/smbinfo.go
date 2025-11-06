@@ -29,10 +29,10 @@ func NewSMBInfoPlugin() *SMBInfoPlugin {
 
 // Scan 执行SMBInfo扫描 - SMB信息收集
 func (p *SMBInfoPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// 检查端口
-	if info.Ports != "445" && info.Ports != "139" {
+	if info.Port != 445 && info.Port != 139 {
 		return &ScanResult{
 			Success: false,
 			Service: "smbinfo",

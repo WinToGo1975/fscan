@@ -200,7 +200,7 @@ func (p *SmbPlugin) classifySMBError(err error) SMBErrorType {
 
 // testCredentialsConcurrently 并发测试多个凭据
 func (p *SmbPlugin) testCredentialsConcurrently(ctx context.Context, info *common.HostInfo, credentials []plugins.Credential) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 	common.LogDebug(fmt.Sprintf("SMB进入并发测试函数: %s", target))
 
 	// 使用ModuleThreadNum控制并发度，SMB默认20并发
@@ -377,12 +377,12 @@ func (p *SmbPlugin) testCredentialsConcurrently(ctx context.Context, info *commo
 
 // Scan 执行SMB扫描 - 实现plugins.Plugin接口
 func (p *SmbPlugin) Scan(ctx context.Context, info *common.HostInfo) *plugins.Result {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 	common.LogDebug(fmt.Sprintf("SMB扫描开始: %s", target))
 
 	// 检查端口
-	if info.Ports != "445" {
-		common.LogDebug(fmt.Sprintf("SMB插件仅支持445端口，当前端口: %s", info.Ports))
+	if info.Port != 445 {
+		common.LogDebug(fmt.Sprintf("SMB插件仅支持445端口，当前端口: %s", info.Port))
 		return &ScanResult{
 			Success: false,
 			Service: "smb",
@@ -434,7 +434,7 @@ func (p *SmbPlugin) Scan(ctx context.Context, info *common.HostInfo) *plugins.Re
 
 // testCredential 测试单个凭据 - 返回详细测试结果
 func (p *SmbPlugin) testCredential(ctx context.Context, info *common.HostInfo, cred plugins.Credential) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 	common.LogDebug(fmt.Sprintf("SMB开始测试凭据: %s %s:%s", target, cred.Username, cred.Password))
 
 	// smb.NewSession内部会建立TCP连接，发包限制检查由底层连接处理
@@ -540,7 +540,7 @@ func (p *SmbPlugin) testCredential(ctx context.Context, info *common.HostInfo, c
 
 // testUnauthorizedAccess 测试未授权访问
 func (p *SmbPlugin) testUnauthorizedAccess(ctx context.Context, info *common.HostInfo) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 	common.LogDebug(fmt.Sprintf("SMB开始测试未授权访问: %s", target))
 
 	// 测试常见的匿名登录组合
@@ -572,7 +572,7 @@ func (p *SmbPlugin) testUnauthorizedAccess(ctx context.Context, info *common.Hos
 
 // identifyService 服务识别
 func (p *SmbPlugin) identifyService(ctx context.Context, info *common.HostInfo) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 	common.LogDebug(fmt.Sprintf("SMB开始服务识别: %s", target))
 
 	// testCredential内部会建立TCP连接，发包限制检查由底层连接处理

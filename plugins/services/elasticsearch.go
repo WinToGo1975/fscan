@@ -25,7 +25,7 @@ func NewElasticsearchPlugin() *ElasticsearchPlugin {
 }
 
 func (p *ElasticsearchPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	if common.DisableBrute {
 		return p.identifyService(ctx, info)
@@ -69,10 +69,10 @@ func (p *ElasticsearchPlugin) testCredential(ctx context.Context, info *common.H
 
 	// 构建URL
 	protocol := "http"
-	if info.Ports == "9443" {
+	if info.Port == 9443 {
 		protocol = "https"
 	}
-	url := fmt.Sprintf("%s://%s:%s/", protocol, info.Host, info.Ports)
+	url := fmt.Sprintf("%s://%s:%s/", protocol, info.Host, info.Port)
 
 	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
 	if err != nil {
@@ -106,7 +106,7 @@ func (p *ElasticsearchPlugin) testCredential(ctx context.Context, info *common.H
 }
 
 func (p *ElasticsearchPlugin) identifyService(ctx context.Context, info *common.HostInfo) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	if p.testCredential(ctx, info, Credential{Username: "", Password: ""}) {
 		banner := "Elasticsearch"

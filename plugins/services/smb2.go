@@ -173,10 +173,10 @@ func (p *Smb2Plugin) classifySMB2Error(err error) SMB2ErrorType {
 
 // Scan 执行SMB2扫描
 func (p *Smb2Plugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// 检查端口
-	if info.Ports != "445" {
+	if info.Port != 445 {
 		return &ScanResult{
 			Success: false,
 			Service: "smb2",
@@ -225,7 +225,7 @@ func (p *Smb2Plugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResul
 
 // testCredentialsConcurrently 并发测试多个凭据
 func (p *Smb2Plugin) testCredentialsConcurrently(ctx context.Context, info *common.HostInfo, credentials []plugins.Credential) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 	common.LogDebug(fmt.Sprintf("SMB2进入并发测试函数: %s", target))
 
 	// 使用ModuleThreadNum控制并发度，SMB2默认20并发
@@ -402,7 +402,7 @@ func (p *Smb2Plugin) testCredentialsConcurrently(ctx context.Context, info *comm
 
 // testUnauthorizedAccess 测试未授权访问
 func (p *Smb2Plugin) testUnauthorizedAccess(ctx context.Context, info *common.HostInfo) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 	common.LogDebug(fmt.Sprintf("SMB2开始测试未授权访问: %s", target))
 
 	// 测试常见的匿名登录组合
@@ -434,7 +434,7 @@ func (p *Smb2Plugin) testUnauthorizedAccess(ctx context.Context, info *common.Ho
 
 // testCredential 测试单个凭据 - 使用真正的SMB2库进行认证
 func (p *Smb2Plugin) testCredential(ctx context.Context, info *common.HostInfo, cred plugins.Credential) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 	common.LogDebug(fmt.Sprintf("SMB2开始测试凭据: %s %s:%s", target, cred.Username, cred.Password))
 
 	// 设置超时
@@ -517,7 +517,7 @@ func (p *Smb2Plugin) testCredential(ctx context.Context, info *common.HostInfo, 
 func (p *Smb2Plugin) identifyService(ctx context.Context, info *common.HostInfo) *ScanResult {
 	result := p.testCredential(ctx, info, plugins.Credential{Username: "", Password: ""})
 	if result != nil && result.Success {
-		target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+		target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 		banner := "SMB2文件共享服务"
 		common.LogSuccess(fmt.Sprintf("SMB2 %s %s", target, banner))
 

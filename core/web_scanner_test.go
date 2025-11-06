@@ -245,7 +245,7 @@ func TestCreateTargetFromURL(t *testing.T) {
 		urlStr       string
 		expectNil    bool
 		expectedHost string
-		expectedPort string
+		expectedPort int
 		expectedUrl  string
 	}{
 		{
@@ -254,7 +254,7 @@ func TestCreateTargetFromURL(t *testing.T) {
 			urlStr:       "http://example.com",
 			expectNil:    false,
 			expectedHost: "example.com",
-			expectedPort: "80",
+			expectedPort: 80,
 			expectedUrl:  "http://example.com",
 		},
 		{
@@ -263,7 +263,7 @@ func TestCreateTargetFromURL(t *testing.T) {
 			urlStr:       "https://example.com",
 			expectNil:    false,
 			expectedHost: "example.com",
-			expectedPort: "443",
+			expectedPort: 443,
 			expectedUrl:  "https://example.com",
 		},
 		{
@@ -272,7 +272,7 @@ func TestCreateTargetFromURL(t *testing.T) {
 			urlStr:       "http://example.com:8080",
 			expectNil:    false,
 			expectedHost: "example.com",
-			expectedPort: "8080",
+			expectedPort: 8080,
 			expectedUrl:  "http://example.com:8080",
 		},
 		{
@@ -281,7 +281,7 @@ func TestCreateTargetFromURL(t *testing.T) {
 			urlStr:       "https://example.com:8443",
 			expectNil:    false,
 			expectedHost: "example.com",
-			expectedPort: "8443",
+			expectedPort: 8443,
 			expectedUrl:  "https://example.com:8443",
 		},
 		{
@@ -290,7 +290,7 @@ func TestCreateTargetFromURL(t *testing.T) {
 			urlStr:       "example.com",
 			expectNil:    false,
 			expectedHost: "example.com",
-			expectedPort: "80",
+			expectedPort: 80,
 			expectedUrl:  "http://example.com",
 		},
 		{
@@ -299,7 +299,7 @@ func TestCreateTargetFromURL(t *testing.T) {
 			urlStr:       "example.com:8080",
 			expectNil:    false,
 			expectedHost: "example.com",
-			expectedPort: "8080",
+			expectedPort: 8080,
 			expectedUrl:  "http://example.com:8080",
 		},
 		{
@@ -308,7 +308,7 @@ func TestCreateTargetFromURL(t *testing.T) {
 			urlStr:       "http://192.168.1.1",
 			expectNil:    false,
 			expectedHost: "192.168.1.1",
-			expectedPort: "80",
+			expectedPort: 80,
 			expectedUrl:  "http://192.168.1.1",
 		},
 		{
@@ -317,7 +317,7 @@ func TestCreateTargetFromURL(t *testing.T) {
 			urlStr:       "http://192.168.1.1:8080",
 			expectNil:    false,
 			expectedHost: "192.168.1.1",
-			expectedPort: "8080",
+			expectedPort: 8080,
 			expectedUrl:  "http://192.168.1.1:8080",
 		},
 		{
@@ -326,7 +326,7 @@ func TestCreateTargetFromURL(t *testing.T) {
 			urlStr:       "http://example.com/path/to/page",
 			expectNil:    false,
 			expectedHost: "example.com",
-			expectedPort: "80",
+			expectedPort: 80,
 			expectedUrl:  "http://example.com/path/to/page",
 		},
 		{
@@ -335,18 +335,18 @@ func TestCreateTargetFromURL(t *testing.T) {
 			urlStr:       "http://example.com/?key=value",
 			expectNil:    false,
 			expectedHost: "example.com",
-			expectedPort: "80",
+			expectedPort: 80,
 			expectedUrl:  "http://example.com/?key=value",
 		},
 		{
 			name: "继承baseInfo属性",
 			baseInfo: common.HostInfo{
-				Infostr: []string{"info1", "info2"},
+				Info: []string{"info1", "info2"},
 			},
 			urlStr:       "http://example.com",
 			expectNil:    false,
 			expectedHost: "example.com",
-			expectedPort: "80",
+			expectedPort: 80,
 			expectedUrl:  "http://example.com",
 		},
 		{
@@ -361,7 +361,7 @@ func TestCreateTargetFromURL(t *testing.T) {
 			urlStr:       "http://localhost:8080",
 			expectNil:    false,
 			expectedHost: "localhost",
-			expectedPort: "8080",
+			expectedPort: 8080,
 			expectedUrl:  "http://localhost:8080",
 		},
 	}
@@ -388,8 +388,8 @@ func TestCreateTargetFromURL(t *testing.T) {
 			}
 
 			// 验证Ports
-			if result.Ports != tt.expectedPort {
-				t.Errorf("Ports = %q, 期望 %q", result.Ports, tt.expectedPort)
+			if result.Port != tt.expectedPort {
+				t.Errorf("Port = %d, 期望 %d", result.Port, tt.expectedPort)
 			}
 
 			// 验证Url
@@ -398,10 +398,10 @@ func TestCreateTargetFromURL(t *testing.T) {
 			}
 
 			// 验证baseInfo属性继承
-			if len(tt.baseInfo.Infostr) > 0 {
-				if len(result.Infostr) != len(tt.baseInfo.Infostr) {
+			if len(tt.baseInfo.Info) > 0 {
+				if len(result.Info) != len(tt.baseInfo.Info) {
 					t.Errorf("Infostr未继承, 长度 = %d, 期望 %d",
-						len(result.Infostr), len(tt.baseInfo.Infostr))
+						len(result.Info), len(tt.baseInfo.Info))
 				}
 			}
 		})
@@ -728,8 +728,8 @@ func TestCreateTargetFromURL_EdgeCases(t *testing.T) {
 			if result.Host != "::1" {
 				t.Errorf("IPv6 Host = %q, 期望 '::1'", result.Host)
 			}
-			if result.Ports != "8080" {
-				t.Errorf("IPv6 Ports = %q, 期望 '8080'", result.Ports)
+			if result.Port != 8080 {
+				t.Errorf("IPv6 Ports = %q, 期望 '8080'", result.Port)
 			}
 		}
 	})

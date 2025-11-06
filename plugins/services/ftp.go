@@ -137,7 +137,7 @@ func (p *FTPPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult
 
 // testCredential 测试单个凭据 - 返回测试结果包含错误分类
 func (p *FTPPlugin) testCredential(ctx context.Context, info *common.HostInfo, cred Credential) *FTPTestResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 	timeout := time.Duration(common.Timeout) * time.Second
 
 	conn, err := ftplib.Dial(target, ftplib.DialWithTimeout(timeout))
@@ -184,7 +184,7 @@ func (p *FTPPlugin) testCredential(ctx context.Context, info *common.HostInfo, c
 
 // testCredentialsConcurrently 并发测试多个凭据
 func (p *FTPPlugin) testCredentialsConcurrently(ctx context.Context, info *common.HostInfo, credentials []Credential) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// 使用ModuleThreadNum控制并发度
 	concurrency := common.ModuleThreadNum
@@ -323,7 +323,7 @@ func (p *FTPPlugin) testCredentialsConcurrently(ctx context.Context, info *commo
 }
 
 func (p *FTPPlugin) identifyService(info *common.HostInfo) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 	timeout := time.Duration(common.Timeout) * time.Second
 
 	conn, err := ftplib.Dial(target, ftplib.DialWithTimeout(timeout))

@@ -21,7 +21,7 @@ func NewSNMPPlugin() *SNMPPlugin {
 }
 
 func (p *SNMPPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	if common.DisableBrute {
 		return p.identifyService(ctx, info)
@@ -57,7 +57,7 @@ func (p *SNMPPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResul
 }
 
 func (p *SNMPPlugin) testCredential(ctx context.Context, info *common.HostInfo, cred Credential) bool {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// 使用统一UDP包装器
 	conn, err := common.SafeUDPDial("udp", target, time.Duration(common.Timeout)*time.Second)
@@ -103,7 +103,7 @@ func (p *SNMPPlugin) isValidSNMPResponse(data []byte) bool {
 }
 
 func (p *SNMPPlugin) identifyService(ctx context.Context, info *common.HostInfo) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	cred := Credential{Username: "public", Password: ""}
 	if p.testCredential(ctx, info, cred) {

@@ -6,7 +6,6 @@ import (
 	"io"
 	"net/http"
 	"regexp"
-	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -31,7 +30,7 @@ func NewWebTitlePlugin() *WebTitlePlugin {
 
 // Scan 执行WebTitle扫描
 func (p *WebTitlePlugin) Scan(ctx context.Context, info *common.HostInfo) *WebScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	title, status, server, err := p.getWebTitle(ctx, info)
 	if err != nil {
@@ -64,7 +63,7 @@ func (p *WebTitlePlugin) Scan(ctx context.Context, info *common.HostInfo) *WebSc
 func (p *WebTitlePlugin) getWebTitle(ctx context.Context, info *common.HostInfo) (string, int, string, error) {
 	// 智能协议检测
 	protocol := p.detectProtocol(info)
-	url := fmt.Sprintf("%s://%s:%s", protocol, info.Host, info.Ports)
+	url := fmt.Sprintf("%s://%s:%s", protocol, info.Host, info.Port)
 
 	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
 	if err != nil {
@@ -107,8 +106,7 @@ func (p *WebTitlePlugin) identifyFingerprints(info *common.HostInfo, url string,
 
 	// 存入缓存
 	if len(fingerprints) > 0 {
-		portInt, _ := strconv.Atoi(info.Ports)
-		core.SetFingerprints(info.Host, portInt, fingerprints)
+		core.SetFingerprints(info.Host, info.Port, fingerprints)
 	}
 }
 
@@ -126,24 +124,22 @@ func (p *WebTitlePlugin) formatHeaders(headers http.Header) string {
 // detectProtocol 智能检测HTTP/HTTPS协议（基于服务识别结果）
 func (p *WebTitlePlugin) detectProtocol(info *common.HostInfo) string {
 	host := info.Host
-	port := info.Ports
+	port := info.Port
 
 	// 第一优先级：检查是否通过服务识别已确定协议
-	if portInt, err := strconv.Atoi(port); err == nil {
-		if serviceInfo, exists := core.GetWebServiceInfo(host, portInt); exists {
-			serviceName := strings.ToLower(serviceInfo.Name)
-			if strings.Contains(serviceName, "https") || strings.Contains(serviceName, "ssl") ||
-				strings.Contains(serviceName, "tls") {
-				return "https"
-			}
-			if strings.Contains(serviceName, "http") {
-				return "http"
-			}
+	if serviceInfo, exists := core.GetWebServiceInfo(host, port); exists {
+		serviceName := strings.ToLower(serviceInfo.Name)
+		if strings.Contains(serviceName, "https") || strings.Contains(serviceName, "ssl") ||
+			strings.Contains(serviceName, "tls") {
+			return "https"
+		}
+		if strings.Contains(serviceName, "http") {
+			return "http"
 		}
 	}
 
 	// 第二优先级：已知的HTTPS端口
-	if port == "443" || port == "8443" || port == "9443" {
+	if port == 443 || port == 8443 || port == 9443 {
 		return "https"
 	}
 

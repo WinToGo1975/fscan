@@ -138,7 +138,7 @@ func ExecuteScanTasks(targets []common.HostInfo, strategy ScanStrategy, ch chan 
 
 	// 流式执行任务，避免预构建大量任务对象
 	for _, target := range targets {
-		targetPort := parsePort(target.Ports, target.Host)
+		targetPort := target.Port
 
 		for _, pluginName := range pluginsToRun {
 			// 使用Exists检查避免不必要的插件实例创建
@@ -158,7 +158,7 @@ func ExecuteScanTasks(targets []common.HostInfo, strategy ScanStrategy, ch chan 
 func countApplicableTasks(targets []common.HostInfo, pluginsToRun []string, isCustomMode bool, strategy ScanStrategy) int {
 	count := 0
 	for _, target := range targets {
-		targetPort := parsePort(target.Ports, target.Host)
+		targetPort := target.Port
 
 		for _, pluginName := range pluginsToRun {
 			// 使用Exists检查避免不必要的插件实例创建
@@ -184,8 +184,8 @@ func executeScanTask(pluginName string, target common.HostInfo, ch chan struct{}
 		defer func() {
 			// 捕获并记录任何可能的panic
 			if r := recover(); r != nil {
-				common.LogError(fmt.Sprintf("插件 %s 扫描 %s:%s 时panic: %v",
-					pluginName, target.Host, target.Ports, r))
+				common.LogError(fmt.Sprintf("插件 %s 扫描 %s:%d 时panic: %v",
+					pluginName, target.Host, target.Port, r))
 			}
 
 			// 更新统计和进度（任务真正完成时才更新）
@@ -203,7 +203,7 @@ func executeScanTask(pluginName string, target common.HostInfo, ch chan struct{}
 		if plugin != nil {
 			result := plugin.Scan(context.Background(), &target)
 			if result != nil && result.Error != nil {
-				common.LogError(fmt.Sprintf("插件扫描错误 %s:%s - %v", target.Host, target.Ports, result.Error))
+				common.LogError(fmt.Sprintf("插件扫描错误 %s:%d - %v", target.Host, target.Port, result.Error))
 			}
 		}
 	}()

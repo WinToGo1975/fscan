@@ -323,16 +323,28 @@ func (s *WebScanStrategy) createTargetFromURL(baseInfo common.HostInfo, urlStr s
 	urlInfo.Host = parsedURL.Hostname()
 
 	// 设置端口
-	port := parsedURL.Port()
-	if port == "" {
+	portStr := parsedURL.Port()
+	if portStr == "" {
 		// 根据协议设置默认端口
 		if parsedURL.Scheme == "https" {
-			port = "443"
+			urlInfo.Port = 443
 		} else {
-			port = "80"
+			urlInfo.Port = 80
+		}
+	} else {
+		// 解析端口字符串为整数
+		var port int
+		if _, err := fmt.Sscanf(portStr, "%d", &port); err == nil {
+			urlInfo.Port = port
+		} else {
+			// 解析失败时使用默认端口
+			if parsedURL.Scheme == "https" {
+				urlInfo.Port = 443
+			} else {
+				urlInfo.Port = 80
+			}
 		}
 	}
-	urlInfo.Ports = port
 
 	return &urlInfo
 }

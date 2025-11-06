@@ -39,7 +39,7 @@ func NewMemcachedPlugin() *MemcachedPlugin {
 
 // testCredentialsConcurrently 并发测试多个凭据
 func (p *MemcachedPlugin) testCredentialsConcurrently(ctx context.Context, info *common.HostInfo, credentials []plugins.Credential) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// 使用ModuleThreadNum控制并发度，Memcached默认20并发
 	concurrency := common.ModuleThreadNum
@@ -178,7 +178,7 @@ func (p *MemcachedPlugin) testCredentialsConcurrently(ctx context.Context, info 
 }
 
 func (p *MemcachedPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	if common.DisableBrute {
 		common.LogDebug(fmt.Sprintf("Memcached暴力破解已禁用，仅进行服务识别: %s", target))
@@ -209,7 +209,7 @@ func (p *MemcachedPlugin) Scan(ctx context.Context, info *common.HostInfo) *Scan
 }
 
 func (p *MemcachedPlugin) testUnauthorizedAccess(ctx context.Context, info *common.HostInfo) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	common.LogDebug(fmt.Sprintf("Memcached开始未授权访问检测: %s", target))
 
@@ -237,7 +237,7 @@ func (p *MemcachedPlugin) testUnauthorizedAccess(ctx context.Context, info *comm
 
 // testCredential 测试Memcached凭据，返回详细结果用于并发处理
 func (p *MemcachedPlugin) testCredential(ctx context.Context, info *common.HostInfo, cred plugins.Credential) *MemcachedTestResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	common.LogDebug(fmt.Sprintf("Memcached开始连接: %s %s:%s", target, cred.Username, cred.Password))
 
@@ -274,7 +274,7 @@ func (p *MemcachedPlugin) testCredential(ctx context.Context, info *common.HostI
 }
 
 func (p *MemcachedPlugin) connectToMemcached(ctx context.Context, info *common.HostInfo) net.Conn {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	timeout := time.Duration(common.Timeout) * time.Second
 	common.LogDebug(fmt.Sprintf("Memcached尝试TCP连接: %s, 超时: %v", target, timeout))
@@ -320,7 +320,7 @@ func (p *MemcachedPlugin) testBasicCommand(conn net.Conn) bool {
 }
 
 func (p *MemcachedPlugin) identifyService(ctx context.Context, info *common.HostInfo) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	common.LogDebug(fmt.Sprintf("Memcached开始服务识别: %s", target))
 

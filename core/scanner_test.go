@@ -97,7 +97,7 @@ func TestSelectStrategy(t *testing.T) {
 				common.URLs = nil
 			},
 			expectedType: "*core.ServiceScanStrategy",
-			info:         common.HostInfo{Host: "192.168.1.1", Ports: "22,80,443"},
+			info:         common.HostInfo{Host: "192.168.1.1", Port: 22},
 		},
 		{
 			name: "优先级测试-AliveOnly覆盖LocalMode",
@@ -130,7 +130,7 @@ func TestSelectStrategy(t *testing.T) {
 				common.URLs = []string{"http://example.com"}
 			},
 			expectedType: "*core.WebScanStrategy",
-			info:         common.HostInfo{Host: "192.168.1.1", Ports: "80"},
+			info:         common.HostInfo{Host: "192.168.1.1", Port: 80},
 		},
 	}
 
@@ -310,7 +310,7 @@ func TestCountApplicableTasks(t *testing.T) {
 		{
 			name: "单目标单插件",
 			targets: []common.HostInfo{
-				{Host: "192.168.1.1", Ports: "22"},
+				{Host: "192.168.1.1", Port: 22},
 			},
 			strategy: &mockStrategy{
 				plugins:      []string{"ssh"},
@@ -322,7 +322,7 @@ func TestCountApplicableTasks(t *testing.T) {
 		{
 			name: "单目标多插件",
 			targets: []common.HostInfo{
-				{Host: "192.168.1.1", Ports: "22"},
+				{Host: "192.168.1.1", Port: 22},
 			},
 			strategy: &mockStrategy{
 				plugins:      []string{"ssh", "mysql", "redis"},
@@ -334,9 +334,9 @@ func TestCountApplicableTasks(t *testing.T) {
 		{
 			name: "多目标单插件",
 			targets: []common.HostInfo{
-				{Host: "192.168.1.1", Ports: "22"},
-				{Host: "192.168.1.2", Ports: "22"},
-				{Host: "192.168.1.3", Ports: "22"},
+				{Host: "192.168.1.1", Port: 22},
+				{Host: "192.168.1.2", Port: 22},
+				{Host: "192.168.1.3", Port: 22},
 			},
 			strategy: &mockStrategy{
 				plugins:      []string{"ssh"},
@@ -348,8 +348,8 @@ func TestCountApplicableTasks(t *testing.T) {
 		{
 			name: "多目标多插件",
 			targets: []common.HostInfo{
-				{Host: "192.168.1.1", Ports: "22"},
-				{Host: "192.168.1.2", Ports: "80"},
+				{Host: "192.168.1.1", Port: 22},
+				{Host: "192.168.1.2", Port: 80},
 			},
 			strategy: &mockStrategy{
 				plugins:      []string{"ssh", "http"},
@@ -361,8 +361,8 @@ func TestCountApplicableTasks(t *testing.T) {
 		{
 			name: "部分插件不适用",
 			targets: []common.HostInfo{
-				{Host: "192.168.1.1", Ports: "22"},
-				{Host: "192.168.1.2", Ports: "80"},
+				{Host: "192.168.1.1", Port: 22},
+				{Host: "192.168.1.2", Port: 80},
 			},
 			strategy: &mockStrategy{
 				plugins:      []string{"ssh", "http", "mysql"},
@@ -379,7 +379,7 @@ func TestCountApplicableTasks(t *testing.T) {
 		{
 			name: "空端口-端口为0",
 			targets: []common.HostInfo{
-				{Host: "192.168.1.1", Ports: ""},
+				{Host: "192.168.1.1", Port: 0},
 			},
 			strategy: &mockStrategy{
 				plugins:      []string{"ssh"},
@@ -391,7 +391,7 @@ func TestCountApplicableTasks(t *testing.T) {
 		{
 			name: "非法端口-解析为0",
 			targets: []common.HostInfo{
-				{Host: "192.168.1.1", Ports: "abc"},
+				{Host: "192.168.1.1", Port: 0},
 			},
 			strategy: &mockStrategy{
 				plugins:      []string{"ssh"},
@@ -413,7 +413,7 @@ func TestCountApplicableTasks(t *testing.T) {
 			// 提取纯逻辑测试
 			count := 0
 			for _, target := range tt.targets {
-				targetPort := parsePortFromHostInfo(target.Ports)
+				targetPort := target.Port
 				pluginsToRun, isCustomMode := tt.strategy.GetPlugins()
 
 				for _, pluginName := range pluginsToRun {
@@ -460,7 +460,7 @@ func TestSelectStrategy_EmptyHostInfo(t *testing.T) {
 // TestCountApplicableTasks_EmptyPlugins 测试空插件列表
 func TestCountApplicableTasks_EmptyPlugins(t *testing.T) {
 	targets := []common.HostInfo{
-		{Host: "192.168.1.1", Ports: "22"},
+		{Host: "192.168.1.1", Port: 22},
 	}
 
 	strategy := &mockStrategy{
@@ -470,7 +470,7 @@ func TestCountApplicableTasks_EmptyPlugins(t *testing.T) {
 
 	count := 0
 	for _, target := range targets {
-		targetPort := parsePortFromHostInfo(target.Ports)
+		targetPort := target.Port
 		pluginsToRun, isCustomMode := strategy.GetPlugins()
 
 		for _, pluginName := range pluginsToRun {

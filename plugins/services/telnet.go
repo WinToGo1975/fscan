@@ -147,7 +147,7 @@ func classifyTelnetError(err error) TelnetErrorType {
 }
 
 func (p *TelnetPlugin) Scan(ctx context.Context, info *common.HostInfo) *plugins.Result {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	common.LogDebug(fmt.Sprintf("Telnet扫描开始: %s", target))
 
@@ -183,7 +183,7 @@ func (p *TelnetPlugin) Scan(ctx context.Context, info *common.HostInfo) *plugins
 
 // testUnauthAccess 测试Telnet未授权访问
 func (p *TelnetPlugin) testUnauthAccess(ctx context.Context, info *common.HostInfo) *plugins.Result {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	common.LogDebug(fmt.Sprintf("Telnet开始未授权访问检测: %s", target))
 
@@ -252,7 +252,7 @@ func (p *TelnetPlugin) testUnauthAccess(ctx context.Context, info *common.HostIn
 
 // testCredentialsConcurrently 并发测试多个凭据
 func (p *TelnetPlugin) testCredentialsConcurrently(ctx context.Context, info *common.HostInfo, credentials []plugins.Credential) *plugins.Result {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// 使用ModuleThreadNum控制并发度，Telnet默认20并发
 	concurrency := common.ModuleThreadNum
@@ -385,7 +385,7 @@ func (p *TelnetPlugin) testCredentialsConcurrently(ctx context.Context, info *co
 
 // testCredentialWithResult 测试Telnet凭据并返回详细结果（支持错误分类）
 func (p *TelnetPlugin) testCredentialWithResult(ctx context.Context, info *common.HostInfo, cred plugins.Credential) *TelnetTestResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	common.LogDebug(fmt.Sprintf("Telnet开始测试凭据: %s %s:%s", target, cred.Username, cred.Password))
 
@@ -775,7 +775,7 @@ func (p *TelnetPlugin) isLoginFailed(data string) bool {
 }
 
 func (p *TelnetPlugin) identifyService(ctx context.Context, info *common.HostInfo) *plugins.Result {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	common.LogDebug(fmt.Sprintf("Telnet服务识别开始: %s", target))
 

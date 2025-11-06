@@ -151,7 +151,7 @@ func NewPostgreSQLPlugin() *PostgreSQLPlugin {
 
 // testCredentialsConcurrently 并发测试多个凭据
 func (p *PostgreSQLPlugin) testCredentialsConcurrently(ctx context.Context, info *common.HostInfo, credentials []plugins.Credential) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// 使用ModuleThreadNum控制并发度，PostgreSQL默认20并发
 	concurrency := common.ModuleThreadNum
@@ -290,7 +290,7 @@ func (p *PostgreSQLPlugin) testCredentialsConcurrently(ctx context.Context, info
 }
 
 func (p *PostgreSQLPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	if common.DisableBrute {
 		common.LogDebug(fmt.Sprintf("PostgreSQL暴力破解已禁用，仅进行服务识别: %s", target))
@@ -322,12 +322,12 @@ func (p *PostgreSQLPlugin) Scan(ctx context.Context, info *common.HostInfo) *Sca
 
 // testCredential 测试PostgreSQL凭据，返回详细结果用于并发处理
 func (p *PostgreSQLPlugin) testCredential(ctx context.Context, info *common.HostInfo, cred plugins.Credential) *PostgreSQLTestResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	common.LogDebug(fmt.Sprintf("PostgreSQL开始连接: %s %s:%s", target, cred.Username, cred.Password))
 
 	connStr := fmt.Sprintf("postgres://%s:%s@%s:%s/postgres?sslmode=disable&connect_timeout=%d",
-		cred.Username, cred.Password, info.Host, info.Ports, common.Timeout)
+		cred.Username, cred.Password, info.Host, info.Port, common.Timeout)
 
 	db, err := sql.Open("postgres", connStr)
 	if err != nil {
@@ -374,13 +374,13 @@ func (p *PostgreSQLPlugin) testCredential(ctx context.Context, info *common.Host
 
 // testUnauthorizedAccess 测试PostgreSQL未授权访问
 func (p *PostgreSQLPlugin) testUnauthorizedAccess(ctx context.Context, info *common.HostInfo) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	common.LogDebug(fmt.Sprintf("PostgreSQL开始未授权访问检测: %s", target))
 
 	// 测试无认证连接 (trust方式)
 	connStr := fmt.Sprintf("postgres://postgres@%s:%s/postgres?sslmode=disable&connect_timeout=%d",
-		info.Host, info.Ports, common.Timeout)
+		info.Host, info.Port, common.Timeout)
 
 	common.LogDebug(fmt.Sprintf("PostgreSQL测试trust认证方式: %s", target))
 	db, err := sql.Open("postgres", connStr)
@@ -448,13 +448,13 @@ func (p *PostgreSQLPlugin) testUnauthorizedAccess(ctx context.Context, info *com
 }
 
 func (p *PostgreSQLPlugin) identifyService(ctx context.Context, info *common.HostInfo) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	common.LogDebug(fmt.Sprintf("PostgreSQL开始服务识别: %s", target))
 
 	common.LogDebug(fmt.Sprintf("PostgreSQL使用无效凭据进行服务识别: %s", target))
 	connStr := fmt.Sprintf("postgres://invalid:invalid@%s:%s/postgres?sslmode=disable&connect_timeout=%d",
-		info.Host, info.Ports, common.Timeout)
+		info.Host, info.Port, common.Timeout)
 
 	db, err := sql.Open("postgres", connStr)
 	if err != nil {

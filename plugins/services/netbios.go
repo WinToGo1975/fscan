@@ -28,10 +28,10 @@ func NewNetBIOSPlugin() *NetBIOSPlugin {
 
 // Scan 执行NetBIOS扫描 - 收集Windows主机和域信息
 func (p *NetBIOSPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// 检查端口类型
-	if info.Ports != "137" && info.Ports != "139" {
+	if info.Port != 137 && info.Port != 139 {
 		return &ScanResult{
 			Success: false,
 			Service: "netbios",
@@ -42,7 +42,7 @@ func (p *NetBIOSPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanRe
 	var netbiosInfo *NetBIOSInfo
 	var err error
 
-	if info.Ports == "137" {
+	if info.Port == 137 {
 		// UDP端口137 - NetBIOS名称服务
 		netbiosInfo, err = p.queryNetBIOSNames(info.Host)
 	} else {

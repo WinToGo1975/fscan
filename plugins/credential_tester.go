@@ -65,7 +65,7 @@ func TestCredentialsConcurrently(
 		config = DefaultConcurrentTestConfig()
 	}
 
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 	serviceName := tester.GetServiceName()
 
 	// 确定并发度

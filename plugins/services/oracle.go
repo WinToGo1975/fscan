@@ -279,7 +279,7 @@ func NewOraclePlugin() *OraclePlugin {
 
 // testCredentialsConcurrently 并发测试多个凭据
 func (p *OraclePlugin) testCredentialsConcurrently(ctx context.Context, info *common.HostInfo, credentials []plugins.Credential) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 	common.LogDebug(fmt.Sprintf("Oracle进入并发测试函数: %s", target))
 
 	// 使用ModuleThreadNum控制并发度，Oracle默认20并发
@@ -448,7 +448,7 @@ func (p *OraclePlugin) testCredentialsConcurrently(ctx context.Context, info *co
 }
 
 func (p *OraclePlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 	common.LogDebug(fmt.Sprintf("Oracle扫描开始: %s", target))
 
 	if common.DisableBrute {
@@ -488,7 +488,7 @@ func (p *OraclePlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanRes
 
 // testCredential 测试Oracle凭据，返回详细结果用于并发处理
 func (p *OraclePlugin) testCredential(ctx context.Context, info *common.HostInfo, cred plugins.Credential) *OracleTestResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 	common.LogDebug(fmt.Sprintf("Oracle开始单个凭据测试: %s %s:%s", target, cred.Username, cred.Password))
 
 	common.LogDebug(fmt.Sprintf("Oracle开始连接: %s %s:%s", target, cred.Username, cred.Password))
@@ -582,7 +582,7 @@ func (p *OraclePlugin) testCredential(ctx context.Context, info *common.HostInfo
 
 // testUnauthorizedAccess 测试Oracle未授权访问
 func (p *OraclePlugin) testUnauthorizedAccess(ctx context.Context, info *common.HostInfo) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 	common.LogDebug(fmt.Sprintf("Oracle进入未授权访问检测函数: %s", target))
 
 	common.LogDebug(fmt.Sprintf("Oracle开始未授权访问检测: %s", target))
@@ -600,7 +600,7 @@ func (p *OraclePlugin) testUnauthorizedAccess(ctx context.Context, info *common.
 	}
 	defer func() { _ = conn.Close() }()
 	common.LogDebug(fmt.Sprintf("Oracle TCP连接成功: %s", target))
-	common.LogDebug(fmt.Sprintf("Oracle检测到Oracle服务在端口%s上运行", info.Ports))
+	common.LogDebug(fmt.Sprintf("Oracle检测到Oracle服务在端口%s上运行", info.Port))
 
 	// 使用go-ora驱动进行实际的未授权访问检测
 	common.LogDebug(fmt.Sprintf("Oracle开始真实未授权访问检测: %s", target))
@@ -678,7 +678,7 @@ func (p *OraclePlugin) checkOraclePortSignature(target string) bool {
 }
 
 func (p *OraclePlugin) identifyService(ctx context.Context, info *common.HostInfo) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 	common.LogDebug(fmt.Sprintf("Oracle进入服务识别函数: %s", target))
 
 	common.LogDebug(fmt.Sprintf("Oracle开始服务识别: %s", target))

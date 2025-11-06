@@ -25,10 +25,10 @@ func NewRDPPlugin() *RDPPlugin {
 
 // Scan 执行RDP扫描 - 基础服务识别
 func (p *RDPPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// 检查端口
-	if info.Ports != "3389" {
+	if info.Port != 3389 {
 		return &ScanResult{
 			Success: false,
 			Service: "rdp",
@@ -94,7 +94,7 @@ func (p *RDPPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult
 
 // testRDPConnection 测试RDP连接
 func (p *RDPPlugin) testRDPConnection(ctx context.Context, info *common.HostInfo) bool {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// WrapperTcpWithTimeout内部已包含发包限制检查
 	conn, err := common.WrapperTcpWithTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
@@ -133,7 +133,7 @@ func (p *RDPPlugin) testRDPConnection(ctx context.Context, info *common.HostInfo
 
 // identifyService 服务识别 - 检测RDP服务
 func (p *RDPPlugin) identifyService(ctx context.Context, info *common.HostInfo) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	if p.testRDPConnection(ctx, info) {
 		banner := "RDP远程桌面服务"

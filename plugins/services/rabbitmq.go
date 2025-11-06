@@ -147,7 +147,7 @@ func NewRabbitMQPlugin() *RabbitMQPlugin {
 }
 
 func (p *RabbitMQPlugin) Scan(ctx context.Context, info *common.HostInfo) *plugins.Result {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	if common.DisableBrute {
 		common.LogDebug(fmt.Sprintf("RabbitMQ暴力破解已禁用，仅进行服务识别: %s", target))
@@ -181,7 +181,7 @@ func (p *RabbitMQPlugin) Scan(ctx context.Context, info *common.HostInfo) *plugi
 
 // testCredentialsConcurrently 并发测试多个凭据
 func (p *RabbitMQPlugin) testCredentialsConcurrently(ctx context.Context, info *common.HostInfo, credentials []plugins.Credential) *plugins.Result {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// 使用ModuleThreadNum控制并发度，RabbitMQ默认20并发
 	concurrency := common.ModuleThreadNum
@@ -320,7 +320,7 @@ func (p *RabbitMQPlugin) testCredentialsConcurrently(ctx context.Context, info *
 
 // testAMQPProtocol 检测AMQP协议
 func (p *RabbitMQPlugin) testAMQPProtocol(ctx context.Context, info *common.HostInfo) *plugins.Result {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	common.LogDebug(fmt.Sprintf("RabbitMQ开始AMQP协议检测: %s", target))
 
@@ -421,7 +421,7 @@ func min(a, b int) int {
 // testCredentialWithResult 测试RabbitMQ凭据，返回详细结果用于并发处理
 func (p *RabbitMQPlugin) testCredentialWithResult(ctx context.Context, info *common.HostInfo, cred plugins.Credential) *RabbitMQTestResult {
 	// 对于AMQP端口，尝试使用HTTP管理接口进行测试（通常是端口+10000）
-	if info.Ports == "5672" || info.Ports == "5671" {
+	if info.Port == 5672 || info.Port == 5671 {
 		return p.testCredentialHTTPManagement(ctx, info, cred)
 	}
 
@@ -431,22 +431,22 @@ func (p *RabbitMQPlugin) testCredentialWithResult(ctx context.Context, info *com
 
 // testCredentialHTTPManagement 通过HTTP管理接口测试AMQP端口的凭据
 func (p *RabbitMQPlugin) testCredentialHTTPManagement(ctx context.Context, info *common.HostInfo, cred plugins.Credential) *RabbitMQTestResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// 对于AMQP端口5672，尝试HTTP管理端口15672
 	// 对于AMQP端口5671（SSL），尝试HTTP管理端口15671
-	managementPort := "15672"
-	if info.Ports == "5671" {
-		managementPort = "15671"
+	managementPort := 15672
+	if info.Port == 5671 {
+		managementPort = 15671
 	}
 
-	managementTarget := fmt.Sprintf("%s:%s", info.Host, managementPort)
+	managementTarget := fmt.Sprintf("%s:%d", info.Host, managementPort)
 	common.LogDebug(fmt.Sprintf("RabbitMQ AMQP端口 %s 通过管理端口测试: %s %s:%s", target, managementTarget, cred.Username, cred.Password))
 
 	// 创建新的HostInfo用于管理端口测试
 	managementInfo := &common.HostInfo{
-		Host:  info.Host,
-		Ports: managementPort,
+		Host: info.Host,
+		Port: managementPort,
 	}
 
 	return p.testCredentialHTTP(ctx, managementInfo, cred)
@@ -454,11 +454,11 @@ func (p *RabbitMQPlugin) testCredentialHTTPManagement(ctx context.Context, info 
 
 // testCredentialHTTP 通过HTTP API测试凭据
 func (p *RabbitMQPlugin) testCredentialHTTP(ctx context.Context, info *common.HostInfo, cred plugins.Credential) *RabbitMQTestResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	common.LogDebug(fmt.Sprintf("RabbitMQ开始HTTP连接: %s %s:%s", target, cred.Username, cred.Password))
 
-	baseURL := fmt.Sprintf("http://%s:%s", info.Host, info.Ports)
+	baseURL := fmt.Sprintf("http://%s:%s", info.Host, info.Port)
 
 	client := &http.Client{
 		Timeout: time.Duration(common.Timeout) * time.Second,
@@ -521,11 +521,11 @@ func (p *RabbitMQPlugin) testCredentialHTTP(ctx context.Context, info *common.Ho
 
 // testUnauthorizedAccess 测试RabbitMQ未授权访问
 func (p *RabbitMQPlugin) testUnauthorizedAccess(ctx context.Context, info *common.HostInfo) *plugins.Result {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	common.LogDebug(fmt.Sprintf("RabbitMQ开始未授权访问检测: %s", target))
 
-	baseURL := fmt.Sprintf("http://%s:%s", info.Host, info.Ports)
+	baseURL := fmt.Sprintf("http://%s:%s", info.Host, info.Port)
 
 	client := &http.Client{
 		Timeout: time.Duration(common.Timeout) * time.Second,
@@ -614,12 +614,12 @@ func (p *RabbitMQPlugin) testUnauthorizedAccess(ctx context.Context, info *commo
 }
 
 func (p *RabbitMQPlugin) identifyService(ctx context.Context, info *common.HostInfo) *plugins.Result {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	common.LogDebug(fmt.Sprintf("RabbitMQ开始服务识别: %s", target))
 
 	// 对于AMQP端口，检测AMQP协议
-	if info.Ports == "5672" || info.Ports == "5671" {
+	if info.Port == 5672 || info.Port == 5671 {
 		common.LogDebug(fmt.Sprintf("RabbitMQ AMQP端口服务识别: %s", target))
 		if result := p.testAMQPProtocol(ctx, info); result.Success {
 			return result
@@ -633,11 +633,11 @@ func (p *RabbitMQPlugin) identifyService(ctx context.Context, info *common.HostI
 
 // testManagementInterface 检测RabbitMQ管理界面
 func (p *RabbitMQPlugin) testManagementInterface(ctx context.Context, info *common.HostInfo) *plugins.Result {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	common.LogDebug(fmt.Sprintf("RabbitMQ开始管理界面检测: %s", target))
 
-	baseURL := fmt.Sprintf("http://%s:%s", info.Host, info.Ports)
+	baseURL := fmt.Sprintf("http://%s:%s", info.Host, info.Port)
 	common.LogDebug(fmt.Sprintf("RabbitMQ访问管理界面URL: %s", baseURL))
 
 	client := &http.Client{

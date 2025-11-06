@@ -125,7 +125,7 @@ func NewKafkaPlugin() *KafkaPlugin {
 
 // testCredentialsConcurrently 并发测试多个凭据
 func (p *KafkaPlugin) testCredentialsConcurrently(ctx context.Context, info *common.HostInfo, credentials []plugins.Credential) *plugins.Result {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// 使用ModuleThreadNum控制并发度，Kafka默认20并发
 	concurrency := common.ModuleThreadNum
@@ -283,7 +283,7 @@ func (p *KafkaPlugin) Scan(ctx context.Context, info *common.HostInfo) *plugins.
 }
 
 func (p *KafkaPlugin) testCredential(ctx context.Context, info *common.HostInfo, cred plugins.Credential) *KafkaTestResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	timeout := time.Duration(common.Timeout) * time.Second
 
@@ -349,7 +349,7 @@ func (p *KafkaPlugin) testCredential(ctx context.Context, info *common.HostInfo,
 }
 
 func (p *KafkaPlugin) identifyService(ctx context.Context, info *common.HostInfo) *plugins.Result {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// 尝试无认证连接
 	emptyCred := plugins.Credential{Username: "", Password: ""}

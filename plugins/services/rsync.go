@@ -103,7 +103,7 @@ func NewRsyncPlugin() *RsyncPlugin {
 }
 
 func (p *RsyncPlugin) Scan(ctx context.Context, info *common.HostInfo) *plugins.Result {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	if common.DisableBrute {
 		common.LogDebug(fmt.Sprintf("Rsync暴力破解已禁用，仅进行服务识别: %s", target))
@@ -137,7 +137,7 @@ func (p *RsyncPlugin) Scan(ctx context.Context, info *common.HostInfo) *plugins.
 
 // testCredentialsConcurrently 并发测试多个凭据
 func (p *RsyncPlugin) testCredentialsConcurrently(ctx context.Context, info *common.HostInfo, credentials []plugins.Credential) *plugins.Result {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// 使用ModuleThreadNum控制并发度，Rsync默认20并发
 	concurrency := common.ModuleThreadNum
@@ -275,7 +275,7 @@ func (p *RsyncPlugin) testCredentialsConcurrently(ctx context.Context, info *com
 }
 
 func (p *RsyncPlugin) testUnauthorizedAccess(ctx context.Context, info *common.HostInfo) *plugins.Result {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	common.LogDebug(fmt.Sprintf("Rsync开始未授权访问检测: %s", target))
 	// connectToRsync内部调用WrapperTcpWithTimeout，已包含发包限制检查
@@ -306,7 +306,7 @@ func (p *RsyncPlugin) testUnauthorizedAccess(ctx context.Context, info *common.H
 
 // testCredentialWithResult 测试Rsync凭据，返回详细结果用于并发处理
 func (p *RsyncPlugin) testCredentialWithResult(ctx context.Context, info *common.HostInfo, cred plugins.Credential) *RsyncTestResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	common.LogDebug(fmt.Sprintf("Rsync开始连接测试: %s %s:%s", target, cred.Username, cred.Password))
 	// connectToRsync内部调用WrapperTcpWithTimeout，已包含发包限制检查
@@ -361,7 +361,7 @@ func (p *RsyncPlugin) testCredentialWithResult(ctx context.Context, info *common
 }
 
 func (p *RsyncPlugin) connectToRsync(ctx context.Context, info *common.HostInfo) net.Conn {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	timeout := time.Duration(common.Timeout) * time.Second
 	common.LogDebug(fmt.Sprintf("Rsync开始建立TCP连接: %s, 超时: %v", target, timeout))
@@ -429,7 +429,7 @@ func (p *RsyncPlugin) getModules(conn net.Conn) []string {
 }
 
 func (p *RsyncPlugin) identifyService(ctx context.Context, info *common.HostInfo) *plugins.Result {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	common.LogDebug(fmt.Sprintf("Rsync开始服务识别: %s", target))
 
@@ -515,7 +515,7 @@ func (p *RsyncPlugin) identifyService(ctx context.Context, info *common.HostInfo
 
 // testModuleAccess 测试使用凭据访问Rsync模块
 func (p *RsyncPlugin) testModuleAccess(conn net.Conn, module string, cred plugins.Credential, info *common.HostInfo) bool {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 	timeout := time.Duration(common.Timeout) * time.Second
 
 	common.LogDebug(fmt.Sprintf("Rsync开始测试模块访问: %s, 模块: %s, 用户: %s", target, module, cred.Username))

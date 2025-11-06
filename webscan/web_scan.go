@@ -71,12 +71,12 @@ func WebScan(info *common.HostInfo) {
 	defer cancel()
 
 	// 根据扫描策略执行POC
-	if common.Pocinfo.PocName == "" && len(info.Infostr) == 0 {
+	if common.Pocinfo.PocName == "" && len(info.Info) == 0 {
 		// 执行所有POC
 		executePOCs(ctx, config.PocInfo{Target: target})
-	} else if len(info.Infostr) > 0 {
+	} else if len(info.Info) > 0 {
 		// 基于指纹信息执行POC
-		scanByFingerprints(ctx, target, info.Infostr)
+		scanByFingerprints(ctx, target, info.Info)
 	} else if common.Pocinfo.PocName != "" {
 		// 基于指定POC名称执行
 		executePOCs(ctx, config.PocInfo{Target: target, PocName: common.Pocinfo.PocName})
@@ -87,7 +87,7 @@ func WebScan(info *common.HostInfo) {
 func buildTargetURL(info *common.HostInfo) (string, error) {
 	// 自动构建URL
 	if info.Url == "" {
-		info.Url = fmt.Sprintf("%s%s:%s", protocolHTTP, info.Host, info.Ports)
+		info.Url = fmt.Sprintf("%s%s:%d", protocolHTTP, info.Host, info.Port)
 	} else if !hasProtocolPrefix(info.Url) {
 		info.Url = protocolHTTP + info.Url
 	}

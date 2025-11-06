@@ -3,7 +3,6 @@ package services
 import (
 	"context"
 	"fmt"
-	"strconv"
 	"strings"
 	"time"
 
@@ -125,7 +124,7 @@ func (p *CassandraPlugin) Scan(ctx context.Context, info *common.HostInfo) *Scan
 	}
 
 	// 第一步：尝试无认证连接
-	common.LogDebug(fmt.Sprintf("Cassandra尝试无认证连接: %s", fmt.Sprintf("%s:%s", info.Host, info.Ports)))
+	common.LogDebug(fmt.Sprintf("Cassandra尝试无认证连接: %s", fmt.Sprintf("%s:%d", info.Host, info.Port)))
 	noAuthResult := p.tryNoAuthConnection(ctx, info)
 	if noAuthResult != nil && noAuthResult.Success {
 		return noAuthResult
@@ -141,7 +140,7 @@ func (p *CassandraPlugin) Scan(ctx context.Context, info *common.HostInfo) *Scan
 		}
 	}
 
-	common.LogDebug(fmt.Sprintf("Cassandra无认证失败，开始暴力破解: %s", fmt.Sprintf("%s:%s", info.Host, info.Ports)))
+	common.LogDebug(fmt.Sprintf("Cassandra无认证失败，开始暴力破解: %s", fmt.Sprintf("%s:%d", info.Host, info.Port)))
 	// 使用并发版本测试凭据
 	result := p.testCredentialsConcurrently(ctx, info, credentials)
 	if result != nil {
@@ -157,7 +156,7 @@ func (p *CassandraPlugin) Scan(ctx context.Context, info *common.HostInfo) *Scan
 
 // testCredentialsConcurrently 并发测试多个凭据
 func (p *CassandraPlugin) testCredentialsConcurrently(ctx context.Context, info *common.HostInfo, credentials []Credential) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// 使用ModuleThreadNum控制并发度
 	concurrency := common.ModuleThreadNum
@@ -287,21 +286,12 @@ func (p *CassandraPlugin) testCredentialsConcurrently(ctx context.Context, info 
 }
 
 func (p *CassandraPlugin) testCredential(ctx context.Context, info *common.HostInfo, cred Credential) *CassandraTestResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
-
-	port, err := strconv.Atoi(info.Ports)
-	if err != nil {
-		return &CassandraTestResult{
-			Session:   nil,
-			ErrorType: CassandraErrorUnknown,
-			Error:     fmt.Errorf("无效端口号: %s", info.Ports),
-		}
-	}
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	common.LogDebug(fmt.Sprintf("Cassandra连接测试开始: %s %s:%s", target, cred.Username, cred.Password))
 
 	cluster := gocql.NewCluster(info.Host)
-	cluster.Port = port
+	cluster.Port = info.Port
 	timeout := time.Duration(common.Timeout) * time.Second
 	cluster.Timeout = timeout
 	cluster.ConnectTimeout = timeout
@@ -353,21 +343,12 @@ func (p *CassandraPlugin) testCredential(ctx context.Context, info *common.HostI
 }
 
 func (p *CassandraPlugin) identifyService(ctx context.Context, info *common.HostInfo) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
-
-	port, err := strconv.Atoi(info.Ports)
-	if err != nil {
-		return &ScanResult{
-			Success: false,
-			Service: "cassandra",
-			Error:   fmt.Errorf("无效的端口号: %s", info.Ports),
-		}
-	}
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	common.LogDebug(fmt.Sprintf("Cassandra服务识别开始: %s", target))
 
 	cluster := gocql.NewCluster(info.Host)
-	cluster.Port = port
+	cluster.Port = info.Port
 	timeout := time.Duration(common.Timeout) * time.Second
 	cluster.Timeout = timeout
 	cluster.ConnectTimeout = timeout
@@ -410,12 +391,11 @@ func (p *CassandraPlugin) identifyService(ctx context.Context, info *common.Host
 
 // tryNoAuthConnection 尝试无认证连接
 func (p *CassandraPlugin) tryNoAuthConnection(ctx context.Context, info *common.HostInfo) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// 创建不需要认证的集群配置
 	cluster := gocql.NewCluster(info.Host)
-	port, _ := strconv.Atoi(info.Ports)
-	cluster.Port = port
+	cluster.Port = info.Port
 	cluster.Timeout = time.Duration(common.Timeout) * time.Second
 	cluster.ConnectTimeout = time.Duration(common.Timeout) * time.Second
 	// 不设置认证器，尝试无认证连接

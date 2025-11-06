@@ -121,7 +121,7 @@ func NewSSHPlugin() *SSHPlugin {
 
 // Scan 执行SSH扫描 - 支持密码和密钥认证
 func (p *SSHPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// 如果指定了SSH密钥，优先使用密钥认证
 	if common.SshKeyPath != "" {
@@ -190,7 +190,7 @@ func (p *SSHPlugin) scanWithKey(ctx context.Context, info *common.HostInfo) *Sca
 
 // testCredentialsConcurrently 并发测试多个凭据
 func (p *SSHPlugin) testCredentialsConcurrently(ctx context.Context, info *common.HostInfo, credentials []Credential) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// 使用ModuleThreadNum控制并发度
 	concurrency := common.ModuleThreadNum
@@ -356,7 +356,7 @@ func (p *SSHPlugin) testCredential(ctx context.Context, info *common.HostInfo, c
 	}
 
 	// 建立连接
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// 使用Context控制超时
 	type sshResult struct {
@@ -418,7 +418,7 @@ func (p *SSHPlugin) testCredential(ctx context.Context, info *common.HostInfo, c
 
 // identifyService 服务识别 - 不进行暴力破解时的功能
 func (p *SSHPlugin) identifyService(info *common.HostInfo) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// 使用统一TCP包装器获取SSH Banner
 	conn, err := common.SafeTCPDial(target, time.Duration(common.Timeout)*time.Second)

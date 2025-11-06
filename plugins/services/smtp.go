@@ -151,7 +151,7 @@ func NewSMTPPlugin() *SMTPPlugin {
 }
 
 func (p *SMTPPlugin) Scan(ctx context.Context, info *common.HostInfo) *plugins.Result {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	if common.DisableBrute {
 		common.LogDebug(fmt.Sprintf("SMTP暴力破解已禁用，仅进行服务识别: %s", target))
@@ -185,7 +185,7 @@ func (p *SMTPPlugin) Scan(ctx context.Context, info *common.HostInfo) *plugins.R
 
 // testCredentialsConcurrently 并发测试多个凭据
 func (p *SMTPPlugin) testCredentialsConcurrently(ctx context.Context, info *common.HostInfo, credentials []plugins.Credential) *plugins.Result {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// 使用ModuleThreadNum控制并发度，SMTP默认20并发
 	concurrency := common.ModuleThreadNum
@@ -324,7 +324,7 @@ func (p *SMTPPlugin) testCredentialsConcurrently(ctx context.Context, info *comm
 
 // testUnauthorizedAccess 测试SMTP未授权访问和安全问题
 func (p *SMTPPlugin) testUnauthorizedAccess(ctx context.Context, info *common.HostInfo) *plugins.Result {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	common.LogDebug(fmt.Sprintf("SMTP开始未授权访问检测: %s", target))
 
@@ -359,7 +359,7 @@ func (p *SMTPPlugin) testUnauthorizedAccess(ctx context.Context, info *common.Ho
 
 // testAnonymousAccess 测试匿名邮件发送
 func (p *SMTPPlugin) testAnonymousAccess(ctx context.Context, info *common.HostInfo) *plugins.Result {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	common.LogDebug(fmt.Sprintf("SMTP建立连接测试匿名访问: %s", target))
 
@@ -408,7 +408,7 @@ func (p *SMTPPlugin) testAnonymousAccess(ctx context.Context, info *common.HostI
 }
 
 func (p *SMTPPlugin) testOpenRelay(ctx context.Context, info *common.HostInfo) *plugins.Result {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	common.LogDebug(fmt.Sprintf("SMTP开放中继检测建立连接: %s", target))
 
@@ -458,7 +458,7 @@ func (p *SMTPPlugin) testOpenRelay(ctx context.Context, info *common.HostInfo) *
 
 // testVRFYCommand 测试VRFY命令用户枚举
 func (p *SMTPPlugin) testVRFYCommand(ctx context.Context, info *common.HostInfo) *plugins.Result {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	common.LogDebug(fmt.Sprintf("SMTP VRFY命令检测建立连接: %s", target))
 
@@ -531,7 +531,7 @@ func (p *SMTPPlugin) testVRFYCommand(ctx context.Context, info *common.HostInfo)
 
 // testEXPNCommand 测试EXPN命令邮件列表枚举
 func (p *SMTPPlugin) testEXPNCommand(ctx context.Context, info *common.HostInfo) *plugins.Result {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	common.LogDebug(fmt.Sprintf("SMTP EXPN命令检测建立连接: %s", target))
 
@@ -604,7 +604,7 @@ func (p *SMTPPlugin) testEXPNCommand(ctx context.Context, info *common.HostInfo)
 
 // testCredentialWithResult 测试SMTP凭据，返回详细结果用于并发处理
 func (p *SMTPPlugin) testCredentialWithResult(ctx context.Context, info *common.HostInfo, cred plugins.Credential) *SMTPTestResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 	timeout := time.Duration(common.Timeout) * time.Second
 
 	common.LogDebug(fmt.Sprintf("SMTP测试凭据: %s %s:%s", target, cred.Username, cred.Password))
@@ -682,7 +682,7 @@ func (p *SMTPPlugin) testCredentialWithResult(ctx context.Context, info *common.
 }
 
 func (p *SMTPPlugin) getServerInfo(ctx context.Context, info *common.HostInfo) string {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	common.LogDebug(fmt.Sprintf("SMTP开始获取服务器信息: %s", target))
 
@@ -717,7 +717,7 @@ func (p *SMTPPlugin) getServerInfo(ctx context.Context, info *common.HostInfo) s
 }
 
 func (p *SMTPPlugin) identifyService(ctx context.Context, info *common.HostInfo) *plugins.Result {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	common.LogDebug(fmt.Sprintf("SMTP开始服务识别: %s", target))
 

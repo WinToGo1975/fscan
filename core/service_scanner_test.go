@@ -18,7 +18,7 @@ service_scanner_test.go - ServiceScanStrategy核心逻辑测试
 不测试的部分（需要集成测试）：
 - Execute, performHostScan - 网络IO + 全局状态
 - discoverTargets - 依赖CheckLive, EnhancedPortScan
-- handleUDPPorts - 依赖全局common.Ports
+- handleUDPPorts - 依赖全局common.Port
 - LogPluginInfo - 依赖插件系统和日志
 
 Linus式评价：
@@ -464,8 +464,8 @@ func TestConvertToTargetInfos(t *testing.T) {
 				if infos[0].Host != "192.168.1.1" {
 					t.Errorf("Host = %q, 期望 '192.168.1.1'", infos[0].Host)
 				}
-				if infos[0].Ports != "80" {
-					t.Errorf("Ports = %q, 期望 '80'", infos[0].Ports)
+				if infos[0].Port != 80 {
+					t.Errorf("Ports = %q, 期望 '80'", infos[0].Port)
 				}
 			},
 		},
@@ -475,17 +475,20 @@ func TestConvertToTargetInfos(t *testing.T) {
 			baseInfo:    common.HostInfo{},
 			expectedLen: 3,
 			validateFunc: func(t *testing.T, infos []common.HostInfo) {
-				expected := []struct{ host, port string }{
-					{"192.168.1.1", "80"},
-					{"192.168.1.2", "443"},
-					{"192.168.1.3", "8080"},
+				expected := []struct {
+					host string
+					port int
+				}{
+					{"192.168.1.1", 80},
+					{"192.168.1.2", 443},
+					{"192.168.1.3", 8080},
 				}
 				for i, exp := range expected {
 					if infos[i].Host != exp.host {
 						t.Errorf("infos[%d].Host = %q, 期望 %q", i, infos[i].Host, exp.host)
 					}
-					if infos[i].Ports != exp.port {
-						t.Errorf("infos[%d].Ports = %q, 期望 %q", i, infos[i].Ports, exp.port)
+					if infos[i].Port != exp.port {
+						t.Errorf("infos[%d].Port = %d, 期望 %d", i, infos[i].Port, exp.port)
 					}
 				}
 			},
@@ -495,15 +498,15 @@ func TestConvertToTargetInfos(t *testing.T) {
 			ports: []string{"192.168.1.1:80"},
 			baseInfo: common.HostInfo{
 				Url:     "http://example.com",
-				Infostr: []string{"info1", "info2"},
+				Info: []string{"info1", "info2"},
 			},
 			expectedLen: 1,
 			validateFunc: func(t *testing.T, infos []common.HostInfo) {
 				if infos[0].Url != "http://example.com" {
 					t.Errorf("Url = %q, 期望 'http://example.com'", infos[0].Url)
 				}
-				if len(infos[0].Infostr) != 2 {
-					t.Errorf("Infostr长度 = %d, 期望 2", len(infos[0].Infostr))
+				if len(infos[0].Info) != 2 {
+					t.Errorf("Infostr长度 = %d, 期望 2", len(infos[0].Info))
 				}
 			},
 		},
@@ -534,11 +537,11 @@ func TestConvertToTargetInfos(t *testing.T) {
 			baseInfo:    common.HostInfo{},
 			expectedLen: 2,
 			validateFunc: func(t *testing.T, infos []common.HostInfo) {
-				if infos[0].Host != "192.168.1.1" || infos[0].Ports != "80" {
-					t.Errorf("第一个目标错误: %s:%s", infos[0].Host, infos[0].Ports)
+				if infos[0].Host != "192.168.1.1" || infos[0].Port != 80 {
+					t.Errorf("第一个目标错误: %s:%d", infos[0].Host, infos[0].Port)
 				}
-				if infos[1].Host != "192.168.1.2" || infos[1].Ports != "443" {
-					t.Errorf("第二个目标错误: %s:%s", infos[1].Host, infos[1].Ports)
+				if infos[1].Host != "192.168.1.2" || infos[1].Port != 443 {
+					t.Errorf("第二个目标错误: %s:%d", infos[1].Host, infos[1].Port)
 				}
 			},
 		},
@@ -576,8 +579,8 @@ func TestConvertToTargetInfos(t *testing.T) {
 			baseInfo:    common.HostInfo{},
 			expectedLen: 1,
 			validateFunc: func(t *testing.T, infos []common.HostInfo) {
-				if infos[0].Ports != "65535" {
-					t.Errorf("Ports = %q, 期望 '65535'", infos[0].Ports)
+				if infos[0].Port != 65535 {
+					t.Errorf("Ports = %q, 期望 '65535'", infos[0].Port)
 				}
 			},
 		},
@@ -601,11 +604,11 @@ func TestConvertToTargetInfos(t *testing.T) {
 			baseInfo:    common.HostInfo{},
 			expectedLen: 2, // 只有80和443合法
 			validateFunc: func(t *testing.T, infos []common.HostInfo) {
-				if infos[0].Ports != "80" {
-					t.Errorf("第一个端口 = %q, 期望 '80'", infos[0].Ports)
+				if infos[0].Port != 80 {
+					t.Errorf("第一个端口 = %q, 期望 '80'", infos[0].Port)
 				}
-				if infos[1].Ports != "443" {
-					t.Errorf("第二个端口 = %q, 期望 '443'", infos[1].Ports)
+				if infos[1].Port != 443 {
+					t.Errorf("第二个端口 = %q, 期望 '443'", infos[1].Port)
 				}
 			},
 		},
@@ -665,8 +668,8 @@ func TestConvertToTargetInfos_EdgeCases(t *testing.T) {
 			if result[0].Host != "192.168.1.1" {
 				t.Errorf("Host = %q, 期望 '192.168.1.1'（空格已去除）", result[0].Host)
 			}
-			if result[0].Ports != "80" {
-				t.Errorf("Ports = %q, 期望 '80'（空格已去除）", result[0].Ports)
+			if result[0].Port != 80 {
+				t.Errorf("Ports = %q, 期望 '80'（空格已去除）", result[0].Port)
 			}
 		}
 	})
@@ -752,7 +755,7 @@ func TestConvertToTargetInfos_DeepCopy(t *testing.T) {
 
 	t.Run("Infostr深拷贝验证", func(t *testing.T) {
 		baseInfo := common.HostInfo{
-			Infostr: []string{"info1", "info2"},
+			Info: []string{"info1", "info2"},
 		}
 
 		// 转换两个目标
@@ -766,29 +769,29 @@ func TestConvertToTargetInfos_DeepCopy(t *testing.T) {
 		}
 
 		// 验证初始状态：两个target的Infostr应该相等但不共享底层数组
-		if len(result[0].Infostr) != 2 || len(result[1].Infostr) != 2 {
+		if len(result[0].Info) != 2 || len(result[1].Info) != 2 {
 			t.Error("Infostr应被正确复制")
 		}
 
 		// 关键测试：修改第一个target的Infostr
-		result[0].Infostr = append(result[0].Infostr, "modified")
+		result[0].Info = append(result[0].Info, "modified")
 
 		// 验证第二个target的Infostr未被影响（深拷贝成功）
-		if len(result[1].Infostr) != 2 {
-			t.Errorf("深拷贝失败: result[1].Infostr长度 = %d, 期望 2 (不应受result[0]影响)",
-				len(result[1].Infostr))
+		if len(result[1].Info) != 2 {
+			t.Errorf("深拷贝失败: result[1].Info长度 = %d, 期望 2 (不应受result[0]影响)",
+				len(result[1].Info))
 		}
 
 		// 验证baseInfo的Infostr也未被影响
-		if len(baseInfo.Infostr) != 2 {
-			t.Errorf("深拷贝失败: baseInfo.Infostr长度 = %d, 期望 2 (不应受修改影响)",
-				len(baseInfo.Infostr))
+		if len(baseInfo.Info) != 2 {
+			t.Errorf("深拷贝失败: baseInfo.Info长度 = %d, 期望 2 (不应受修改影响)",
+				len(baseInfo.Info))
 		}
 	})
 
 	t.Run("空Infostr不panic", func(t *testing.T) {
 		baseInfo := common.HostInfo{
-			Infostr: nil,
+			Info: nil,
 		}
 
 		result := strategy.convertToTargetInfos(
@@ -801,14 +804,14 @@ func TestConvertToTargetInfos_DeepCopy(t *testing.T) {
 		}
 
 		// 验证不会panic
-		if result[0].Infostr != nil {
+		if result[0].Info != nil {
 			t.Error("nil Infostr应保持nil")
 		}
 	})
 
 	t.Run("空slice不分配内存", func(t *testing.T) {
 		baseInfo := common.HostInfo{
-			Infostr: []string{},
+			Info: []string{},
 		}
 
 		result := strategy.convertToTargetInfos(

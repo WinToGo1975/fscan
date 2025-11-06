@@ -142,7 +142,7 @@ func (p *MySQLPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResu
 
 // testCredentialsConcurrently 并发测试多个凭据
 func (p *MySQLPlugin) testCredentialsConcurrently(ctx context.Context, info *common.HostInfo, credentials []Credential) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// 使用ModuleThreadNum控制并发度
 	concurrency := common.ModuleThreadNum
@@ -279,11 +279,11 @@ func (p *MySQLPlugin) testCredentialsConcurrently(ctx context.Context, info *com
 
 // testCredential 测试单个凭据 - 返回测试结果包含错误分类
 func (p *MySQLPlugin) testCredential(ctx context.Context, info *common.HostInfo, cred Credential) *MySQLTestResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// 建立MySQL连接
 	connStr := fmt.Sprintf("%s:%s@tcp(%s:%s)/mysql?charset=utf8&timeout=%ds",
-		cred.Username, cred.Password, info.Host, info.Ports, common.Timeout)
+		cred.Username, cred.Password, info.Host, info.Port, common.Timeout)
 
 	db, err := sql.Open("mysql", connStr)
 	if err != nil {
@@ -331,7 +331,7 @@ func (p *MySQLPlugin) testCredential(ctx context.Context, info *common.HostInfo,
 }
 
 func (p *MySQLPlugin) identifyService(info *common.HostInfo) *ScanResult {
-	target := fmt.Sprintf("%s:%s", info.Host, info.Ports)
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	conn, err := common.SafeTCPDial(target, time.Duration(common.Timeout)*time.Second)
 	if err != nil {
