@@ -1,3 +1,5 @@
+//go:build plugin_elasticsearch || !plugin_selective
+
 package services
 
 import (

@@ -1,3 +1,5 @@
+//go:build plugin_ftp || !plugin_selective
+
 package services
 
 import (

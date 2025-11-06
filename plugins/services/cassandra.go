@@ -1,3 +1,5 @@
+//go:build plugin_cassandra || !plugin_selective
+
 package services
 
 import (

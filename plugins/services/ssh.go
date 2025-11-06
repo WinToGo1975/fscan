@@ -1,3 +1,5 @@
+//go:build plugin_ssh || !plugin_selective
+
 package services
 
 import (

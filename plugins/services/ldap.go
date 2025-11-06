@@ -1,3 +1,5 @@
+//go:build plugin_ldap || !plugin_selective
+
 package services
 
 import (

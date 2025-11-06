@@ -1,3 +1,5 @@
+//go:build plugin_oracle || !plugin_selective
+
 package services
 
 import (

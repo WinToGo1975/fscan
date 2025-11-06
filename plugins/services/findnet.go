@@ -1,3 +1,5 @@
+//go:build plugin_findnet || !plugin_selective
+
 package services
 
 import (

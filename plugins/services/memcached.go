@@ -1,3 +1,5 @@
+//go:build plugin_memcached || !plugin_selective
+
 package services
 
 import (

@@ -1,3 +1,5 @@
+//go:build plugin_ms17010 || !plugin_selective
+
 package services
 
 import (

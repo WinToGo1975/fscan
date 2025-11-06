@@ -1,3 +1,5 @@
+//go:build plugin_redis || !plugin_selective
+
 package services
 
 import (

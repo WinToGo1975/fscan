@@ -1,3 +1,5 @@
+//go:build plugin_telnet || !plugin_selective
+
 package services
 
 import (

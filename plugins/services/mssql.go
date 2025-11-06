@@ -1,3 +1,5 @@
+//go:build plugin_mssql || !plugin_selective
+
 package services
 
 import (

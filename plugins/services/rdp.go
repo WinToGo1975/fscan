@@ -1,3 +1,5 @@
+//go:build plugin_rdp || !plugin_selective
+
 package services
 
 import (

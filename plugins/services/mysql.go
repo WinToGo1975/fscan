@@ -1,3 +1,5 @@
+//go:build plugin_mysql || !plugin_selective
+
 package services
 
 import (

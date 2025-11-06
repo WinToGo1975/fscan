@@ -1,3 +1,5 @@
+//go:build plugin_rabbitmq || !plugin_selective
+
 package services
 
 import (

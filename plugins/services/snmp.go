@@ -1,3 +1,5 @@
+//go:build plugin_snmp || !plugin_selective
+
 package services
 
 import (

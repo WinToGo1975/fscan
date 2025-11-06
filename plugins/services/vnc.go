@@ -1,3 +1,5 @@
+//go:build plugin_vnc || !plugin_selective
+
 package services
 
 import (

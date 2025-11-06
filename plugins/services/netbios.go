@@ -1,3 +1,5 @@
+//go:build plugin_netbios || !plugin_selective
+
 package services
 
 import (

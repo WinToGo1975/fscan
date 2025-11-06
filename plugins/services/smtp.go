@@ -1,3 +1,5 @@
+//go:build plugin_smtp || !plugin_selective
+
 package services
 
 import (

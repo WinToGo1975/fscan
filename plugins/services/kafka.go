@@ -1,3 +1,5 @@
+//go:build plugin_kafka || !plugin_selective
+
 package services
 
 import (

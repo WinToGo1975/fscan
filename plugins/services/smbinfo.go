@@ -1,3 +1,5 @@
+//go:build plugin_smbinfo || !plugin_selective
+
 package services
 
 import (

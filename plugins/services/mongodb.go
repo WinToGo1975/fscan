@@ -1,3 +1,5 @@
+//go:build plugin_mongodb || !plugin_selective
+
 package services
 
 import (

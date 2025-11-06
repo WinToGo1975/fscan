@@ -1,3 +1,5 @@
+//go:build plugin_rsync || !plugin_selective
+
 package services
 
 import (

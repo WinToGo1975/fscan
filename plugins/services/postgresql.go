@@ -1,3 +1,5 @@
+//go:build plugin_postgresql || !plugin_selective
+
 package services
 
 import (

@@ -1,3 +1,5 @@
+//go:build plugin_neo4j || !plugin_selective
+
 package services
 
 import (

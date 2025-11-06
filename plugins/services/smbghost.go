@@ -1,3 +1,5 @@
+//go:build plugin_smbghost || !plugin_selective
+
 package services
 
 import (
