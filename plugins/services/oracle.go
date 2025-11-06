@@ -600,7 +600,7 @@ func (p *OraclePlugin) testUnauthorizedAccess(ctx context.Context, info *common.
 	}
 	defer func() { _ = conn.Close() }()
 	common.LogDebug(fmt.Sprintf("Oracle TCP连接成功: %s", target))
-	common.LogDebug(fmt.Sprintf("Oracle检测到Oracle服务在端口%s上运行", info.Port))
+	common.LogDebug(fmt.Sprintf("Oracle检测到Oracle服务在端口%d上运行", info.Port))
 
 	// 使用go-ora驱动进行实际的未授权访问检测
 	common.LogDebug(fmt.Sprintf("Oracle开始真实未授权访问检测: %s", target))

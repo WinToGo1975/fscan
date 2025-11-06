@@ -126,7 +126,7 @@ func (p *SSHPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult
 	// 如果指定了SSH密钥，优先使用密钥认证
 	if common.SshKeyPath != "" {
 		if result := p.scanWithKey(ctx, info); result != nil && result.Success {
-			common.LogSuccess(i18n.GetTextF("ssh_key_auth_success", target, result.Username))  //nolint:govet
+			common.LogSuccess(i18n.GetTextF("ssh_key_auth_success", target, result.Username))  //nolint:govet,printf
 			return result
 		}
 	}
@@ -158,7 +158,7 @@ func (p *SSHPlugin) scanWithKey(ctx context.Context, info *common.HostInfo) *Sca
 	// 读取私钥文件
 	keyData, err := os.ReadFile(common.SshKeyPath)
 	if err != nil {
-		common.LogError(i18n.GetTextF("ssh_key_read_failed", err))  //nolint:govet
+		common.LogError(i18n.GetTextF("ssh_key_read_failed", err))  //nolint:govet,printf
 		return nil
 	}
 
@@ -246,7 +246,7 @@ func (p *SSHPlugin) testCredentialsConcurrently(ctx context.Context, info *commo
 
 						common.LogDebug(fmt.Sprintf("SSH认证成功: %s %s:%s", target, cred.Username, cred.Password))
 						// 记录成功发现弱密码
-						common.LogSuccess(i18n.GetTextF("ssh_pwd_auth_success", target, cred.Username, cred.Password))  //nolint:govet
+						common.LogSuccess(i18n.GetTextF("ssh_pwd_auth_success", target, cred.Username, cred.Password))  //nolint:govet,printf
 
 						resultChan <- &ScanResult{
 							Success:  true,
@@ -433,7 +433,7 @@ func (p *SSHPlugin) identifyService(info *common.HostInfo) *ScanResult {
 
 	// 读取SSH Banner
 	if banner := p.readSSHBanner(conn); banner != "" {
-		common.LogSuccess(i18n.GetTextF("ssh_service_identified", target, banner))  //nolint:govet
+		common.LogSuccess(i18n.GetTextF("ssh_service_identified", target, banner))  //nolint:govet,printf
 		return &ScanResult{
 			Success: true,
 			Service: "ssh",

@@ -121,25 +121,25 @@ func (p *VNCPlugin) Name() string {
 }
 
 func (p *VNCPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
-	common.LogDebug(fmt.Sprintf("VNC扫描开始: %s:%s", info.Host, info.Port))
+	common.LogDebug(fmt.Sprintf("VNC扫描开始: %s:%d", info.Host, info.Port))
 
 	// 1. 检查未授权访问
-	common.LogDebug(fmt.Sprintf("VNC开始检查未授权访问: %s:%s", info.Host, info.Port))
+	common.LogDebug(fmt.Sprintf("VNC开始检查未授权访问: %s:%d", info.Host, info.Port))
 	result := p.testUnauthAccess(ctx, info)
 	if result != nil && result.Success {
-		common.LogDebug(fmt.Sprintf("VNC未授权访问检测成功: %s:%s", info.Host, info.Port))
+		common.LogDebug(fmt.Sprintf("VNC未授权访问检测成功: %s:%d", info.Host, info.Port))
 		return result
 	}
 
 	// 2. 进行暴力破解
-	common.LogDebug(fmt.Sprintf("VNC开始暴力破解: %s:%s", info.Host, info.Port))
+	common.LogDebug(fmt.Sprintf("VNC开始暴力破解: %s:%d", info.Host, info.Port))
 	result = p.bruteForce(ctx, info)
 	if result != nil && result.Success {
-		common.LogDebug(fmt.Sprintf("VNC暴力破解成功: %s:%s", info.Host, info.Port))
+		common.LogDebug(fmt.Sprintf("VNC暴力破解成功: %s:%d", info.Host, info.Port))
 		return result
 	}
 
-	common.LogDebug(fmt.Sprintf("VNC扫描完成: %s:%s", info.Host, info.Port))
+	common.LogDebug(fmt.Sprintf("VNC扫描完成: %s:%d", info.Host, info.Port))
 	return nil
 }
 

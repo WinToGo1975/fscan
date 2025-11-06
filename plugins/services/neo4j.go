@@ -312,7 +312,7 @@ func (p *Neo4jPlugin) testUnauthorizedAccess(ctx context.Context, info *common.H
 
 	common.LogDebug(fmt.Sprintf("Neo4j开始未授权访问检测: %s", target))
 
-	baseURL := fmt.Sprintf("http://%s:%s", info.Host, info.Port)
+	baseURL := fmt.Sprintf("http://%s:%d", info.Host, info.Port)
 
 	client := &http.Client{
 		Timeout: time.Duration(common.Timeout) * time.Second,
@@ -356,7 +356,7 @@ func (p *Neo4jPlugin) testCredential(ctx context.Context, info *common.HostInfo,
 
 	common.LogDebug(fmt.Sprintf("Neo4j开始连接: %s %s:%s", target, cred.Username, cred.Password))
 
-	baseURL := fmt.Sprintf("http://%s:%s", info.Host, info.Port)
+	baseURL := fmt.Sprintf("http://%s:%d", info.Host, info.Port)
 
 	client := &http.Client{
 		Timeout: time.Duration(common.Timeout) * time.Second,
@@ -425,7 +425,7 @@ func (p *Neo4jPlugin) identifyService(ctx context.Context, info *common.HostInfo
 
 	common.LogDebug(fmt.Sprintf("Neo4j开始服务识别: %s", target))
 
-	baseURL := fmt.Sprintf("http://%s:%s", info.Host, info.Port)
+	baseURL := fmt.Sprintf("http://%s:%d", info.Host, info.Port)
 
 	client := &http.Client{
 		Timeout: time.Duration(common.Timeout) * time.Second,

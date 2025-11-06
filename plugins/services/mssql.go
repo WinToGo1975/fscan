@@ -303,7 +303,7 @@ func (p *MSSQLPlugin) testCredential(ctx context.Context, info *common.HostInfo,
 
 	common.LogDebug(fmt.Sprintf("MSSQL开始连接: %s %s:%s", target, cred.Username, cred.Password))
 
-	connStr := fmt.Sprintf("server=%s;user id=%s;password=%s;port=%s;database=master;connection timeout=%d",
+	connStr := fmt.Sprintf("server=%s;user id=%s;password=%s;port=%d;database=master;connection timeout=%d",
 		info.Host, cred.Username, cred.Password, info.Port, common.Timeout)
 
 	common.LogDebug(fmt.Sprintf("MSSQL尝试打开数据库连接: %s", target))
@@ -356,7 +356,7 @@ func (p *MSSQLPlugin) identifyService(ctx context.Context, info *common.HostInfo
 
 	common.LogDebug(fmt.Sprintf("MSSQL开始服务识别: %s", target))
 
-	connStr := fmt.Sprintf("server=%s;user id=invalid;password=invalid;port=%s;database=master;connection timeout=%d",
+	connStr := fmt.Sprintf("server=%s;user id=invalid;password=invalid;port=%d;database=master;connection timeout=%d",
 		info.Host, info.Port, common.Timeout)
 
 	common.LogDebug(fmt.Sprintf("MSSQL使用无效凭据进行服务识别: %s", target))

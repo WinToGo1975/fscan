@@ -382,7 +382,7 @@ func (p *SmbPlugin) Scan(ctx context.Context, info *common.HostInfo) *plugins.Re
 
 	// 检查端口
 	if info.Port != 445 {
-		common.LogDebug(fmt.Sprintf("SMB插件仅支持445端口，当前端口: %s", info.Port))
+		common.LogDebug(fmt.Sprintf("SMB插件仅支持445端口，当前端口: %d", info.Port))
 		return &ScanResult{
 			Success: false,
 			Service: "smb",

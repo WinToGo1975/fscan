@@ -464,17 +464,17 @@ func (p *MongoDBPlugin) testCredential(ctx context.Context, info *common.HostInf
 	// 构建MongoDB连接URI
 	var uri string
 	if cred.Username != "" && cred.Password != "" {
-		uri = fmt.Sprintf("mongodb://%s:%s@%s:%s/?connectTimeoutMS=%d000&serverSelectionTimeoutMS=%d000",
+		uri = fmt.Sprintf("mongodb://%s:%s@%s:%d/?connectTimeoutMS=%d000&serverSelectionTimeoutMS=%d000",
 			cred.Username, cred.Password, info.Host, info.Port, common.Timeout, common.Timeout)
 		common.LogDebug(fmt.Sprintf("MongoDB使用认证连接URI: %s", target))
 	} else if cred.Username != "" {
 		// 对于有用户名但密码为空的情况，仍然尝试认证
-		uri = fmt.Sprintf("mongodb://%s:@%s:%s/?connectTimeoutMS=%d000&serverSelectionTimeoutMS=%d000",
+		uri = fmt.Sprintf("mongodb://%s:@%s:%d/?connectTimeoutMS=%d000&serverSelectionTimeoutMS=%d000",
 			cred.Username, info.Host, info.Port, common.Timeout, common.Timeout)
 		common.LogDebug(fmt.Sprintf("MongoDB使用空密码认证URI: %s", target))
 	} else {
 		// 无用户名的情况，尝试无认证连接
-		uri = fmt.Sprintf("mongodb://%s:%s/?connectTimeoutMS=%d000&serverSelectionTimeoutMS=%d000",
+		uri = fmt.Sprintf("mongodb://%s:%d/?connectTimeoutMS=%d000&serverSelectionTimeoutMS=%d000",
 			info.Host, info.Port, common.Timeout, common.Timeout)
 		common.LogDebug(fmt.Sprintf("MongoDB使用无认证连接URI: %s", target))
 	}

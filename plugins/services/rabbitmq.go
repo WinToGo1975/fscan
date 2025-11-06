@@ -458,7 +458,7 @@ func (p *RabbitMQPlugin) testCredentialHTTP(ctx context.Context, info *common.Ho
 
 	common.LogDebug(fmt.Sprintf("RabbitMQ开始HTTP连接: %s %s:%s", target, cred.Username, cred.Password))
 
-	baseURL := fmt.Sprintf("http://%s:%s", info.Host, info.Port)
+	baseURL := fmt.Sprintf("http://%s:%d", info.Host, info.Port)
 
 	client := &http.Client{
 		Timeout: time.Duration(common.Timeout) * time.Second,
@@ -525,7 +525,7 @@ func (p *RabbitMQPlugin) testUnauthorizedAccess(ctx context.Context, info *commo
 
 	common.LogDebug(fmt.Sprintf("RabbitMQ开始未授权访问检测: %s", target))
 
-	baseURL := fmt.Sprintf("http://%s:%s", info.Host, info.Port)
+	baseURL := fmt.Sprintf("http://%s:%d", info.Host, info.Port)
 
 	client := &http.Client{
 		Timeout: time.Duration(common.Timeout) * time.Second,
@@ -637,7 +637,7 @@ func (p *RabbitMQPlugin) testManagementInterface(ctx context.Context, info *comm
 
 	common.LogDebug(fmt.Sprintf("RabbitMQ开始管理界面检测: %s", target))
 
-	baseURL := fmt.Sprintf("http://%s:%s", info.Host, info.Port)
+	baseURL := fmt.Sprintf("http://%s:%d", info.Host, info.Port)
 	common.LogDebug(fmt.Sprintf("RabbitMQ访问管理界面URL: %s", baseURL))
 
 	client := &http.Client{

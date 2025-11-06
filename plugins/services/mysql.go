@@ -282,7 +282,7 @@ func (p *MySQLPlugin) testCredential(ctx context.Context, info *common.HostInfo,
 	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// 建立MySQL连接
-	connStr := fmt.Sprintf("%s:%s@tcp(%s:%s)/mysql?charset=utf8&timeout=%ds",
+	connStr := fmt.Sprintf("%s:%s@tcp(%s:%d)/mysql?charset=utf8&timeout=%ds",
 		cred.Username, cred.Password, info.Host, info.Port, common.Timeout)
 
 	db, err := sql.Open("mysql", connStr)
