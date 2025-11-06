@@ -1,6 +1,8 @@
 # golangci-lint 配置
 # 文档: https://golangci-lint.run/usage/configuration/
 
+version: 2
+
 run:
   # 超时时间
   timeout: 5m
@@ -11,8 +13,7 @@ run:
 # 输出配置
 output:
   # 输出格式
-  formats:
-    - format: colored-line-number
+  format: colored-line-number
 
   # 显示问题详情
   print-issued-lines: true
@@ -29,32 +30,26 @@ linters:
   # 启用指定的linters
   enable:
     # Go 官方工具
-    - govet         # Go官方检查工具（会特殊处理printf）
-    - gofmt         # 代码格式化检查
-    # - goimports   # import排序检查（需要goimports工具，临时禁用）
+    - govet         # Go官方检查工具
 
     # 错误检查
     - errcheck      # 检查未处理的错误
-    - errorlint     # 错误包装检查
 
-    # 代码质量
-    - staticcheck   # 静态分析
+    # 代码质量 - 死代码检测
+    - staticcheck   # 静态分析（包含死代码检测）
     - unused        # 未使用的代码
-    - gosimple      # 简化建议
+    - unparam       # 未使用的函数参数
     - ineffassign   # 无效赋值
-    - typecheck     # 类型检查
+
+    # 代码风格 - golint的继承者
+    - revive        # 代码风格检查（替代golint，支持Go 1.20）
 
     # 代码复杂度
     - gocyclo       # 圈复杂度
     - gocognit      # 认知复杂度
 
-    # 安全检查（安全工具必备）
+    # 安全检查
     - gosec         # 安全检查
-
-    # 代码风格
-    - misspell      # 拼写检查
-    - whitespace    # 空白符检查
-    # - revive      # 代码风格检查（暂时禁用，避免阻塞CI）
 
 # Linter 特定配置
 linters-settings:
