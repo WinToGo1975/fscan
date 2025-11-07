@@ -1,19 +1,18 @@
 package core
 
 import (
-	"context"
 	"fmt"
+	"math"
 	"net"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
 
+	"github.com/panjf2000/ants/v2"
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/common/output"
 	"github.com/shadow1ng/fscan/common/parsers"
-	"golang.org/x/sync/errgroup"
-	"golang.org/x/sync/semaphore"
 )
 
 // resultCollector 结果收集器，用于并发安全地收集扫描结果
@@ -37,6 +36,13 @@ func (c *resultCollector) GetAll() []string {
 	copy(result, c.addrs)
 	c.mu.Unlock()
 	return result
+}
+
+// scanTask 扫描任务信息
+type scanTask struct {
+	host string
+	port int
+	addr string
 }
 
 // failedPortInfo 失败端口信息
@@ -80,6 +86,28 @@ func (f *failedPortCollector) Count() int {
 	return count
 }
 
+// estimateScanTime 估算扫描时间
+// 参数: totalTasks - 总任务数, threads - 线程数, timeout - 超时时间(秒)
+// 返回: 估算的扫描时间(秒)
+func estimateScanTime(totalTasks int, threads int, timeout int64) int64 {
+	if totalTasks == 0 || threads == 0 {
+		return 0
+	}
+
+	// 假设约50%的端口会快速返回关闭状态（平均耗时 timeout/4）
+	// 约50%的端口需要完整超时（耗时 timeout）
+	// 因此平均每个任务耗时 = timeout * 0.5 * (0.25 + 1.0) = timeout * 0.625
+	avgTaskTime := float64(timeout) * 0.625
+
+	// 计算需要多少批次（向上取整）
+	parallelBatches := math.Ceil(float64(totalTasks) / float64(threads))
+
+	// 总时间 = 批次数 × 平均任务时间
+	estimatedSeconds := int64(parallelBatches * avgTaskTime)
+
+	return estimatedSeconds
+}
+
 // EnhancedPortScan 高性能端口扫描函数
 func EnhancedPortScan(hosts []string, ports string, timeout int64) []string {
 	// 解析端口和排除端口
@@ -106,6 +134,13 @@ func EnhancedPortScan(hosts []string, ports string, timeout int64) []string {
 	}
 	totalTasks := len(hosts) * validPortCount
 
+	// 估算并显示扫描时间
+	if totalTasks > 0 {
+		estimatedTime := estimateScanTime(totalTasks, common.ThreadNum, timeout)
+		common.LogBase(fmt.Sprintf("开始端口扫描，共 %d 个任务，预计耗时 %d 秒（%d 分钟）",
+			totalTasks, estimatedTime, estimatedTime/60))
+	}
+
 	// 初始化端口扫描进度条
 	if totalTasks > 0 && common.ShowProgress {
 		description := fmt.Sprintf("端口扫描中（%d线程）", common.ThreadNum)
@@ -113,19 +148,28 @@ func EnhancedPortScan(hosts []string, ports string, timeout int64) []string {
 	}
 
 	// 初始化并发控制
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
 	to := time.Duration(timeout) * time.Second
-	sem := semaphore.NewWeighted(int64(common.ThreadNum))
 	var count int64
 	collector := &resultCollector{}
 	failedCollector := &failedPortCollector{}
-	g, ctx := errgroup.WithContext(ctx)
+	var wg sync.WaitGroup
 
-	// 调度并发扫描任务
-	schedulePortScans(hosts, portList, exclude, ctx, sem, g, to, &count, collector, failedCollector)
+	// 创建 ants goroutine 池
+	pool, err := ants.NewPoolWithFunc(common.ThreadNum, func(task interface{}) {
+		defer wg.Done()
+		taskInfo := task.(scanTask)
+		scanSinglePort(taskInfo.host, taskInfo.port, taskInfo.addr, to, &count, collector, failedCollector)
+		// 更新端口扫描进度
+		common.UpdateProgressBar(1)
+	}, ants.WithPreAlloc(true))
+	if err != nil {
+		common.LogError(fmt.Sprintf("创建线程池失败: %v", err))
+		return nil
+	}
+	defer pool.Release()
 
-	_ = g.Wait()
+	// 根据配置选择扫描顺序：端口喷洒 vs IP优先
+	schedulePortScansWithPool(hosts, portList, exclude, pool, &wg, common.PortSpray)
 
 	// 收集结果
 	aliveAddrs := collector.GetAll()
@@ -161,36 +205,54 @@ func EnhancedPortScan(hosts []string, ports string, timeout int64) []string {
 	return aliveAddrs
 }
 
-// schedulePortScans 调度端口扫描任务到goroutine池
-// 提取此函数可以正确处理context取消：使用return而非break退出双重循环
-func schedulePortScans(hosts []string, portList []int, exclude map[int]struct{},
-	ctx context.Context, sem *semaphore.Weighted, g *errgroup.Group,
-	to time.Duration, count *int64, collector *resultCollector, failedCollector *failedPortCollector) {
+// schedulePortScansWithPool 使用 ants.Pool 调度端口扫描任务
+// 支持两种扫描顺序：IP优先（默认）和 端口喷洒（portSpray=true）
+func schedulePortScansWithPool(hosts []string, portList []int, exclude map[int]struct{},
+	pool *ants.PoolWithFunc, wg *sync.WaitGroup, portSpray bool) {
 
-	for _, host := range hosts {
+	if portSpray {
+		// 端口喷洒模式：Port1全部IP → Port2全部IP → ...
+		// 优势：流量均匀分布，避免单IP限速，更快发现常见开放端口
 		for _, port := range portList {
 			if _, excluded := exclude[port]; excluded {
 				continue
 			}
 
-			host, port := host, port // 捕获循环变量
-			addr := fmt.Sprintf("%s:%d", host, port)
+			for _, host := range hosts {
+				addr := fmt.Sprintf("%s:%d", host, port)
+				task := scanTask{
+					host: host,
+					port: port,
+					addr: addr,
+				}
 
-			if err := sem.Acquire(ctx, 1); err != nil {
-				return // 正确退出：context取消时立即返回，不再调度新任务
+				wg.Add(1)
+				_ = pool.Invoke(task)
 			}
+		}
+	} else {
+		// IP优先模式：IP1全部端口 → IP2全部端口 → ...（默认行为）
+		for _, host := range hosts {
+			for _, port := range portList {
+				if _, excluded := exclude[port]; excluded {
+					continue
+				}
 
-			g.Go(func() error {
-				defer func() {
-					sem.Release(1)
-					// 更新端口扫描进度
-					common.UpdateProgressBar(1)
-				}()
+				addr := fmt.Sprintf("%s:%d", host, port)
+				task := scanTask{
+					host: host,
+					port: port,
+					addr: addr,
+				}
 
-				return scanSinglePort(host, port, addr, to, count, collector, failedCollector)
-			})
+				wg.Add(1)
+				_ = pool.Invoke(task)
+			}
 		}
 	}
+
+	// 等待所有任务完成
+	wg.Wait()
 }
 
 // connectWithRetry 带重试的TCP连接 - 只对资源耗尽错误重试
@@ -289,7 +351,7 @@ func buildServiceLogMessage(addr string, serviceInfo *ServiceInfo, isWeb bool) s
 }
 
 // scanSinglePort 扫描单个端口并进行服务识别
-func scanSinglePort(host string, port int, addr string, timeout time.Duration, count *int64, collector *resultCollector, failedCollector *failedPortCollector) error {
+func scanSinglePort(host string, port int, addr string, timeout time.Duration, count *int64, collector *resultCollector, failedCollector *failedPortCollector) {
 	// 连接测试 - 带智能重试机制
 	conn, err := connectWithRetry(addr, timeout, 3)
 
@@ -302,7 +364,7 @@ func scanSinglePort(host string, port int, addr string, timeout time.Duration, c
 			// 超时也可能是网络抖动，值得重试
 			failedCollector.Add(host, port, addr)
 		}
-		return nil
+		return
 	}
 	defer func() { _ = conn.Close() }()
 
@@ -371,8 +433,6 @@ func scanSinglePort(host string, port int, addr string, timeout time.Duration, c
 			common.LogInfo("端口开放 " + addr)
 		}
 	}
-
-	return nil
 }
 
 // tryHTTPFallbackDetection 尝试HTTP回退探测，返回是否成功识别为HTTP服务
@@ -409,6 +469,167 @@ func tryHTTPFallbackDetection(host string, port int, addr string) bool {
 
 	common.LogInfo("端口开放 " + addr + " [http](HTTP探测)")
 	return true
+}
+
+// SmartPortScan 启发式大网段扫描（适用于/16或/24网段）
+// 第一阶段：稀疏探测（只探测部分IP和端口）
+// 第二阶段：对存活网段进行全量扫描
+func SmartPortScan(cidrStr string, ports string, timeout int64) []string {
+	if common.NoSmartScan {
+		// 用户明确禁用智能扫描，回退到标准扫描
+		common.LogDebug("智能扫描已禁用（-no-smart），使用标准扫描模式")
+		// 需要先解析CIDR为IP列表
+		hosts, err := parsers.ParseIP(cidrStr, "")
+		if err != nil {
+			common.LogError(fmt.Sprintf("解析目标 %s 失败: %v", cidrStr, err))
+			return nil
+		}
+		return EnhancedPortScan(hosts, ports, timeout)
+	}
+
+	common.LogBase(fmt.Sprintf("启动智能扫描模式: %s", cidrStr))
+
+	// 解析CIDR
+	_, ipNet, err := net.ParseCIDR(cidrStr)
+	if err != nil {
+		common.LogError(fmt.Sprintf("无效的CIDR: %s", cidrStr))
+		return nil
+	}
+
+	// 判断网段大小
+	ones, bits := ipNet.Mask.Size()
+	if bits == 32 && ones > 24 {
+		// 小于/24的网段（如/25-/32），直接全量扫描
+		common.LogInfo("网段小于/24，使用标准扫描")
+		hosts, _ := parsers.ParseIP(cidrStr, "")
+		return EnhancedPortScan(hosts, ports, timeout)
+	}
+
+	common.LogInfo(fmt.Sprintf("启发式探测配置: 探测IP %v, 探测端口 %v",
+		common.SmartProbeIPs, common.SmartProbePorts))
+
+	// 第一阶段：稀疏探测
+	probeHosts := generateProbeHosts(ipNet, common.SmartProbeIPs)
+	common.LogBase(fmt.Sprintf("阶段1: 稀疏探测 %d 个IP", len(probeHosts)))
+
+	// 使用探测端口进行快速扫描
+	probePortsStr := formatPorts(common.SmartProbePorts)
+	aliveResults := EnhancedPortScan(probeHosts, probePortsStr, timeout)
+
+	if len(aliveResults) == 0 {
+		common.LogBase("稀疏探测未发现存活主机，跳过全量扫描")
+		return nil
+	}
+
+	// 分析存活的网段
+	aliveCIDRs := analyzeAliveNetworks(aliveResults, ones)
+	common.LogBase(fmt.Sprintf("发现 %d 个存活网段: %v", len(aliveCIDRs), aliveCIDRs))
+
+	// 第二阶段：对存活网段进行全量扫描
+	var allResults []string
+	for _, cidr := range aliveCIDRs {
+		common.LogInfo(fmt.Sprintf("阶段2: 全量扫描网段 %s", cidr))
+		hosts, err := parsers.ParseIP(cidr, "")
+		if err != nil {
+			common.LogError(fmt.Sprintf("解析网段 %s 失败: %v", cidr, err))
+			continue
+		}
+		results := EnhancedPortScan(hosts, ports, timeout)
+		allResults = append(allResults, results...)
+	}
+
+	common.LogBase(fmt.Sprintf("智能扫描完成，共发现 %d 个开放端口", len(allResults)))
+	return allResults
+}
+
+// generateProbeHosts 生成探测主机列表
+// 对每个/24网段，只探测指定的IP（如.1和.254）
+func generateProbeHosts(ipNet *net.IPNet, probeIPs []uint) []string {
+	var hosts []string
+
+	// 获取网段的起始IP
+	ip := make(net.IP, len(ipNet.IP))
+	copy(ip, ipNet.IP)
+
+	// 计算/24网段数量
+	ones, bits := ipNet.Mask.Size()
+	if bits != 32 {
+		return hosts // 只支持IPv4
+	}
+
+	if ones >= 24 {
+		// 单个/24或更小，直接探测指定IP
+		for _, lastOctet := range probeIPs {
+			probeIP := make(net.IP, len(ip))
+			copy(probeIP, ip)
+			probeIP[3] = byte(lastOctet)
+			if ipNet.Contains(probeIP) {
+				hosts = append(hosts, probeIP.String())
+			}
+		}
+	} else {
+		// 大于/24，需要遍历多个/24网段
+		// 计算有多少个/24
+		numC := 1 << (24 - ones)
+		for c := 0; c < numC; c++ {
+			// 为每个/24创建探测IP
+			for _, lastOctet := range probeIPs {
+				probeIP := make(net.IP, len(ip))
+				copy(probeIP, ip)
+				probeIP[2] = byte((int(ip[2]) + c) % 256)
+				probeIP[3] = byte(lastOctet)
+				if ipNet.Contains(probeIP) {
+					hosts = append(hosts, probeIP.String())
+				}
+			}
+		}
+	}
+
+	return hosts
+}
+
+// analyzeAliveNetworks 分析存活主机，返回存活的/24网段列表
+func analyzeAliveNetworks(aliveAddrs []string, maskBits int) []string {
+	networkSet := make(map[string]bool)
+
+	for _, addr := range aliveAddrs {
+		// 提取IP部分（去除端口）
+		parts := strings.Split(addr, ":")
+		if len(parts) < 1 {
+			continue
+		}
+		ip := net.ParseIP(parts[0])
+		if ip == nil {
+			continue
+		}
+
+		// 生成/24 CIDR
+		ip = ip.To4()
+		if ip == nil {
+			continue
+		}
+		network := fmt.Sprintf("%d.%d.%d.0/24", ip[0], ip[1], ip[2])
+		networkSet[network] = true
+	}
+
+	// 转换为切片
+	var cidrs []string
+	for cidr := range networkSet {
+		cidrs = append(cidrs, cidr)
+	}
+	return cidrs
+}
+
+// formatPorts 将端口列表格式化为字符串（逗号分隔）
+func formatPorts(ports []int) string {
+	if len(ports) == 0 {
+		return ""
+	}
+	var portStrs []string
+	for _, port := range ports {
+		portStrs = append(portStrs, fmt.Sprintf("%d", port))
+	}
+	return strings.Join(portStrs, ",")
 }
 
 // retryFailedPorts 对失败的端口进行二次扫描（低并发+长超时）

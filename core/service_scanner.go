@@ -2,6 +2,7 @@ package core
 
 import (
 	"fmt"
+	"net"
 	"strconv"
 	"strings"
 	"sync"
@@ -216,7 +217,12 @@ func (s *ServiceScanStrategy) LogVulnerabilityPluginInfo(targets []common.HostIn
 
 // discoverTargets 发现目标主机和端口
 func (s *ServiceScanStrategy) discoverTargets(hostInput string, baseInfo common.HostInfo) ([]common.HostInfo, error) {
-	// 解析目标主机
+	// 智能判断：如果是大CIDR且未禁用智能扫描，自动使用智能扫描
+	if s.shouldUseSmartScan(hostInput) {
+		return s.discoverTargetsWithSmartScan(hostInput, baseInfo)
+	}
+
+	// 标准流程：解析目标主机
 	hosts, err := parsers.ParseIP(hostInput, common.HostsFile, common.ExcludeHosts)
 	if err != nil {
 		return nil, fmt.Errorf("解析目标失败: %w", err)
@@ -343,4 +349,55 @@ func (s *ServiceScanStrategy) handleUDPPorts(hosts []string) []string {
 	}
 
 	return udpPorts
+}
+
+// =============================================================================
+// 智能扫描相关功能
+// =============================================================================
+
+// shouldUseSmartScan 判断是否应该使用智能扫描
+// 条件：1. 输入是 CIDR 格式  2. 网段 >= /24  3. 未禁用智能扫描
+func (s *ServiceScanStrategy) shouldUseSmartScan(hostInput string) bool {
+	// 如果用户明确禁用智能扫描，直接返回
+	if common.NoSmartScan {
+		return false
+	}
+
+	// 检查是否为 CIDR 格式
+	if !strings.Contains(hostInput, "/") {
+		return false
+	}
+
+	// 解析 CIDR
+	_, ipNet, err := net.ParseCIDR(hostInput)
+	if err != nil {
+		return false
+	}
+
+	// 判断网段大小：只对 >= /24 的网段使用智能扫描
+	ones, bits := ipNet.Mask.Size()
+	if bits != 32 {
+		return false // 只支持 IPv4
+	}
+
+	// /24 或更大的网段才使用智能扫描
+	// /24 = 256 IP，/23 = 512 IP，/16 = 65536 IP，/8 = 1677万 IP
+	return ones <= 24
+}
+
+// discoverTargetsWithSmartScan 使用智能扫描发现目标
+func (s *ServiceScanStrategy) discoverTargetsWithSmartScan(cidrStr string, baseInfo common.HostInfo) ([]common.HostInfo, error) {
+	common.LogInfo(fmt.Sprintf("检测到大网段 %s，自动启用智能扫描", cidrStr))
+
+	// 调用智能扫描
+	alivePorts := SmartPortScan(cidrStr, common.Ports, common.Timeout)
+
+	if len(alivePorts) == 0 {
+		common.LogBase("智能扫描未发现开放端口")
+		return nil, nil
+	}
+
+	// 转换为目标信息
+	targetInfos := s.convertToTargetInfos(alivePorts, baseInfo)
+	return targetInfos, nil
 }

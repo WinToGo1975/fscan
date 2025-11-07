@@ -56,6 +56,10 @@ var (
 	AliveOnly       bool                      // 仅存活检测
 	DisableBrute    bool                      // 禁用暴力破解
 	MaxRetries      int    = 3                // 最大重试次数
+	PortSpray       bool   = true             // 端口喷洒模式（端口优先遍历，默认启用）
+	NoSmartScan     bool   = false            // 禁用智能扫描（默认自动启用）
+	SmartProbeIPs   []uint                    // 启发式扫描探测IP列表（默认1,254）
+	SmartProbePorts []int                     // 启发式扫描探测端口列表（默认80,443,22）
 
 	// =============================================================================
 	// 认证相关配置
@@ -182,6 +186,14 @@ func InitGlobalConfig() {
 		Passwords = config.DefaultPasswords
 		PortMap = config.DefaultPortMap
 		DefaultMap = config.DefaultProbeMap
+
+		// 初始化启发式扫描默认值
+		if SmartProbeIPs == nil {
+			SmartProbeIPs = []uint{1, 254} // 默认探测每个C类网段的 .1 和 .254
+		}
+		if SmartProbePorts == nil {
+			SmartProbePorts = []int{80, 443, 22} // 默认探测常见端口
+		}
 	})
 }
 
