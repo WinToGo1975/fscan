@@ -213,8 +213,10 @@ func RunIcmp1(hostslist []string, conn *icmp.PacketConn, chanHosts chan string, 
 		}
 	}()
 
-	// 发送ICMP请求
+	// 发送ICMP请求（应用令牌桶限速）
+	limiter := common.GetICMPLimiter()
 	for _, host := range hostslist {
+		limiter.Wait(1) // 等待令牌，控制发包速率
 		dst, _ := net.ResolveIPAddr("ip", host)
 		IcmpByte := makemsg(host)
 		_, _ = conn.WriteTo(IcmpByte, dst)
@@ -260,6 +262,7 @@ func RunIcmp2(hostslist []string, chanHosts chan string) {
 
 	var wg sync.WaitGroup
 	limiter := make(chan struct{}, num)
+	rateLimiter := common.GetICMPLimiter() // 获取速率限制器
 
 	// 并发探测
 	for _, host := range hostslist {
@@ -272,6 +275,7 @@ func RunIcmp2(hostslist []string, chanHosts chan string) {
 				wg.Done()
 			}()
 
+			rateLimiter.Wait(1) // 等待令牌，控制发包速率
 			if icmpalive(host) {
 				select {
 				case chanHosts <- host:

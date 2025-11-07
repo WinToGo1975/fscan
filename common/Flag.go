@@ -224,6 +224,7 @@ func Flag(Info *HostInfo) {
 	// ═════════════════════════════════════════════════
 	flag.Int64Var(&PacketRateLimit, "rate", 0, i18n.GetText("flag_packet_rate_limit"))
 	flag.Int64Var(&MaxPacketCount, "maxpkts", 0, i18n.GetText("flag_max_packet_count"))
+	flag.Float64Var(&ICMPRate, "icmp-rate", 0.1, i18n.GetText("flag_icmp_rate"))
 
 	// ═════════════════════════════════════════════════
 	// 输出与显示控制参数

@@ -8,6 +8,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/juju/ratelimit"
 	"github.com/shadow1ng/fscan/common/config"
 )
 
@@ -82,6 +83,11 @@ var (
 	MaxRedirects    int    = 10 // HTTP最大重定向次数
 	PacketRateLimit int64  = 0  // 每分钟最大发包次数（0表示不限制）
 	MaxPacketCount  int64  = 0  // 整个程序最大发包总数（0表示不限制）
+
+	// ICMP 速率限制配置
+	ICMPRate     float64 = 0.1 // ICMP发包速率（相对于最大速率的比例，默认0.1）
+	icmpLimiter  *ratelimit.Bucket
+	icmpInitOnce sync.Once
 
 	// =============================================================================
 	// 文件路径
@@ -373,4 +379,41 @@ func WaitForPacketLimit() error {
 		// 短暂休眠后重试
 		time.Sleep(100 * time.Millisecond)
 	}
+}
+
+// =============================================================================
+// ICMP 速率限制功能
+// =============================================================================
+
+// GetICMPLimiter 获取 ICMP 令牌桶限速器（延迟初始化）
+func GetICMPLimiter() *ratelimit.Bucket {
+	icmpInitOnce.Do(func() {
+		// 参考 fscanx 实现：
+		// MaxRate = 1MB/s，PacketSize = 70 bytes
+		// PacketsPerSecond = MaxRate * ICMPRate / PacketSize
+		const (
+			maxRate    = 1.0 * 1024 * 1024 // 1MB/s 基准速率
+			packetSize = 70                // ICMP 包平均大小
+		)
+
+		// 计算每秒允许的包数量
+		adjustedRate := maxRate * ICMPRate
+		packetsPerSecond := adjustedRate / float64(packetSize)
+
+		// 计算填充间隔和桶容量
+		bucketLimit := int64(packetsPerSecond)
+		if bucketLimit < 1 {
+			bucketLimit = 1 // 最小容量为1
+		}
+
+		packetTime := time.Second / time.Duration(packetsPerSecond)
+
+		// 创建令牌桶：每隔 packetTime 填充 1 个令牌，桶容量为 bucketLimit
+		icmpLimiter = ratelimit.NewBucketWithQuantum(
+			packetTime,   // 填充间隔
+			bucketLimit,  // 桶容量
+			int64(1),     // 每次填充1个令牌
+		)
+	})
+	return icmpLimiter
 }

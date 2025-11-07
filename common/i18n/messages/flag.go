@@ -207,6 +207,10 @@ var FlagMessages = map[string]map[string]string{
 		LangZH: "整个程序最大发包总数 (0表示不限制)",
 		LangEN: "Maximum total packet count for entire program (0 means no limit)",
 	},
+	"flag_icmp_rate": {
+		LangZH: "ICMP发包速率 (相对于最大速率的比例，默认0.1，约1463 pps)",
+		LangEN: "ICMP packet rate (ratio to max rate, default 0.1, ~1463 pps)",
+	},
 	"flag_output_file": {
 		LangZH: "输出文件",
 		LangEN: "Output file",
