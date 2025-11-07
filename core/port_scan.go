@@ -29,6 +29,22 @@ func (c *resultCollector) Add(addr string) {
 	c.mu.Unlock()
 }
 
+// Remove 移除一个扫描结果（用于撤销误判的开放端口）
+func (c *resultCollector) Remove(addr string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	// 查找并移除匹配的地址
+	for i, a := range c.addrs {
+		if a == addr {
+			// 快速删除：将最后一个元素移到当前位置，然后截断
+			c.addrs[i] = c.addrs[len(c.addrs)-1]
+			c.addrs = c.addrs[:len(c.addrs)-1]
+			return
+		}
+	}
+}
+
 // GetAll 获取所有结果（返回副本，调用者可以安全修改）
 func (c *resultCollector) GetAll() []string {
 	c.mu.Lock()
@@ -371,16 +387,30 @@ func scanSinglePort(host string, port int, addr string, timeout time.Duration, c
 	// 记录开放端口（先记录到内存，延迟输出直到服务识别完成）
 	atomic.AddInt64(count, 1)
 	collector.Add(addr)
-	_ = common.SaveResult(&output.ScanResult{
+	portResult := &output.ScanResult{
 		Time:    time.Now(),
 		Type:    output.TypePort,
 		Target:  host,
 		Status:  "open",
 		Details: map[string]interface{}{"port": port},
-	})
+	}
+	_ = common.SaveResult(portResult)
 
 	// 智能服务识别：保持准确性，优化网络交互
-	serviceInfo, err := NewSmartPortInfoScanner(host, port, conn, timeout).SmartIdentify()
+	// 在代理模式下，通过实际数据交互验证端口是否真正开放
+	isOpen, serviceInfo, err := NewSmartPortInfoScanner(host, port, conn, timeout).SmartIdentify()
+
+	// 端口实际关闭（代理模式误报）
+	if !isOpen {
+		common.LogDebug(fmt.Sprintf("端口 %s 在代理模式下验证为关闭，撤销记录", addr))
+		// 撤销之前的记录
+		atomic.AddInt64(count, -1)
+		collector.Remove(addr)
+		// 注意：已保存的 portResult 无法撤销，但这是可接受的（日志完整性）
+		return
+	}
+
+	// 端口开放，处理服务识别结果
 	if err == nil {
 		// 构建结果详情
 		details := map[string]interface{}{"port": port, "service": serviceInfo.Name}
@@ -684,9 +714,9 @@ func retryFailedPorts(failedPorts []failedPortInfo, timeout time.Duration, concu
 
 			common.LogInfo(fmt.Sprintf("二次扫描成功 %s [已恢复]", info.Addr))
 
-			// 尝试服务识别
-			serviceInfo, err := NewSmartPortInfoScanner(info.Host, info.Port, conn, timeout).SmartIdentify()
-			if err == nil && serviceInfo.Name != "unknown" {
+			// 尝试服务识别（二次扫描不需要验证端口开放状态）
+			isOpen, serviceInfo, err := NewSmartPortInfoScanner(info.Host, info.Port, conn, timeout).SmartIdentify()
+			if isOpen && err == nil && serviceInfo.Name != "unknown" {
 				details := map[string]interface{}{
 					"port":      info.Port,
 					"service":   serviceInfo.Name,

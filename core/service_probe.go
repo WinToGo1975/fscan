@@ -12,6 +12,24 @@ import (
 	"github.com/shadow1ng/fscan/core/portfinger"
 )
 
+// 端口分类配置 - 参考 gonmap 的智能探测策略
+var (
+	// bypassHTTPPorts 跳过HTTP探测的端口（数据库、SMB等专用协议端口）
+	// 对这些端口先使用专用探测器，而不是HTTP GET
+	bypassHTTPPorts = []int{
+		161, 137, 139, 135, 389, 443, 445, 548, // SMB, LDAP, HTTPS
+		1433, 1521, 3306, 5432, 27017, 27018, // 数据库
+		6379, 1883, 9042, 9092, 11211, // Redis, MQTT, Cassandra, Kafka, Memcached
+		3389, 5900, // RDP, VNC
+	}
+
+	// sslPorts 需要SSL/TLS探测的端口
+	sslPorts = []int{
+		443, 444, 465, 563, 636, 989, 990, 992, 993, 994, 995, // 标准SSL端口
+		2376, 3269, 5986, 8443, 7443, 9443, // Docker, LDAPS, WinRM-HTTPS, 常见HTTPS端口
+	}
+)
+
 // PortFinger类型别名 - 简化引用
 type (
 	Probe = portfinger.Probe
@@ -88,95 +106,234 @@ func NewSmartPortInfoScanner(addr string, port int, conn net.Conn, timeout time.
 }
 
 // SmartIdentify 智能服务识别：Banner优先 + 优化的探测策略
-func (s *SmartPortInfoScanner) SmartIdentify() (*ServiceInfo, error) {
+// 返回值: (端口是否开放, 服务信息, 错误)
+// 在代理模式下，通过实际数据交互验证端口是否真正开放
+func (s *SmartPortInfoScanner) SmartIdentify() (bool, *ServiceInfo, error) {
 	common.LogDebug(fmt.Sprintf("开始智能识别服务 %s:%d", s.Address, s.Port))
 
 	// 第一阶段：读取初始Banner（大部分服务会主动发送）
-	s.tryInitialBanner()
+	response, err := s.tryInitialBanner()
+
+	// 代理模式验证：读取失败可能表示端口实际关闭
+	if s.isProxyMode() {
+		if err != nil || len(response) == 0 {
+			common.LogDebug(fmt.Sprintf("代理模式：初始读取失败，发送验证探测包 %s:%d", s.Address, s.Port))
+			// 发送探测包验证端口是否真正开放
+			response, err = s.sendVerifyProbe()
+			if err != nil || len(response) == 0 {
+				common.LogDebug(fmt.Sprintf("代理模式：端口验证失败，判定为关闭 %s:%d", s.Address, s.Port))
+				return false, nil, fmt.Errorf("port closed in proxy mode: %v", err)
+			}
+		}
+	}
+
+	// 端口开放，继续识别服务
 	if s.info.Found {
-		return s.buildServiceInfo(), nil
+		serviceInfo := s.buildServiceInfo()
+		// SSL 多阶段探测
+		serviceInfo = s.performSSLSecondStage(serviceInfo)
+		return true, serviceInfo, nil
 	}
 
 	// 第二阶段：智能探测策略（减少探测器数量）
 	s.smartProbeStrategy()
 
 	// 构造返回结果
-	return s.buildServiceInfo(), nil
+	serviceInfo := s.buildServiceInfo()
+
+	// SSL 多阶段探测（对所有服务进行检查）
+	serviceInfo = s.performSSLSecondStage(serviceInfo)
+
+	return true, serviceInfo, nil
 }
 
 // tryInitialBanner 尝试读取服务主动发送的Banner
-func (s *SmartPortInfoScanner) tryInitialBanner() {
+// 返回值: (响应数据, 错误)
+func (s *SmartPortInfoScanner) tryInitialBanner() ([]byte, error) {
 	// 读取初始响应
-	if response, err := s.info.Read(); err == nil && len(response) > 0 {
+	response, err := s.info.Read()
+	if err != nil {
+		return nil, err
+	}
+
+	if len(response) > 0 {
 		common.LogDebug(fmt.Sprintf("收到初始Banner: %d 字节", len(response)))
 
 		// 使用原有的nmap指纹库解析Banner，保持准确性
 		if s.info.tryProbes(response, []*Probe{null, commonProbe}) {
 			common.LogDebug("Banner识别成功")
-			return
 		}
 	}
+
+	return response, nil
 }
 
-// smartProbeStrategy 智能探测策略：减少探测器数量但保持准确性
+// isProxyMode 检测是否在代理模式
+func (s *SmartPortInfoScanner) isProxyMode() bool {
+	return common.Socks5Proxy != "" || common.HttpProxy != ""
+}
+
+// sendVerifyProbe 发送验证探测包确认端口开放
+// 在代理模式下，发送NULL探测并尝试读取响应
+func (s *SmartPortInfoScanner) sendVerifyProbe() ([]byte, error) {
+	// 使用NULL探测（空包）或GetRequest探测
+	var probe *Probe
+	if null != nil {
+		probe = null
+	} else if v.ProbesMapKName["GetRequest"].Name != "" {
+		tmpProbe := v.ProbesMapKName["GetRequest"]
+		probe = &tmpProbe
+	} else {
+		return nil, fmt.Errorf("no verify probe available")
+	}
+
+	probeData, err := DecodeData(probe.Data)
+	if err != nil {
+		common.LogDebug(fmt.Sprintf("探测数据解码失败: %v", err))
+		// NULL探测数据为空，这是正常的
+		probeData = []byte{}
+	}
+
+	// 发送探测包并读取响应
+	common.LogDebug(fmt.Sprintf("发送验证探测包: %d 字节", len(probeData)))
+	response := s.info.Connect(probeData)
+
+	if len(response) == 0 {
+		return nil, fmt.Errorf("no response from target")
+	}
+
+	common.LogDebug(fmt.Sprintf("收到验证响应: %d 字节", len(response)))
+
+	// 尝试识别服务
+	s.info.tryProbes(response, []*Probe{probe, commonProbe})
+
+	return response, nil
+}
+
+// containsPort 检查端口是否在列表中
+func containsPort(ports []int, port int) bool {
+	for _, p := range ports {
+		if p == port {
+			return true
+		}
+	}
+	return false
+}
+
+// smartProbeStrategy 智能探测策略：根据端口类型选择最优探测顺序
+// 参考 gonmap 的策略：不同端口使用不同的探测器优先级
 func (s *SmartPortInfoScanner) smartProbeStrategy() {
-	// 记录已使用的探测器
 	usedProbes := make(map[string]struct{})
 
-	// 优先使用端口专用的第一个探测器（而不是全部）
-	if s.tryFirstPortProbe(usedProbes) {
+	// 策略1：数据库/SMB等专用协议端口 - 跳过HTTP，直接用专用探测
+	if containsPort(bypassHTTPPorts, s.Port) {
+		common.LogDebug(fmt.Sprintf("端口 %d 跳过HTTP探测，使用专用协议探测", s.Port))
+
+		// 先尝试端口专用探测器
+		if s.tryPortSpecificProbes(usedProbes) {
+			return
+		}
+
+		// SSL端口特殊处理
+		if containsPort(sslPorts, s.Port) {
+			if s.trySSLProbes(usedProbes) {
+				return
+			}
+		}
+
+		// 最后才尝试HTTP（某些端口可能支持多协议）
+		s.tryHTTPProbes(usedProbes)
 		return
 	}
 
-	// 如果端口专用探测失败，使用最有效的通用探测器
-	s.tryBestGenericProbes(usedProbes)
+	// 策略2：SSL端口 - 优先SSL探测
+	if containsPort(sslPorts, s.Port) {
+		common.LogDebug(fmt.Sprintf("端口 %d 优先SSL探测", s.Port))
+
+		if s.trySSLProbes(usedProbes) {
+			return
+		}
+
+		// 回退到标准流程
+		s.tryHTTPProbes(usedProbes)
+		s.tryPortSpecificProbes(usedProbes)
+		return
+	}
+
+	// 策略3：通用端口 - HTTP优先（Web服务最常见）
+	common.LogDebug(fmt.Sprintf("端口 %d 使用标准探测顺序", s.Port))
+
+	// HTTP探测优先
+	if s.tryHTTPProbes(usedProbes) {
+		return
+	}
+
+	// 端口专用探测
+	if s.tryPortSpecificProbes(usedProbes) {
+		return
+	}
+
+	// 通用探测器
+	s.tryGenericProbes(usedProbes)
 }
 
-// tryFirstPortProbe 只尝试该端口的第一个专用探测器
-func (s *SmartPortInfoScanner) tryFirstPortProbe(usedProbes map[string]struct{}) bool {
-	// 检查是否有端口专用探测器
-	portProbes := common.PortMap[s.info.Port]
+// tryPortSpecificProbes 尝试端口专用探测器（使用所有配置的探测器）
+func (s *SmartPortInfoScanner) tryPortSpecificProbes(usedProbes map[string]struct{}) bool {
+	portProbes := common.PortMap[s.Port]
 	if len(portProbes) == 0 {
 		return false
 	}
 
-	// 只使用第一个（最可能的）探测器
-	probeName := portProbes[0]
-	usedProbes[probeName] = struct{}{}
+	common.LogDebug(fmt.Sprintf("端口 %d 有 %d 个专用探测器", s.Port, len(portProbes)))
 
-	probe := v.ProbesMapKName[probeName]
-	probeData, err := DecodeData(probe.Data)
-	if err != nil || len(probeData) == 0 {
-		return false
-	}
+	for _, probeName := range portProbes {
+		if _, used := usedProbes[probeName]; used {
+			continue
+		}
+		usedProbes[probeName] = struct{}{}
 
-	common.LogDebug(fmt.Sprintf("使用首选探测器: %s", probeName))
-	if response := s.info.Connect(probeData); len(response) > 0 {
-		// 使用当前探测器检查响应
+		probe, exists := v.ProbesMapKName[probeName]
+		if !exists {
+			continue
+		}
+
+		probeData, err := DecodeData(probe.Data)
+		if err != nil {
+			continue
+		}
+
+		common.LogDebug(fmt.Sprintf("使用专用探测器: %s", probeName))
+		response := s.info.Connect(probeData)
+		if len(response) == 0 {
+			continue
+		}
+
+		// 检查当前探测器
 		s.info.GetInfo(response, &probe)
 		if s.info.Found {
 			return true
 		}
 
-		// 也用通用探测器检查这个响应
-		if probeName != "NULL" {
-			return s.info.tryProbes(response, []*Probe{commonProbe})
+		// 也检查通用匹配
+		if s.info.tryProbes(response, []*Probe{commonProbe}) {
+			return true
 		}
 	}
 
 	return false
 }
 
-// tryBestGenericProbes 使用最有效的通用探测器（限制数量）
-func (s *SmartPortInfoScanner) tryBestGenericProbes(usedProbes map[string]struct{}) {
-	// 选择最有效的探测器：GetRequest适用于HTTP，GenericLines适用于大多数文本协议
-	bestProbes := []string{"GetRequest", "GenericLines", "HTTPOptions"}
+// trySSLProbes 尝试SSL/TLS探测器
+func (s *SmartPortInfoScanner) trySSLProbes(usedProbes map[string]struct{}) bool {
+	sslProbeNames := []string{"TLSSessionReq", "SSLSessionReq", "SSLv23SessionReq"}
 
-	for _, probeName := range bestProbes {
-		// 跳过已使用的探测器
+	common.LogDebug("尝试SSL/TLS探测")
+
+	for _, probeName := range sslProbeNames {
 		if _, used := usedProbes[probeName]; used {
 			continue
 		}
+		usedProbes[probeName] = struct{}{}
 
 		probe, exists := v.ProbesMapKName[probeName]
 		if !exists {
@@ -188,30 +345,189 @@ func (s *SmartPortInfoScanner) tryBestGenericProbes(usedProbes map[string]struct
 			continue
 		}
 
+		common.LogDebug(fmt.Sprintf("使用SSL探测器: %s", probeName))
+		response := s.info.Connect(probeData)
+		if len(response) == 0 {
+			continue
+		}
+
+		s.info.GetInfo(response, &probe)
+		if s.info.Found {
+			return true
+		}
+
+		if s.info.tryProbes(response, []*Probe{commonProbe}) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// tryHTTPProbes 尝试HTTP探测器
+func (s *SmartPortInfoScanner) tryHTTPProbes(usedProbes map[string]struct{}) bool {
+	httpProbeNames := []string{"GetRequest", "HTTPOptions"}
+
+	common.LogDebug("尝试HTTP探测")
+
+	for _, probeName := range httpProbeNames {
+		if _, used := usedProbes[probeName]; used {
+			continue
+		}
+		usedProbes[probeName] = struct{}{}
+
+		probe, exists := v.ProbesMapKName[probeName]
+		if !exists {
+			continue
+		}
+
+		probeData, err := DecodeData(probe.Data)
+		if err != nil || len(probeData) == 0 {
+			continue
+		}
+
+		common.LogDebug(fmt.Sprintf("使用HTTP探测器: %s", probeName))
+		response := s.info.Connect(probeData)
+		if len(response) == 0 {
+			continue
+		}
+
+		s.info.GetInfo(response, &probe)
+		if s.info.Found {
+			return true
+		}
+
+		if s.info.tryProbes(response, []*Probe{commonProbe}) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// tryGenericProbes 尝试通用探测器
+func (s *SmartPortInfoScanner) tryGenericProbes(usedProbes map[string]struct{}) {
+	genericProbeNames := []string{"GenericLines", "NULL"}
+
+	common.LogDebug("尝试通用探测器")
+
+	for _, probeName := range genericProbeNames {
+		if _, used := usedProbes[probeName]; used {
+			continue
+		}
+		usedProbes[probeName] = struct{}{}
+
+		probe, exists := v.ProbesMapKName[probeName]
+		if !exists {
+			continue
+		}
+
+		probeData, err := DecodeData(probe.Data)
+		if err != nil {
+			continue
+		}
+
 		common.LogDebug(fmt.Sprintf("使用通用探测器: %s", probeName))
 		response := s.info.Connect(probeData)
 		if len(response) == 0 {
 			continue
 		}
 
-		// 检查当前探测器
 		s.info.GetInfo(response, &probe)
 		if s.info.Found {
 			return
 		}
 
-		// 也检查通用匹配
-		if probeName != "GenericLines" {
-			if s.info.tryProbes(response, []*Probe{commonProbe}) {
-				return
-			}
-		}
+		s.info.tryProbes(response, []*Probe{commonProbe})
 	}
 
 	// 如果所有探测都失败，标记为未知服务
 	if s.info.Result.Service.Name == "" {
 		s.info.Result.Service.Name = "unknown"
 	}
+}
+
+// performSSLSecondStage 执行 SSL 多阶段探测
+// 参考 gonmap 的策略：ssl → ssl-specific probes → https
+func (s *SmartPortInfoScanner) performSSLSecondStage(serviceInfo *ServiceInfo) *ServiceInfo {
+	if serviceInfo.Name != "ssl" {
+		// 不是SSL服务，直接返回
+		return serviceInfo
+	}
+
+	common.LogDebug(fmt.Sprintf("检测到SSL服务，开始二次探测 %s:%d", s.Address, s.Port))
+
+	// 第二阶段：SSL 专用探测器（如 RDP）
+	sslSecondProbes := []string{"TerminalServerCookie", "TerminalServer"}
+	for _, probeName := range sslSecondProbes {
+		probe, exists := v.ProbesMapKName[probeName]
+		if !exists {
+			continue
+		}
+
+		probeData, err := DecodeData(probe.Data)
+		if err != nil || len(probeData) == 0 {
+			continue
+		}
+
+		common.LogDebug(fmt.Sprintf("使用SSL二次探测器: %s", probeName))
+		response := s.info.Connect(probeData)
+		if len(response) == 0 {
+			continue
+		}
+
+		// 尝试识别服务
+		s.info.GetInfo(response, &probe)
+		if s.info.Found && s.info.Result.Service.Name != "ssl" {
+			common.LogDebug(fmt.Sprintf("SSL二次探测成功识别: %s", s.info.Result.Service.Name))
+			return s.buildServiceInfo()
+		}
+	}
+
+	// 第三阶段：尝试 HTTPS（通过 TLS 发送 HTTP GET）
+	if serviceInfo.Name == "ssl" {
+		common.LogDebug("SSL二次探测未识别，尝试HTTPS探测")
+		newServiceInfo := s.tryHTTPSProbe()
+		if newServiceInfo != nil {
+			return newServiceInfo
+		}
+	}
+
+	return serviceInfo
+}
+
+// tryHTTPSProbe 尝试 HTTPS 探测
+func (s *SmartPortInfoScanner) tryHTTPSProbe() *ServiceInfo {
+	// 使用 GetRequest 探测器
+	probe, exists := v.ProbesMapKName["GetRequest"]
+	if !exists {
+		return nil
+	}
+
+	probeData, err := DecodeData(probe.Data)
+	if err != nil || len(probeData) == 0 {
+		return nil
+	}
+
+	common.LogDebug("使用HTTPS探测（HTTP over TLS）")
+	response := s.info.Connect(probeData)
+	if len(response) == 0 {
+		return nil
+	}
+
+	// 尝试识别服务
+	s.info.GetInfo(response, &probe)
+	if s.info.Found {
+		serviceInfo := s.buildServiceInfo()
+		// 自动转换 http → https
+		if serviceInfo.Name == "http" {
+			common.LogDebug("将 http 自动转换为 https")
+			serviceInfo.Name = "https"
+		}
+		return serviceInfo
+	}
+
+	return nil
 }
 
 // buildServiceInfo 构建ServiceInfo结果
