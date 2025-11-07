@@ -16,6 +16,70 @@ import (
 	"golang.org/x/sync/semaphore"
 )
 
+// resultCollector 结果收集器，用于并发安全地收集扫描结果
+// 使用 mutex+slice 替代 sync.Map，在写多读少场景下性能更好
+type resultCollector struct {
+	mu    sync.Mutex
+	addrs []string
+}
+
+// Add 添加一个扫描结果
+func (c *resultCollector) Add(addr string) {
+	c.mu.Lock()
+	c.addrs = append(c.addrs, addr)
+	c.mu.Unlock()
+}
+
+// GetAll 获取所有结果（返回副本，调用者可以安全修改）
+func (c *resultCollector) GetAll() []string {
+	c.mu.Lock()
+	result := make([]string, len(c.addrs))
+	copy(result, c.addrs)
+	c.mu.Unlock()
+	return result
+}
+
+// failedPortInfo 失败端口信息
+type failedPortInfo struct {
+	Host string
+	Port int
+	Addr string
+}
+
+// failedPortCollector 失败端口收集器，用于记录需要重扫的端口
+type failedPortCollector struct {
+	mu    sync.Mutex
+	ports []failedPortInfo
+}
+
+// Add 添加失败的端口
+func (f *failedPortCollector) Add(host string, port int, addr string) {
+	f.mu.Lock()
+	f.ports = append(f.ports, failedPortInfo{
+		Host: host,
+		Port: port,
+		Addr: addr,
+	})
+	f.mu.Unlock()
+}
+
+// GetAll 获取所有失败的端口
+func (f *failedPortCollector) GetAll() []failedPortInfo {
+	f.mu.Lock()
+	result := make([]failedPortInfo, len(f.ports))
+	copy(result, f.ports)
+	f.mu.Unlock()
+	return result
+}
+
+// Count 获取失败端口数量
+func (f *failedPortCollector) Count() int {
+	f.mu.Lock()
+	count := len(f.ports)
+	f.mu.Unlock()
+	return count
+}
+
 // EnhancedPortScan 高性能端口扫描函数
 func EnhancedPortScan(hosts []string, ports string, timeout int64) []string {
 	// 解析端口和排除端口
@@ -32,15 +96,15 @@ func EnhancedPortScan(hosts []string, ports string, timeout int64) []string {
 		exclude[p] = struct{}{}
 	}
 
-	// 计算总扫描数量
-	totalTasks := 0
-	for range hosts {
-		for _, port := range portList {
-			if _, excluded := exclude[port]; !excluded {
-				totalTasks++
-			}
+	// 计算总扫描数量：优化算法，避免双重循环
+	// 先计算有效端口数（排除后的），然后乘以主机数
+	validPortCount := 0
+	for _, port := range portList {
+		if _, excluded := exclude[port]; !excluded {
+			validPortCount++
 		}
 	}
+	totalTasks := len(hosts) * validPortCount
 
 	// 初始化端口扫描进度条
 	if totalTasks > 0 && common.ShowProgress {
@@ -54,10 +118,55 @@ func EnhancedPortScan(hosts []string, ports string, timeout int64) []string {
 	to := time.Duration(timeout) * time.Second
 	sem := semaphore.NewWeighted(int64(common.ThreadNum))
 	var count int64
-	var aliveMap sync.Map
+	collector := &resultCollector{}
+	failedCollector := &failedPortCollector{}
 	g, ctx := errgroup.WithContext(ctx)
 
-	// 并发扫描所有目标
+	// 调度并发扫描任务
+	schedulePortScans(hosts, portList, exclude, ctx, sem, g, to, &count, collector, failedCollector)
+
+	_ = g.Wait()
+
+	// 收集结果
+	aliveAddrs := collector.GetAll()
+
+	// 完成端口扫描进度条
+	if common.IsProgressActive() {
+		common.FinishProgressBar()
+	}
+
+	common.LogBase(fmt.Sprintf("扫描完成，发现 %d 个开放端口", count))
+
+	// 检查资源耗尽情况和失败端口
+	resourceErrors := common.GetResourceExhaustedCount()
+	failedCount := failedCollector.Count()
+
+	if failedCount > 0 {
+		common.LogInfo(fmt.Sprintf("检测到 %d 个端口首次扫描失败，开始二次验证扫描...", failedCount))
+
+		// 对失败的端口进行二次扫描（低并发+长超时）
+		recovered := retryFailedPorts(failedCollector.GetAll(), to*2, 50, &count)
+		aliveAddrs = append(aliveAddrs, recovered...)
+
+		if len(recovered) > 0 {
+			common.LogInfo(fmt.Sprintf("二次扫描成功恢复 %d 个端口（漏报率: %.1f%%）",
+				len(recovered), float64(len(recovered))/float64(failedCount)*100))
+		}
+	}
+
+	if resourceErrors > 0 {
+		common.LogInfo(fmt.Sprintf("资源耗尽错误 %d 次，建议降低线程数(-t)或增加ulimit", resourceErrors))
+	}
+
+	return aliveAddrs
+}
+
+// schedulePortScans 调度端口扫描任务到goroutine池
+// 提取此函数可以正确处理context取消：使用return而非break退出双重循环
+func schedulePortScans(hosts []string, portList []int, exclude map[int]struct{},
+	ctx context.Context, sem *semaphore.Weighted, g *errgroup.Group,
+	to time.Duration, count *int64, collector *resultCollector, failedCollector *failedPortCollector) {
+
 	for _, host := range hosts {
 		for _, port := range portList {
 			if _, excluded := exclude[port]; excluded {
@@ -68,7 +177,7 @@ func EnhancedPortScan(hosts []string, ports string, timeout int64) []string {
 			addr := fmt.Sprintf("%s:%d", host, port)
 
 			if err := sem.Acquire(ctx, 1); err != nil {
-				break
+				return // 正确退出：context取消时立即返回，不再调度新任务
 			}
 
 			g.Go(func() error {
@@ -78,35 +187,10 @@ func EnhancedPortScan(hosts []string, ports string, timeout int64) []string {
 					common.UpdateProgressBar(1)
 				}()
 
-				return scanSinglePort(host, port, addr, to, &count, &aliveMap)
+				return scanSinglePort(host, port, addr, to, count, collector, failedCollector)
 			})
 		}
 	}
-
-	_ = g.Wait()
-
-	// 收集结果
-	var aliveAddrs []string
-	aliveMap.Range(func(key, _ interface{}) bool {
-		addr, _ := key.(string) // Type assertion, bool check not needed
-		aliveAddrs = append(aliveAddrs, addr)
-		return true
-	})
-
-	// 完成端口扫描进度条
-	if common.IsProgressActive() {
-		common.FinishProgressBar()
-	}
-
-	common.LogBase(fmt.Sprintf("扫描完成，发现 %d 个开放端口", count))
-
-	// 检查资源耗尽情况
-	resourceErrors := common.GetResourceExhaustedCount()
-	if resourceErrors > 0 {
-		common.LogInfo(fmt.Sprintf("资源耗尽错误 %d 次，建议降低线程数(-t)或增加ulimit", resourceErrors))
-	}
-
-	return aliveAddrs
 }
 
 // connectWithRetry 带重试的TCP连接 - 只对资源耗尽错误重试
@@ -205,14 +289,18 @@ func buildServiceLogMessage(addr string, serviceInfo *ServiceInfo, isWeb bool) s
 }
 
 // scanSinglePort 扫描单个端口并进行服务识别
-func scanSinglePort(host string, port int, addr string, timeout time.Duration, count *int64, aliveMap *sync.Map) error {
+func scanSinglePort(host string, port int, addr string, timeout time.Duration, count *int64, collector *resultCollector, failedCollector *failedPortCollector) error {
 	// 连接测试 - 带智能重试机制
 	conn, err := connectWithRetry(addr, timeout, 3)
 
 	if err != nil {
-		// 只记录资源耗尽类错误，避免日志爆炸
+		// 记录失败的端口（可能是临时错误，值得二次扫描）
 		if isResourceExhaustedError(err) {
 			common.LogDebug(fmt.Sprintf("连接 %s 失败（资源耗尽）: %v", addr, err))
+			failedCollector.Add(host, port, addr)
+		} else if strings.Contains(err.Error(), "i/o timeout") {
+			// 超时也可能是网络抖动，值得重试
+			failedCollector.Add(host, port, addr)
 		}
 		return nil
 	}
@@ -220,7 +308,7 @@ func scanSinglePort(host string, port int, addr string, timeout time.Duration, c
 
 	// 记录开放端口（先记录到内存，延迟输出直到服务识别完成）
 	atomic.AddInt64(count, 1)
-	aliveMap.Store(addr, struct{}{})
+	collector.Add(addr)
 	_ = common.SaveResult(&output.ScanResult{
 		Time:    time.Now(),
 		Type:    output.TypePort,
@@ -321,4 +409,83 @@ func tryHTTPFallbackDetection(host string, port int, addr string) bool {
 
 	common.LogInfo("端口开放 " + addr + " [http](HTTP探测)")
 	return true
+}
+
+// retryFailedPorts 对失败的端口进行二次扫描（低并发+长超时）
+func retryFailedPorts(failedPorts []failedPortInfo, timeout time.Duration, concurrency int, count *int64) []string {
+	if len(failedPorts) == 0 {
+		return nil
+	}
+
+	recovered := []string{}
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	sem := make(chan struct{}, concurrency)
+
+	common.LogDebug(fmt.Sprintf("二次扫描：%d个端口，并发=%d，超时=%v", len(failedPorts), concurrency, timeout))
+
+	for _, fp := range failedPorts {
+		wg.Add(1)
+		sem <- struct{}{} // 获取并发槽位
+
+		go func(info failedPortInfo) {
+			defer func() {
+				wg.Done()
+				<-sem // 释放并发槽位
+			}()
+
+			// 二次尝试连接（不使用重试，直接一次连接）
+			conn, err := common.WrapperTcpWithTimeout("tcp", info.Addr, timeout)
+			if err != nil {
+				// 二次扫描仍失败，确认端口关闭或不可达
+				common.LogDebug(fmt.Sprintf("二次扫描 %s 仍失败: %v", info.Addr, err))
+				return
+			}
+			defer func() { _ = conn.Close() }()
+
+			// 成功恢复！
+			atomic.AddInt64(count, 1)
+			mu.Lock()
+			recovered = append(recovered, info.Addr)
+			mu.Unlock()
+
+			// 记录恢复的端口
+			_ = common.SaveResult(&output.ScanResult{
+				Time:    time.Now(),
+				Type:    output.TypePort,
+				Target:  info.Host,
+				Status:  "open",
+				Details: map[string]interface{}{
+					"port":      info.Port,
+					"recovered": true, // 标记为二次扫描恢复的
+				},
+			})
+
+			common.LogInfo(fmt.Sprintf("二次扫描成功 %s [已恢复]", info.Addr))
+
+			// 尝试服务识别
+			serviceInfo, err := NewSmartPortInfoScanner(info.Host, info.Port, conn, timeout).SmartIdentify()
+			if err == nil && serviceInfo.Name != "unknown" {
+				details := map[string]interface{}{
+					"port":      info.Port,
+					"service":   serviceInfo.Name,
+					"recovered": true,
+				}
+				if serviceInfo.Version != "" {
+					details["version"] = serviceInfo.Version
+				}
+
+				_ = common.SaveResult(&output.ScanResult{
+					Time:    time.Now(),
+					Type:    output.TypeService,
+					Target:  info.Host,
+					Status:  "identified",
+					Details: details,
+				})
+			}
+		}(fp)
+	}
+
+	wg.Wait()
+	return recovered
 }
