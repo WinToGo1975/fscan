@@ -1,3 +1,5 @@
+//go:build plugin_webpoc || !plugin_selective
+
 package web
 
 import (

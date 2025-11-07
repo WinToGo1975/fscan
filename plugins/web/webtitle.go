@@ -1,3 +1,5 @@
+//go:build plugin_webtitle || !plugin_selective
+
 package web
 
 import (
