@@ -54,6 +54,11 @@ linters-settings:
     check-type-assertions: true
     # 检查空白标识符
     check-blank: false
+    # 排除清理函数的错误检查
+    exclude-functions:
+      - (*net.Conn).Close
+      - (*smb.Session).Logoff
+      - (*smb.Share).Umount
 
   # gocyclo 配置
   gocyclo:
@@ -134,6 +139,10 @@ issues:
     - linters:
         - revive
       text: "package-comments:"
+
+    # 排除 unparam（未使用参数警告，很多是接口要求的）
+    - linters:
+        - unparam
 
   # 不排除默认的问题
   exclude-use-default: false

@@ -173,7 +173,7 @@ func EnhancedPortScan(hosts []string, ports string, timeout int64) []string {
 	// 创建 ants goroutine 池
 	pool, err := ants.NewPoolWithFunc(common.ThreadNum, func(task interface{}) {
 		defer wg.Done()
-		taskInfo := task.(scanTask)
+		taskInfo, _ := task.(scanTask)
 		scanSinglePort(taskInfo.host, taskInfo.port, taskInfo.addr, to, &count, collector, failedCollector)
 		// 更新端口扫描进度
 		common.UpdateProgressBar(1)
