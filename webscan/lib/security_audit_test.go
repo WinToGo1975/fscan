@@ -177,13 +177,9 @@ func TestCELExpressionInPOC(t *testing.T) {
 	}
 
 	customLib := NewEnvOption()
-	env, err := cel.NewEnv(cel.Lib(&customLib))
-	if err != nil {
-		t.Fatalf("创建CEL环境失败: %v", err)
-	}
 
-	// 更新环境以支持POC变量
-	env, err = NewEnv(&customLib)
+	// 创建环境以支持POC变量
+	env, err := NewEnv(&customLib)
 	if err != nil {
 		t.Fatalf("创建新环境失败: %v", err)
 	}

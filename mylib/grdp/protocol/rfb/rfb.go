@@ -205,19 +205,6 @@ func (fc *RFBConn) recvServerName(s []byte, err error) {
 	core.StartReadBytes(1, fc, fc.recvServerOrder)
 }
 
-func (fc *RFBConn) sendPixelFormat() {
-	glog.Debug("sendPixelFormat")
-	buff := &bytes.Buffer{}
-	core.WriteUInt8(0, buff)
-	core.WriteUInt16BE(0, buff)
-	core.WriteUInt8(0, buff)
-	err := struc.Pack(buff, NewPixelFormat())
-	if err != nil {
-		fc.Emit("error", err)
-		return
-	}
-	fc.Write(buff.Bytes())
-}
 func (fc *RFBConn) sendSetEncoding() {
 	glog.Debug("sendSetEncoding")
 	buff := &bytes.Buffer{}

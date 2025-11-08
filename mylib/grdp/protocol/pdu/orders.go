@@ -1233,10 +1233,4 @@ type Bounds struct {
 	bottom int32
 }
 type OrderInfo struct {
-	controlFlags     uint32
-	orderType        uint32
-	fieldFlags       uint32
-	boundsFlags      uint32
-	bounds           Bounds
-	deltaCoordinates bool
 }

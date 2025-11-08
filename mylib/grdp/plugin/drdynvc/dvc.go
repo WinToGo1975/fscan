@@ -33,9 +33,6 @@ const (
 )
 
 type ChannelClient struct {
-	name          string
-	id            uint32
-	channelSender core.ChannelSender
 }
 
 type DvcClient struct {

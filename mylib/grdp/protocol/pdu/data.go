@@ -246,14 +246,26 @@ func readDemandActivePDU(r io.Reader) (*DemandActivePDU, error) {
 		return nil, err
 	}
 	d.LengthSourceDescriptor, err = core.ReadUint16LE(r)
+	if err != nil {
+		return nil, err
+	}
 	d.LengthCombinedCapabilities, err = core.ReadUint16LE(r)
+	if err != nil {
+		return nil, err
+	}
 	sourceDescriptorBytes, err := core.ReadBytes(int(d.LengthSourceDescriptor), r)
 	if err != nil {
 		return nil, err
 	}
 	d.SourceDescriptor = sourceDescriptorBytes
 	d.NumberCapabilities, err = core.ReadUint16LE(r)
+	if err != nil {
+		return nil, err
+	}
 	d.Pad2Octets, err = core.ReadUint16LE(r)
+	if err != nil {
+		return nil, err
+	}
 	d.CapabilitySets = make([]Capability, 0, d.NumberCapabilities)
 	glog.Debug("NumberCapabilities is", d.NumberCapabilities)
 	for i := 0; i < int(d.NumberCapabilities); i++ {
@@ -352,8 +364,17 @@ func readConfirmActivePDU(r io.Reader) (*ConfirmActivePDU, error) {
 		return nil, err
 	}
 	p.OriginatorId, err = core.ReadUint16LE(r)
+	if err != nil {
+		return nil, err
+	}
 	p.LengthSourceDescriptor, err = core.ReadUint16LE(r)
+	if err != nil {
+		return nil, err
+	}
 	p.LengthCombinedCapabilities, err = core.ReadUint16LE(r)
+	if err != nil {
+		return nil, err
+	}
 
 	sourceDescriptorBytes, err := core.ReadBytes(int(p.LengthSourceDescriptor), r)
 	if err != nil {
@@ -638,11 +659,10 @@ const (
 )
 
 type LogonFields struct {
-	CbFileData uint32   `struc:"little"`
-	Len        uint32   //28 `struc:"little"`
-	Version    uint32   // 1 `struc:"little"`
-	LogonId    uint32   `struc:"little"`
-	random     [16]byte //16 `struc:"little"`
+	CbFileData uint32 `struc:"little"`
+	Len        uint32 //28 `struc:"little"`
+	Version    uint32 // 1 `struc:"little"`
+	LogonId    uint32 `struc:"little"`
 }
 type SaveSessionInfo struct {
 	InfoType      uint32
@@ -707,8 +727,8 @@ func (s *SaveSessionInfo) logonInfoExtended(r io.Reader) (err error) {
 		s.Random, _ = core.ReadBytes(16, r)
 	} else { // logon error info
 		core.ReadUInt32LE(r)
+		core.ReadUInt32LE(r)
 		b, _ := core.ReadUInt32LE(r)
-		b, _ = core.ReadUInt32LE(r)
 		s.LogonId = b
 	}
 	core.ReadBytes(570, r)

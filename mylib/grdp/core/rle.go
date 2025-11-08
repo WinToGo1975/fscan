@@ -64,7 +64,6 @@ func decompress1(output *[]uint8, width, height int, input []uint8, size int) bo
 			opcode -= 6
 			count = int(code & 0xf)
 			offset = 16
-			break
 		case 0xf:
 			opcode = code & 0xf
 			if opcode < 9 {
@@ -77,12 +76,10 @@ func decompress1(output *[]uint8, width, height int, input []uint8, size int) bo
 				}
 			}
 			offset = 0
-			break
 		default:
 			opcode >>= 1
 			count = int(code & 0x1f)
 			offset = 32
-			break
 		}
 		/* Handle strange cases for counts */
 		if offset != 0 {

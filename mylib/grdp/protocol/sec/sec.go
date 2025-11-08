@@ -512,9 +512,6 @@ func (c *Client) ClientNetworkData() *gcc.ClientNetworkData {
 	return c.clientData[2].(*gcc.ClientNetworkData)
 }
 
-func (c *Client) serverCoreData() *gcc.ServerCoreData {
-	return c.serverData[0].(*gcc.ServerCoreData)
-}
 func (c *Client) ServerSecurityData() *gcc.ServerSecurityData {
 	return c.serverData[1].(*gcc.ServerSecurityData)
 }

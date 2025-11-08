@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -36,7 +35,6 @@ type mockCredentialTester struct {
 	defaultConcurrency int
 	testFunc           func(ctx context.Context, info *common.HostInfo, cred Credential) *Result
 	callCount          int32 // 原子计数，记录被调用次数
-	mu                 sync.Mutex
 }
 
 func (m *mockCredentialTester) TestCredential(ctx context.Context, info *common.HostInfo, cred Credential) *Result {

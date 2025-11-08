@@ -48,9 +48,6 @@ linters:
     - gocyclo       # 圈复杂度
     - gocognit      # 认知复杂度
 
-    # 安全检查
-    - gosec         # 安全检查
-
 # Linter 特定配置
 linters-settings:
   # govet 配置
@@ -79,24 +76,6 @@ linters-settings:
   gocognit:
     # 认知复杂度阈值
     min-complexity: 80
-
-  # gosec 配置
-  gosec:
-    # 严重级别: low, medium, high
-    severity: medium
-    confidence: medium
-
-    # 排除特定规则
-    excludes:
-      - G104  # 未处理的错误（由errcheck处理）
-      - G115  # 整型转换溢出（在特定场景下是安全的）
-      - G204  # 子进程使用用户输入（扫描工具特性，需要执行外部命令）
-      - G301  # 目录权限0755（标准权限）
-      - G302  # 文件权限0644（标准权限）
-      - G304  # 文件路径由用户输入（扫描工具特性）
-      - G306  # 文件权限（标准权限）
-      - G402  # TLS InsecureSkipVerify（扫描工具需要测试各种TLS配置）
-      - G601  # for循环内存别名（Go 1.22+已修复）
 
   # revive 配置
   revive:

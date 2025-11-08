@@ -75,7 +75,6 @@ type Client struct {
 	mcs  *t125.MCSClient
 	sec  *sec.Client
 	pdu  *pdu.Client
-	vnc  *rfb.RFB
 }
 
 func NewClient(host string, logLevel glog.LEVEL) *Client {
