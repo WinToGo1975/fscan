@@ -178,11 +178,80 @@ jobs:
             echo "✅ 覆盖率检查通过" >> $GITHUB_STEP_SUMMARY
           fi
 
+  integration-test:
+    name: 集成测试
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: test
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 Go 环境
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.20'
+          cache: true
+
+      - name: 下载依赖
+        run: |
+          go mod download
+          go mod verify
+
+      - name: 运行集成测试
+        run: |
+          echo "### 🔗 集成测试报告" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+
+          # 运行集成测试（使用 -tags=integration）
+          # -short 跳过需要真实网络的测试
+          go test -vet=off -v -tags=integration -short ./core -run Integration 2>&1 | tee integration_test.log
+
+          # 提取测试结果
+          TOTAL_TESTS=$(grep -c "^=== RUN" integration_test.log || echo "0")
+          PASSED_TESTS=$(grep -c "^--- PASS" integration_test.log || echo "0")
+          FAILED_TESTS=$(grep -c "^--- FAIL" integration_test.log || echo "0")
+
+          echo "📊 **测试统计**" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "- 总测试数: $TOTAL_TESTS" >> $GITHUB_STEP_SUMMARY
+          echo "- 通过: $PASSED_TESTS ✅" >> $GITHUB_STEP_SUMMARY
+          echo "- 失败: $FAILED_TESTS ❌" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+
+          # 如果有失败，显示失败的测试
+          if [ "$FAILED_TESTS" -gt 0 ]; then
+            echo "### ❌ 失败的测试" >> $GITHUB_STEP_SUMMARY
+            echo '```' >> $GITHUB_STEP_SUMMARY
+            grep -A 5 "^--- FAIL" integration_test.log | head -20 >> $GITHUB_STEP_SUMMARY || true
+            echo '```' >> $GITHUB_STEP_SUMMARY
+            exit 1
+          fi
+
+          echo "✅ 所有集成测试通过" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+
+          # 显示测试模块
+          echo "📦 **测试模块**" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "- Web 扫描器" >> $GITHUB_STEP_SUMMARY
+          echo "- 端口扫描器" >> $GITHUB_STEP_SUMMARY
+          echo "- 服务探测" >> $GITHUB_STEP_SUMMARY
+
+      - name: 上传测试日志
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-test-log
+          path: integration_test.log
+          retention-days: 7
+
   build:
     name: 构建测试
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    needs: test
+    needs: integration-test
 
     steps:
       - name: 检出代码
