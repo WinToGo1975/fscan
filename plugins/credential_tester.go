@@ -109,7 +109,7 @@ func TestCredentialsConcurrently(
 	for i := 0; i < concurrency; i++ {
 		go func() {
 			for cred := range credChan {
-				// 检查是否已找到成功凭据
+				// 检查是否已找到成功凭据（第一次检查）
 				select {
 				case <-doneChan:
 					return
@@ -130,6 +130,13 @@ func TestCredentialsConcurrently(
 						Service: serviceName,
 						Error:   ctx.Err(),
 					}
+					return
+				default:
+				}
+
+				// 在测试前再次检查doneChan（防止竞态条件）
+				select {
+				case <-doneChan:
 					return
 				default:
 				}
@@ -273,6 +280,25 @@ func isRetryableError(err error) bool {
 
 	errStr := err.Error()
 
+	// 认证错误，不应重试（避免账号锁定）
+	authErrors := []string{
+		"access denied",
+		"authentication failed",
+		"invalid credentials",
+		"invalid password",
+		"invalid username",
+		"login failed",
+		"unauthorized",
+		"permission denied",
+		"auth fail",
+	}
+
+	for _, authErr := range authErrors {
+		if contains(errStr, authErr) {
+			return false
+		}
+	}
+
 	// 临时网络错误，可以重试
 	retryableErrors := []string{
 		"timeout",
@@ -288,6 +314,7 @@ func isRetryableError(err error) bool {
 		}
 	}
 
+	// 默认：未知错误不重试（安全策略）
 	return false
 }
 
