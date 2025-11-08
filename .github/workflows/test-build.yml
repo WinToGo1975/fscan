@@ -64,14 +64,16 @@ jobs:
           cat lint_output.txt
           set -e
 
-          # 只要不是真正的错误（errcheck, unused, staticcheck SA*, govet），就允许通过
+          # 只关注真正的 bug，忽略风格警告（gocognit/gocyclo/revive）
           if [ $LINT_EXIT_CODE -ne 0 ]; then
-            CRITICAL_ISSUES=$(grep -v "gocognit" lint_output.txt | grep -v "gocyclo" lint_output.txt | grep -v "revive" lint_output.txt | grep -v "staticcheck.*QF" lint_output.txt | grep -v "staticcheck.*S1" lint_output.txt | grep -E "\.go:[0-9]+:[0-9]+:" || true)
+            # 过滤掉风格警告，看是否还有其他问题
+            CRITICAL_ISSUES=$(grep -E "\.go:[0-9]+:[0-9]+:" lint_output.txt | grep -v "gocognit" | grep -v "gocyclo" | grep -v "revive" || true)
             if [ -n "$CRITICAL_ISSUES" ]; then
-              echo "❌ Linting failed with critical issues"
+              echo "❌ Linting failed with critical issues (NOT just style warnings):"
+              echo "$CRITICAL_ISSUES" | head -20
               exit 1
             else
-              echo "⚠️ Only acceptable warnings (complexity/style)"
+              echo "⚠️  Only acceptable warnings (complexity/style) - PASSING"
               exit 0
             fi
           fi
