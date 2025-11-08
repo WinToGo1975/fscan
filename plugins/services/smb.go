@@ -619,7 +619,7 @@ func (p *SmbPlugin) listSMBShares(info *common.HostInfo, username, password stri
 		common.LogDebug(fmt.Sprintf("SMB2登录失败: %s, 用户: %s, 错误: %v", target, username, err))
 		return nil, err
 	}
-	defer s.Logoff()
+	defer func() { _ = s.Logoff() }() // 忽略清理错误
 
 	common.LogDebug(fmt.Sprintf("SMB2登录成功: %s, 用户: %s", target, username))
 
@@ -655,7 +655,7 @@ func (p *SmbPlugin) listSMBShares(info *common.HostInfo, username, password stri
 			common.LogDebug(fmt.Sprintf("SMB挂载共享失败: %s, 错误: %v", shareName, err))
 			continue
 		}
-		defer fs.Umount()
+		defer func() { _ = fs.Umount() }() // 忽略清理错误
 
 		// 遍历共享文件
 		fileCount := 0
