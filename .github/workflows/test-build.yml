@@ -131,7 +131,8 @@ jobs:
 
       - name: 运行测试
         run: |
-          go test -vet=off -race -coverprofile=coverage.out -covermode=atomic ./...
+          # 排除第三方grdp库测试（存在环境依赖问题）
+          go test -vet=off -race -coverprofile=coverage.out -covermode=atomic $(go list ./... | grep -v '/mylib/grdp/')
 
       - name: 上传覆盖率
         uses: actions/upload-artifact@v4
