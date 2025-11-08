@@ -105,6 +105,7 @@ issues:
     - vendor
     - testdocker
     - image
+    - mylib/grdp  # 第三方 RDP 库，不检查
 
   # 排除文件
   exclude-files:
