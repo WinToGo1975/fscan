@@ -1,6 +1,8 @@
 # golangci-lint 配置
 # 文档: https://golangci-lint.run/usage/configuration/
 
+version: "2"
+
 run:
   # 超时时间
   timeout: 5m
