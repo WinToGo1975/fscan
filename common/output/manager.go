@@ -11,7 +11,7 @@ import (
 type Manager struct {
 	mu     sync.RWMutex
 	config *ManagerConfig
-	writer OutputWriter
+	writer Writer
 	closed bool
 }
 
@@ -46,7 +46,7 @@ func createOutputDir(outputPath string) error {
 
 // initializeWriter 初始化写入器
 func (m *Manager) initializeWriter() error {
-	var writer OutputWriter
+	var writer Writer
 	var err error
 
 	switch m.config.Format {

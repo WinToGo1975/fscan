@@ -13,23 +13,23 @@ type ScanResult struct {
 	Details map[string]interface{} `json:"details"` // 详细信息
 }
 
-// OutputWriter 输出写入器接口
-type OutputWriter interface {
+// Writer 输出写入器接口
+type Writer interface {
 	Write(result *ScanResult) error
 	WriteHeader() error
 	Flush() error
 	Close() error
-	GetFormat() OutputFormat
+	GetFormat() Format
 }
 
 // ManagerConfig 输出管理器配置
 type ManagerConfig struct {
-	OutputPath string       `json:"output_path"` // 输出路径
-	Format     OutputFormat `json:"format"`      // 输出格式
+	OutputPath string `json:"output_path"` // 输出路径
+	Format     Format `json:"format"`      // 输出格式
 }
 
 // DefaultManagerConfig 默认管理器配置
-func DefaultManagerConfig(outputPath string, format OutputFormat) *ManagerConfig {
+func DefaultManagerConfig(outputPath string, format Format) *ManagerConfig {
 	return &ManagerConfig{
 		OutputPath: outputPath,
 		Format:     format,

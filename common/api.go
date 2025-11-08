@@ -131,7 +131,7 @@ func InitOutput() error {
 		return fmt.Errorf("output file not specified")
 	}
 
-	var format output.OutputFormat
+	var format output.Format
 	switch OutputFormat {
 	case "txt":
 		format = output.FormatTXT

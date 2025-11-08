@@ -8,13 +8,16 @@ import (
 // 输出格式常量
 // =============================================================================
 
-// OutputFormat 输出格式类型
-type OutputFormat string
+// Format 输出格式类型
+type Format string
 
 const (
-	FormatTXT  OutputFormat = "txt"  // 文本格式
-	FormatJSON OutputFormat = "json" // JSON格式
-	FormatCSV  OutputFormat = "csv"  // CSV格式
+	// FormatTXT 文本格式输出
+	FormatTXT Format = "txt"
+	// FormatJSON JSON格式输出
+	FormatJSON Format = "json"
+	// FormatCSV CSV格式输出
+	FormatCSV Format = "csv"
 )
 
 // =============================================================================

@@ -1,21 +1,25 @@
 package fingerprint
 
+// RuleData 指纹识别规则数据
 type RuleData struct {
 	Name string
 	Type string
 	Rule string
 }
 
+// Md5Data MD5指纹数据
 type Md5Data struct {
 	Name   string
 	Md5Str string
 }
 
+// PocData POC漏洞检测数据
 type PocData struct {
 	Name  string
 	Alias string
 }
 
+// RuleDatas 指纹识别规则数据集
 var RuleDatas = []RuleData{
 	{"宝塔", "code", "(app.bt.cn/static/app.png|安全入口校验失败|<title>入口校验失败</title>|href=\"http://www.bt.cn/bbs)"},
 	{"深信服防火墙类产品", "code", "(SANGFOR FW)"},
@@ -261,6 +265,7 @@ var RuleDatas = []RuleData{
 	{"亿邮电子邮件系统", "code", "(亿邮电子邮件系统|亿邮邮件整体解决方案)"},
 }
 
+// Md5Datas MD5指纹数据集
 var Md5Datas = []Md5Data{
 	{"BIG-IP", "04d9541338e525258daf47cc844d59f3"},
 	{"蓝凌OA", "302464c3f6207d57240649926cfc7bd4"},
@@ -294,6 +299,7 @@ var Md5Datas = []Md5Data{
 	{"coremail", "ad74ff8f9a2f630fc2c5e6b3aa0a5cb8"},
 }
 
+// PocDatas POC漏洞检测数据集
 var PocDatas = []PocData{
 	{"致远OA", "seeyon"},
 	{"泛微OA", "weaver"},

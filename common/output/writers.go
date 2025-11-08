@@ -136,7 +136,7 @@ func (w *TXTWriter) Close() error {
 }
 
 // GetFormat 获取格式类型
-func (w *TXTWriter) GetFormat() OutputFormat {
+func (w *TXTWriter) GetFormat() Format {
 	return FormatTXT
 }
 
@@ -235,7 +235,7 @@ func (w *JSONWriter) Close() error {
 }
 
 // GetFormat 获取格式类型
-func (w *JSONWriter) GetFormat() OutputFormat {
+func (w *JSONWriter) GetFormat() Format {
 	return FormatJSON
 }
 
@@ -363,6 +363,6 @@ func (w *CSVWriter) Close() error {
 }
 
 // GetFormat 获取格式类型
-func (w *CSVWriter) GetFormat() OutputFormat {
+func (w *CSVWriter) GetFormat() Format {
 	return FormatCSV
 }
