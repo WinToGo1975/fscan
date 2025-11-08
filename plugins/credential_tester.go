@@ -68,6 +68,15 @@ func TestCredentialsConcurrently(
 	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 	serviceName := tester.GetServiceName()
 
+	// 空凭据列表直接返回失败（避免死锁：concurrency=0 导致无worker启动但主循环永远等待）
+	if len(credentials) == 0 {
+		common.LogDebug(fmt.Sprintf("%s没有可用凭据: %s", serviceName, target))
+		return &Result{
+			Success: false,
+			Service: serviceName,
+		}
+	}
+
 	// 确定并发度
 	concurrency := config.Concurrency
 	if concurrency <= 0 {
@@ -292,6 +301,31 @@ func isConnectionRefused(err error) bool {
 
 // contains 字符串包含检查（不区分大小写）
 func contains(s, substr string) bool {
-	// 简单实现，可以优化为 strings.Contains(strings.ToLower(s), strings.ToLower(substr))
-	return len(s) >= len(substr) && (s == substr || len(s) > len(substr))
+	if len(s) == 0 || len(substr) == 0 {
+		return false
+	}
+	// 转小写后检查包含关系
+	sLower := ""
+	substrLower := ""
+	for _, c := range s {
+		if c >= 'A' && c <= 'Z' {
+			sLower += string(c + 32)
+		} else {
+			sLower += string(c)
+		}
+	}
+	for _, c := range substr {
+		if c >= 'A' && c <= 'Z' {
+			substrLower += string(c + 32)
+		} else {
+			substrLower += string(c)
+		}
+	}
+	// 检查子字符串包含
+	for i := 0; i <= len(sLower)-len(substrLower); i++ {
+		if sLower[i:i+len(substrLower)] == substrLower {
+			return true
+		}
+	}
+	return false
 }

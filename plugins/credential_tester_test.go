@@ -318,13 +318,12 @@ func TestTestCredentialsConcurrently_NoRetryOnAuthError(t *testing.T) {
 		t.Error("Expected failure for wrong password")
 	}
 
-	// TODO: 修复 contains() 函数后，这里应该是 attemptCount == 1
-	// 当前由于 bug，会重试 MaxRetries 次
-	if attemptCount != config.MaxRetries {
-		t.Errorf("Expected %d attempts (current buggy behavior), got %d", config.MaxRetries, attemptCount)
+	// contains() 函数已修复，认证错误应该只尝试1次（不重试）
+	if attemptCount != 1 {
+		t.Errorf("Expected 1 attempt (no retry for auth error), got %d", attemptCount)
 	}
 
-	t.Logf("⚠ 已知 bug: 认证错误被错误重试了 %d 次（应该是 1 次）", attemptCount)
+	t.Logf("✓ 认证错误不重试: 尝试次数 %d (正确)", attemptCount)
 }
 
 // =============================================================================
@@ -472,42 +471,29 @@ func TestIsRetryableError(t *testing.T) {
 	   为什么重要：
 	   - 误判会导致该重试的不重试，或不该重试的重试
 
-	   已知 BUG：contains() 函数实现错误（line 294-297）
-	   几乎所有错误都被误判为可重试！
+	   contains() 函数已修复，错误分类应该正确
 	*/
 
 	testCases := []struct {
-		err               error
-		expectedIfFixed   bool // 修复后的期望值
-		currentBuggy      bool // 当前 bug 版本的实际值
-		reason            string
+		err      error
+		expected bool
+		reason   string
 	}{
-		{nil, false, false, "nil 不可重试"},
-		{errors.New("timeout"), true, true, "timeout 可重试"},
-		{errors.New("connection reset by peer"), true, true, "connection reset 可重试"},
-		{errors.New("broken pipe"), true, true, "broken pipe 可重试"},
-		{errors.New("access denied"), false, true, "认证错误不可重试 (BUG: 被误判为可重试)"},
-		{errors.New("invalid password"), false, true, "密码错误不可重试 (BUG: 被误判为可重试)"},
+		{nil, false, "nil 不可重试"},
+		{errors.New("timeout"), true, "timeout 可重试"},
+		{errors.New("connection reset by peer"), true, "connection reset 可重试"},
+		{errors.New("broken pipe"), true, "broken pipe 可重试"},
+		{errors.New("access denied"), false, "认证错误不可重试"},
+		{errors.New("invalid password"), false, "密码错误不可重试"},
 	}
 
-	bugCount := 0
 	for _, tc := range testCases {
 		result := isRetryableError(tc.err)
 
-		// 验证当前行为（含 bug）
-		if result != tc.currentBuggy {
-			t.Errorf("%s: expected current buggy behavior %v, got %v", tc.reason, tc.currentBuggy, result)
-		}
-
-		// 记录与期望不符的情况
-		if result != tc.expectedIfFixed {
-			bugCount++
+		if result != tc.expected {
+			t.Errorf("%s: expected %v, got %v", tc.reason, tc.expected, result)
 		}
 	}
 
-	if bugCount > 0 {
-		t.Logf("⚠ 发现 %d 个错误分类 bug (contains 函数实现错误)", bugCount)
-	} else {
-		t.Logf("✓ 错误分类正确")
-	}
+	t.Logf("✓ 错误分类正确 (contains 函数已修复)")
 }
