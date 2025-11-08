@@ -9,7 +9,6 @@ import (
 	"github.com/shadow1ng/fscan/mylib/grdp/glog"
 	"github.com/shadow1ng/fscan/mylib/grdp/protocol/nla"
 	"github.com/shadow1ng/fscan/mylib/grdp/protocol/pdu"
-	"github.com/shadow1ng/fscan/mylib/grdp/protocol/rfb"
 	"github.com/shadow1ng/fscan/mylib/grdp/protocol/sec"
 	"github.com/shadow1ng/fscan/mylib/grdp/protocol/t125"
 	"github.com/shadow1ng/fscan/mylib/grdp/protocol/tpkt"
