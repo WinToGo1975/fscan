@@ -39,6 +39,7 @@ type ProxyConfig struct {
 	Address      string        `json:"address"`
 	Username     string        `json:"username,omitempty"`
 	Password     string        `json:"password,omitempty"`
+	LocalAddr    string        `json:"local_addr,omitempty"` // 本地网卡IP地址（VPN场景）
 	Timeout      time.Duration `json:"timeout"`
 	MaxRetries   int           `json:"max_retries"`
 	KeepAlive    time.Duration `json:"keep_alive"`

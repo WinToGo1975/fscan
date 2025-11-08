@@ -193,6 +193,7 @@ func Flag(Info *HostInfo) {
 	flag.IntVar(&MaxRedirects, "max-redirect", 10, i18n.GetText("flag_max_redirects"))
 	flag.StringVar(&HttpProxy, "proxy", "", i18n.GetText("flag_http_proxy"))
 	flag.StringVar(&Socks5Proxy, "socks5", "", i18n.GetText("flag_socks5_proxy"))
+	flag.StringVar(&Iface, "iface", "", i18n.GetText("flag_iface"))
 
 	// ═════════════════════════════════════════════════
 	// POC测试参数

@@ -79,6 +79,7 @@ var (
 
 	HttpProxy       string      // HTTP代理
 	Socks5Proxy     string      // SOCKS5代理
+	Iface           string      // 本地网卡IP地址（VPN场景）
 	WebTimeout      int64  = 5  // Web超时时间
 	MaxRedirects    int    = 10 // HTTP最大重定向次数
 	PacketRateLimit int64  = 0  // 每分钟最大发包次数（0表示不限制）

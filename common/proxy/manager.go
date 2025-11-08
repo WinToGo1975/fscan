@@ -117,8 +117,9 @@ func (m *manager) Stats() *ProxyStats {
 // createDirectDialer 创建直连拨号器
 func (m *manager) createDirectDialer() Dialer {
 	return &directDialer{
-		timeout: m.config.Timeout,
-		stats:   m.stats,
+		timeout:   m.config.Timeout,
+		localAddr: m.config.LocalAddr,
+		stats:     m.stats,
 	}
 }
 
@@ -217,8 +218,9 @@ func (m *manager) createHTTPDialer() (Dialer, error) {
 
 // directDialer 直连拨号器
 type directDialer struct {
-	timeout time.Duration
-	stats   *ProxyStats
+	timeout   time.Duration
+	localAddr string // 本地网卡IP地址
+	stats     *ProxyStats
 }
 
 func (d *directDialer) Dial(network, address string) (net.Conn, error) {
@@ -231,6 +233,13 @@ func (d *directDialer) DialContext(ctx context.Context, network, address string)
 
 	dialer := &net.Dialer{
 		Timeout: d.timeout,
+	}
+
+	// 如果指定了本地地址，绑定 LocalAddr
+	if d.localAddr != "" {
+		if ip := net.ParseIP(d.localAddr); ip != nil {
+			dialer.LocalAddr = &net.TCPAddr{IP: ip}
+		}
 	}
 
 	conn, err := dialer.DialContext(ctx, network, address)

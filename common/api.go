@@ -180,6 +180,7 @@ func SaveResult(result *output.ScanResult) error {
 func createProxyConfig(timeout time.Duration) *proxy.ProxyConfig {
 	config := proxy.DefaultProxyConfig()
 	config.Timeout = timeout
+	config.LocalAddr = Iface // 设置本地网卡IP地址
 
 	// 优先使用SOCKS5代理
 	if Socks5Proxy != "" {

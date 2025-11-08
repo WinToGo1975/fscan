@@ -251,6 +251,10 @@ var FlagMessages = map[string]map[string]string{
 		LangZH: "使用SOCKS5代理 (如: 127.0.0.1:1080)",
 		LangEN: "Use SOCKS5 proxy (e.g.: 127.0.0.1:1080)",
 	},
+	"flag_iface": {
+		LangZH: "指定本地网卡IP地址 (VPN场景，如: 10.8.0.5)",
+		LangEN: "Specify local interface IP address (VPN scenario, e.g.: 10.8.0.5)",
+	},
 	"flag_start_socks5_server": {
 		LangZH: "启动SOCKS5代理服务器端口 (如: 1080)",
 		LangEN: "Start SOCKS5 proxy server on port (e.g.: 1080)",
