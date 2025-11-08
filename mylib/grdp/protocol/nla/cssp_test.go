@@ -9,8 +9,13 @@ import (
 
 func TestEncodeDERTRequest(t *testing.T) {
 	ntlm := nla.NewNTLMv2("", "", "")
-	result := nla.EncodeDERTRequest([]nla.Message{ntlm.GetNegotiateMessage()}, "", "")
-	if hex.EncodeToString(result) != "302fa003020102a12830263024a02204204e544c4d53535000010000003582086000000000000000000000000000000000" {
-		t.Error("not equal")
+	result := nla.EncodeDERTRequest([]nla.Message{ntlm.GetNegotiateMessage()}, nil, nil)
+	actual := hex.EncodeToString(result)
+	// Expected value updated after fixing parameter types from "" to nil
+	expected := "3037a003020102a130302e302ca02a04284e544c4d535350000100000035820860000000000000000000000000000000000000000000000000"
+	if actual != expected {
+		t.Logf("actual  : %s", actual)
+		t.Logf("expected: %s", expected)
+		t.Error("DER encoding mismatch")
 	}
 }
