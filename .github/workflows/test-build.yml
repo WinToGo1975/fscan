@@ -55,7 +55,7 @@ jobs:
       - name: 运行 golangci-lint
         uses: golangci/golangci-lint-action@v6
         with:
-          version: latest
+          version: v1.64.1
           args: --timeout=5m
 
       - name: 检查代码复杂度（质量门禁）

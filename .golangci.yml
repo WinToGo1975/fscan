@@ -1,26 +1,12 @@
 # golangci-lint 配置
 # 文档: https://golangci-lint.run/usage/configuration/
 
-version: 2
-
 run:
   # 超时时间
   timeout: 5m
 
   # 测试文件也检查
   tests: true
-
-# 输出配置
-output:
-  # 输出格式
-  format: colored-line-number
-
-  # 显示问题详情
-  print-issued-lines: true
-  print-linter-name: true
-
-  # 按严重程度排序
-  sort-results: true
 
 # Linter 配置
 linters:
