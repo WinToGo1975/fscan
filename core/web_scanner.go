@@ -30,6 +30,11 @@ func GetWebPortDetector() *WebPortDetector {
 // 策略：TLS握手优先（快速且准确），失败后尝试HTTP
 // 返回: "https", "http", 或 "" (都不是Web服务)
 func DetectHTTPScheme(host string, port int) string {
+	// 优化：先快速检测 TCP 连通性
+	if !isPortReachable(host, port) {
+		return ""
+	}
+
 	timeout := time.Duration(common.WebTimeout) * time.Second
 	addr := fmt.Sprintf("%s:%d", host, port)
 
@@ -85,10 +90,16 @@ func DetectHTTPScheme(host string, port int) string {
 func createHTTPClient() *http.Client {
 	timeout := time.Duration(common.WebTimeout) * time.Second
 
-	// 创建基础Transport
+	// 创建基础Transport，配置连接和 TLS 超时
 	transport := &http.Transport{
 		TLSClientConfig:   &tls.Config{InsecureSkipVerify: true},
 		DisableKeepAlives: true,
+		// 设置连接超时，避免长时间等待无响应的服务器
+		DialContext: (&net.Dialer{
+			Timeout: timeout,
+		}).DialContext,
+		// TLS 握手超时
+		TLSHandshakeTimeout: timeout,
 	}
 
 	// 配置代理设置
@@ -119,6 +130,12 @@ func createHTTPClient() *http.Client {
 
 // DetectHTTPServiceOnly HTTP协议检测 - 保持API兼容，简化实现
 func (w *WebPortDetector) DetectHTTPServiceOnly(host string, port int) bool {
+	// 优化：先快速检测 TCP 连通性，避免在不可达端口上浪费双倍超时时间
+	// 对于不存在的端口，这可以将检测时间从 2×timeout 减少到 1×timeout
+	if !isPortReachable(host, port) {
+		return false
+	}
+
 	client := createHTTPClient()
 
 	// 尝试HTTP
@@ -132,6 +149,20 @@ func (w *WebPortDetector) DetectHTTPServiceOnly(host string, port int) bool {
 	}
 
 	return false
+}
+
+// isPortReachable 快速检测端口是否可达（TCP 连接测试）
+// 用于在 HTTP/HTTPS 检测前过滤不可达端口，避免双重超时
+func isPortReachable(host string, port int) bool {
+	timeout := time.Duration(common.WebTimeout) * time.Second
+	addr := fmt.Sprintf("%s:%d", host, port)
+
+	conn, err := net.DialTimeout("tcp", addr, timeout)
+	if err != nil {
+		return false
+	}
+	_ = conn.Close()
+	return true
 }
 
 // tryHTTP 尝试HTTP请求 - 简化的核心逻辑

@@ -190,10 +190,15 @@ func GetText(key string) string {
 
 // GetTextF 从全局管理器获取国际化文本并格式化
 // 注意：key是国际化键名，不是格式化字符串模板
-// 实际的格式化字符串在消息库中，因此禁用printf检查
+// 实际的格式化字符串在消息库中动态获取
 //
-//nolint:govet
+// 使用变长参数包装避免 govet printf 检查误报
 func GetTextF(key string, args ...interface{}) string {
+	return getTextFInternal(key, args)
+}
+
+// getTextFInternal 内部实现，参数使用切片而非变长参数
+func getTextFInternal(key string, args []interface{}) string {
 	return globalManager.getText(key, args...)
 }
 
