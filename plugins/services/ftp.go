@@ -124,6 +124,13 @@ func (p *FTPPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult
 		return p.identifyService(info)
 	}
 
+	// 优先检测匿名访问
+	common.LogDebug("FTP开始检测匿名访问")
+	if result := p.testAnonymousAccess(ctx, info); result != nil && result.Success {
+		return result
+	}
+	common.LogDebug("FTP未检测到匿名访问，开始暴力破解")
+
 	credentials := GenerateCredentials("ftp")
 	if len(credentials) == 0 {
 		return &ScanResult{
@@ -257,12 +264,22 @@ func (p *FTPPlugin) testCredentialsConcurrently(ctx context.Context, info *commo
 					result := p.testCredential(ctx, info, cred)
 
 					if result.Client != nil {
-						// FTP认证成功，关闭连接
+						// FTP认证成功，列出文件
+						common.LogDebug(fmt.Sprintf("FTP认证成功: %s %s:%s", target, cred.Username, cred.Password))
+
+						fileList := p.listFTPFiles(result.Client)
 						_ = result.Client.Quit()
 
-						common.LogDebug(fmt.Sprintf("FTP认证成功: %s %s:%s", target, cred.Username, cred.Password))
-						// 记录成功发现弱密码
-						common.LogSuccess(fmt.Sprintf("FTP %s %s:%s", target, cred.Username, cred.Password))
+						// 构造输出信息
+						var output strings.Builder
+						output.WriteString(fmt.Sprintf("FTP %s %s:%s", target, cred.Username, cred.Password))
+						if len(fileList) > 0 {
+							for _, file := range fileList {
+								output.WriteString(fmt.Sprintf("\n   [->] %s", file))
+							}
+						}
+
+						common.LogSuccess(output.String())
 
 						resultChan <- &ScanResult{
 							Success:  true,
@@ -372,6 +389,85 @@ func (p *FTPPlugin) identifyService(info *common.HostInfo) *ScanResult {
 		Service: "ftp",
 		Banner:  banner,
 	}
+}
+
+// testAnonymousAccess 测试FTP匿名访问
+func (p *FTPPlugin) testAnonymousAccess(ctx context.Context, info *common.HostInfo) *ScanResult {
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
+	common.LogDebug(fmt.Sprintf("FTP开始测试匿名访问: %s", target))
+
+	// 测试常见的匿名登录凭据
+	anonymousCreds := []Credential{
+		{Username: "anonymous", Password: "anonymous"},
+		{Username: "anonymous", Password: ""},
+		{Username: "ftp", Password: "ftp"},
+	}
+
+	for i, cred := range anonymousCreds {
+		common.LogDebug(fmt.Sprintf("FTP测试匿名凭据[%d]: %s %s:%s", i+1, target, cred.Username, cred.Password))
+		result := p.testCredential(ctx, info, cred)
+
+		if result.Client != nil {
+			// 匿名登录成功，列出文件
+			common.LogDebug(fmt.Sprintf("FTP匿名访问成功: %s %s:%s", target, cred.Username, cred.Password))
+
+			fileList := p.listFTPFiles(result.Client)
+			_ = result.Client.Quit()
+
+			// 构造输出信息
+			var output strings.Builder
+			output.WriteString(fmt.Sprintf("FTP %s 匿名访问 - %s:%s", target, cred.Username, cred.Password))
+			if len(fileList) > 0 {
+				for _, file := range fileList {
+					output.WriteString(fmt.Sprintf("\n   [->] %s", file))
+				}
+			}
+
+			common.LogSuccess(output.String())
+
+			return &ScanResult{
+				Success:  true,
+				Service:  "ftp",
+				Username: cred.Username,
+				Password: cred.Password,
+				Banner:   "FTP匿名访问",
+			}
+		}
+		common.LogDebug(fmt.Sprintf("FTP匿名访问失败[%d]: %s %s:%s", i+1, target, cred.Username, cred.Password))
+	}
+
+	common.LogDebug(fmt.Sprintf("FTP未检测到匿名访问: %s", target))
+	return nil
+}
+
+// listFTPFiles 列出FTP文件列表（前6个）
+func (p *FTPPlugin) listFTPFiles(conn *ftplib.ServerConn) []string {
+	files := []string{}
+
+	entries, err := conn.List(".")
+	if err != nil {
+		common.LogDebug(fmt.Sprintf("FTP列出文件失败: %v", err))
+		return files
+	}
+
+	// 只显示前6个文件
+	maxFiles := 6
+	for i, entry := range entries {
+		if i >= maxFiles {
+			break
+		}
+
+		// 截断过长的文件名（超过50字符）
+		fileName := entry.Name
+		if len(fileName) > 50 {
+			fileName = fileName[:50] + "..."
+		}
+
+		files = append(files, fileName)
+	}
+
+	common.LogDebug(fmt.Sprintf("FTP文件列表: %d个文件（显示前%d个）", len(entries), len(files)))
+	return files
 }
 
 func init() {

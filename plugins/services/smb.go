@@ -5,9 +5,12 @@ package services
 import (
 	"context"
 	"fmt"
+	iofs "io/fs"
+	"net"
 	"strings"
 	"time"
 
+	"github.com/hirochachacha/go-smb2"
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/plugins"
 	"github.com/stacktitan/smb/smb"
@@ -540,7 +543,7 @@ func (p *SmbPlugin) testCredential(ctx context.Context, info *common.HostInfo, c
 	}
 }
 
-// testUnauthorizedAccess 测试未授权访问
+// testUnauthorizedAccess 测试未授权访问（使用go-smb2库遍历共享文件）
 func (p *SmbPlugin) testUnauthorizedAccess(ctx context.Context, info *common.HostInfo) *ScanResult {
 	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 	common.LogDebug(fmt.Sprintf("SMB开始测试未授权访问: %s", target))
@@ -554,15 +557,31 @@ func (p *SmbPlugin) testUnauthorizedAccess(ctx context.Context, info *common.Hos
 
 	for i, cred := range unauthorizedCreds {
 		common.LogDebug(fmt.Sprintf("SMB测试未授权访问[%d]: %s %s:%s", i+1, target, cred.Username, cred.Password))
-		result := p.testCredential(ctx, info, cred)
-		if result != nil && result.Success {
-			common.LogDebug(fmt.Sprintf("SMB检测到未授权访问: %s %s:%s", target, cred.Username, cred.Password))
+
+		// 尝试使用go-smb2连接并列出共享
+		shareInfo, err := p.listSMBShares(info, cred.Username, cred.Password)
+		if err == nil && len(shareInfo) > 0 {
+			common.LogDebug(fmt.Sprintf("SMB检测到未授权访问: %s %s:%s, 共享数: %d", target, cred.Username, cred.Password, len(shareInfo)))
+
+			// 构造输出信息
+			var output strings.Builder
+			displayUser := cred.Username
+			if displayUser == "" {
+				displayUser = "<empty>"
+			}
+			output.WriteString(fmt.Sprintf("SMB %s 匿名访问 - %s:%s", target, displayUser, cred.Password))
+			for _, info := range shareInfo {
+				output.WriteString(fmt.Sprintf("\n%s", info))
+			}
+
+			common.LogSuccess(output.String())
+
 			return &ScanResult{
 				Success:  true,
 				Service:  "smb",
 				Username: cred.Username,
 				Password: cred.Password,
-				Banner:   "SMB未授权访问 - " + result.Banner,
+				Banner:   "SMB匿名访问",
 			}
 		}
 		common.LogDebug(fmt.Sprintf("SMB未授权访问测试失败[%d]: %s %s:%s", i+1, target, cred.Username, cred.Password))
@@ -570,6 +589,103 @@ func (p *SmbPlugin) testUnauthorizedAccess(ctx context.Context, info *common.Hos
 
 	common.LogDebug(fmt.Sprintf("SMB未检测到未授权访问: %s", target))
 	return nil
+}
+
+// listSMBShares 列出SMB共享并遍历文件（使用go-smb2）
+func (p *SmbPlugin) listSMBShares(info *common.HostInfo, username, password string) ([]string, error) {
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
+	timeout := time.Duration(common.Timeout*2) * time.Second
+
+	// 建立TCP连接
+	conn, err := net.DialTimeout("tcp", target, timeout)
+	if err != nil {
+		common.LogDebug(fmt.Sprintf("SMB TCP连接失败: %s, 错误: %v", target, err))
+		return nil, err
+	}
+	defer conn.Close()
+
+	// 创建SMB2拨号器
+	d := &smb2.Dialer{
+		Initiator: &smb2.NTLMInitiator{
+			User:     username,
+			Password: password,
+			Domain:   common.Domain,
+		},
+	}
+
+	// SMB2登录认证
+	s, err := d.Dial(conn)
+	if err != nil {
+		common.LogDebug(fmt.Sprintf("SMB2登录失败: %s, 用户: %s, 错误: %v", target, username, err))
+		return nil, err
+	}
+	defer s.Logoff()
+
+	common.LogDebug(fmt.Sprintf("SMB2登录成功: %s, 用户: %s", target, username))
+
+	// 列出所有共享目录
+	shares, err := s.ListSharenames()
+	if err != nil {
+		common.LogDebug(fmt.Sprintf("SMB列出共享失败: %s, 错误: %v", target, err))
+		return nil, err
+	}
+
+	common.LogDebug(fmt.Sprintf("SMB共享列表: %s, 共享数: %d", target, len(shares)))
+
+	var shareInfo []string
+	systemShares := map[string]bool{
+		"ADMIN$": true,
+		"C$":     true,
+		"IPC$":   true,
+	}
+
+	// 遍历每个共享
+	for _, shareName := range shares {
+		// 跳过系统共享
+		if systemShares[shareName] {
+			common.LogDebug(fmt.Sprintf("SMB跳过系统共享: %s", shareName))
+			continue
+		}
+
+		common.LogDebug(fmt.Sprintf("SMB开始挂载共享: %s", shareName))
+
+		// 挂载共享
+		fs, err := s.Mount(shareName)
+		if err != nil {
+			common.LogDebug(fmt.Sprintf("SMB挂载共享失败: %s, 错误: %v", shareName, err))
+			continue
+		}
+		defer fs.Umount()
+
+		// 遍历共享文件
+		fileCount := 0
+		maxFiles := 10 // 每个共享最多显示10个文件
+		err = iofs.WalkDir(fs.DirFS("."), ".", func(path string, d iofs.DirEntry, err error) error {
+			if err != nil {
+				return nil // 忽略错误，继续遍历
+			}
+
+			if path != "." && fileCount < maxFiles {
+				shareInfo = append(shareInfo, fmt.Sprintf("   [->] [%s] %s", shareName, path))
+				fileCount++
+			}
+
+			// 达到上限后停止遍历当前共享
+			if fileCount >= maxFiles {
+				return iofs.SkipDir
+			}
+
+			return nil
+		})
+
+		if err != nil {
+			common.LogDebug(fmt.Sprintf("SMB遍历共享失败: %s, 错误: %v", shareName, err))
+		} else {
+			common.LogDebug(fmt.Sprintf("SMB成功遍历共享: %s, 文件数: %d", shareName, fileCount))
+		}
+	}
+
+	return shareInfo, nil
 }
 
 // identifyService 服务识别
