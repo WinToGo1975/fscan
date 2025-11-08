@@ -5,13 +5,16 @@ package services
 import (
 	"context"
 	"fmt"
-	"time"
+	"strings"
 
 	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/mylib/grdp/glog"
+	"github.com/shadow1ng/fscan/mylib/grdp/login"
+	"github.com/shadow1ng/fscan/mylib/grdp/protocol/x224"
 	"github.com/shadow1ng/fscan/plugins"
 )
 
-// RDPPlugin RDP远程桌面服务扫描插件 - 弱密码检测和服务识别
+// RDPPlugin RDP远程桌面服务扫描插件 - 真实RDP认证和系统指纹识别
 type RDPPlugin struct {
 	plugins.BasePlugin
 }
@@ -23,30 +26,43 @@ func NewRDPPlugin() *RDPPlugin {
 	}
 }
 
-// GetPorts 实现Plugin接口
-
-// Scan 执行RDP扫描 - 基础服务识别
+// Scan 执行RDP扫描 - 系统指纹识别 + 真实暴力破解
 func (p *RDPPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
 	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
-	// 检查端口
-	if info.Port != 3389 {
-		return &ScanResult{
-			Success: false,
-			Service: "rdp",
-			Error:   fmt.Errorf("RDP插件仅支持3389端口"),
-		}
+	// 配置grdp日志级别
+	login.LogLever = glog.NONE // 静默模式，避免干扰输出
+
+	// 配置代理
+	if common.Socks5Proxy != "" {
+		login.Socks5Proxy = common.Socks5Proxy
 	}
 
-	// 如果禁用暴力破解，只做服务识别
+	// ============================================
+	// 第一阶段：系统指纹识别（无需密码）
+	// ============================================
+	osInfo := p.probeOSInfo(target)
+	if osInfo != nil && len(osInfo) > 0 {
+		p.logOSInfo(target, osInfo)
+	}
+
+	// ============================================
+	// 第二阶段：暴力破解
+	// ============================================
 	if common.DisableBrute {
-		return p.identifyService(ctx, info)
+		// 禁用暴力破解，仅返回服务识别结果
+		banner := p.buildBanner(osInfo)
+		common.LogSuccess(fmt.Sprintf("RDP %s %s", target, banner))
+		return &ScanResult{
+			Success: true,
+			Service: "rdp",
+			Banner:  banner,
+		}
 	}
 
 	// 生成测试凭据
 	credentials := GenerateCredentials("rdp")
 	if len(credentials) == 0 {
-		// RDP默认凭据
 		credentials = []Credential{
 			{Username: "administrator", Password: ""},
 			{Username: "administrator", Password: "administrator"},
@@ -59,7 +75,18 @@ func (p *RDPPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult
 		}
 	}
 
-	// 逐个测试凭据（简化版本，实际RDP认证需要复杂的协议处理）
+	// 获取域名
+	domain := common.Domain
+	if domain == "" {
+		// 尝试从OSInfo中提取域名
+		if osInfo != nil {
+			if val, ok := osInfo["NetBIOSDomainName"].(string); ok && val != "" {
+				domain = val
+			}
+		}
+	}
+
+	// 逐个测试凭据
 	for _, cred := range credentials {
 		// 检查Context是否被取消
 		select {
@@ -72,16 +99,33 @@ func (p *RDPPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult
 		default:
 		}
 
-		// 简化的RDP连接测试（实际需要完整的RDP协议实现）
-		if p.testRDPConnection(ctx, info) {
-			common.LogSuccess(fmt.Sprintf("RDP %s 服务可用", target))
+		// 真实RDP认证
+		success, err := p.rdpCrack(target, domain, cred.Username, cred.Password)
+		if success {
+			displayDomain := domain
+			if displayDomain == "" {
+				displayDomain = "WORKGROUP"
+			}
+
+			result := fmt.Sprintf("RDP %s %s\\%s %s", target, displayDomain, cred.Username, cred.Password)
+			common.LogSuccess(result)
 
 			return &ScanResult{
 				Success:  true,
 				Service:  "rdp",
 				Username: cred.Username,
 				Password: cred.Password,
-				Banner:   "RDP服务可用",
+				Banner:   p.buildBanner(osInfo),
+			}
+		}
+
+		// 记录失败（仅调试时）
+		if err != nil && strings.Contains(err.Error(), "dial err") {
+			// 端口未开放，直接返回
+			return &ScanResult{
+				Success: false,
+				Service: "rdp",
+				Error:   fmt.Errorf("RDP端口未开放"),
 			}
 		}
 	}
@@ -94,82 +138,108 @@ func (p *RDPPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult
 	}
 }
 
-// testRDPConnection 测试RDP连接
-func (p *RDPPlugin) testRDPConnection(ctx context.Context, info *common.HostInfo) bool {
-	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
+// rdpCrack 使用grdp库进行真实RDP认证
+func (p *RDPPlugin) rdpCrack(host, domain, user, password string) (bool, error) {
+	timeout := common.Timeout
 
-	// 在 goroutine 中执行阻塞操作，以支持 ctx 取消
-	resultChan := make(chan bool, 1)
+	// 优先尝试 SSL 协议
+	success, err := login.RdpCrack(host, domain, user, password, timeout, x224.PROTOCOL_SSL)
+	if success {
+		return true, nil
+	}
 
-	go func() {
-		// WrapperTcpWithTimeout内部已包含发包限制检查
-		conn, err := common.WrapperTcpWithTimeout("tcp", target, time.Duration(common.Timeout)*time.Second)
-		if err != nil {
-			resultChan <- false
-			return
-		}
-		defer func() { _ = conn.Close() }()
+	// SSL失败，grdp会自动尝试协议降级（PROTOCOL_RDP）
+	// 这里的err包含了自动重连后的结果
+	if err != nil && strings.Contains(err.Error(), "dial err") {
+		return false, err
+	}
 
-		_ = conn.SetDeadline(time.Now().Add(time.Duration(common.Timeout) * time.Second))
+	return false, err
+}
 
-		// 发送简单的RDP连接请求
-		rdpRequest := []byte{
-			0x03, 0x00, 0x00, 0x13, 0x0e, 0xe0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x08, 0x00, 0x03,
-			0x00, 0x00, 0x00,
-		}
+// probeOSInfo 通过NLA协商获取系统信息（无需密码）
+func (p *RDPPlugin) probeOSInfo(host string) map[string]any {
+	timeout := common.Timeout
+	client := login.NewClient(host, glog.NONE)
 
-		_, err = conn.Write(rdpRequest)
-		if err != nil {
-			resultChan <- false
-			return
-		}
+	// 使用 PROTOCOL_HYBRID 协议探测系统信息
+	// NLA握手阶段会返回系统信息，无需完整认证
+	osInfo := client.ProbeOSInfo(host, "", "", "", timeout, x224.PROTOCOL_HYBRID)
 
-		// 读取响应
-		response := make([]byte, 1024)
-		n, err := conn.Read(response)
-		if err != nil || n == 0 {
-			resultChan <- false
-			return
-		}
+	return osInfo
+}
 
-		// 简单检查是否为RDP响应
-		if len(response) >= 4 && response[0] == 0x03 && response[1] == 0x00 {
-			resultChan <- true
-			return
-		}
+// logOSInfo 输出系统信息
+func (p *RDPPlugin) logOSInfo(target string, osInfo map[string]any) {
+	var parts []string
 
-		resultChan <- false
-	}()
+	// 提取关键信息
+	hostname := p.extractStringField(osInfo, "NetBIOSComputerName")
+	dnsDomain := p.extractStringField(osInfo, "DNSDomainName")
+	fqdn := p.extractStringField(osInfo, "FQDN")
+	netbiosDomain := p.extractStringField(osInfo, "NetBIOSDomainName")
+	productVersion := p.extractStringField(osInfo, "ProductVersion")
+	osVersion := p.extractStringField(osInfo, "OsVerion")
 
-	// 等待结果或 ctx 取消
-	select {
-	case result := <-resultChan:
-		return result
-	case <-ctx.Done():
-		return false
+	// 检查是否获取到有效信息
+	if hostname == "" && dnsDomain == "" && fqdn == "" && netbiosDomain == "" && productVersion == "" && osVersion == "" {
+		return
+	}
+
+	// 构造输出
+	if osVersion != "" {
+		parts = append(parts, fmt.Sprintf("OS:%s", osVersion))
+	}
+	if productVersion != "" {
+		parts = append(parts, fmt.Sprintf("Build:Windows %s", productVersion))
+	}
+	if hostname != "" {
+		parts = append(parts, fmt.Sprintf("Hostname:%s", hostname))
+	}
+	if dnsDomain != "" {
+		parts = append(parts, fmt.Sprintf("DNSDomain:%s", dnsDomain))
+	}
+	if fqdn != "" {
+		parts = append(parts, fmt.Sprintf("FQDN:%s", fqdn))
+	}
+	if netbiosDomain != "" {
+		parts = append(parts, fmt.Sprintf("NetBIOSDomain:%s", netbiosDomain))
+	}
+
+	if len(parts) > 0 {
+		info := fmt.Sprintf("RDP %s [%s]", target, strings.Join(parts, ", "))
+		common.LogSuccess(info)
 	}
 }
 
-// identifyService 服务识别 - 检测RDP服务
-func (p *RDPPlugin) identifyService(ctx context.Context, info *common.HostInfo) *ScanResult {
-	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
+// buildBanner 构建服务识别Banner
+func (p *RDPPlugin) buildBanner(osInfo map[string]any) string {
+	if osInfo == nil || len(osInfo) == 0 {
+		return "RDP远程桌面服务"
+	}
 
-	if p.testRDPConnection(ctx, info) {
-		banner := "RDP远程桌面服务"
-		common.LogSuccess(fmt.Sprintf("RDP %s %s", target, banner))
+	osVersion := p.extractStringField(osInfo, "OsVerion")
+	hostname := p.extractStringField(osInfo, "NetBIOSComputerName")
 
-		return &ScanResult{
-			Success: true,
-			Service: "rdp",
-			Banner:  banner,
+	if osVersion != "" && hostname != "" {
+		return fmt.Sprintf("RDP (%s, %s)", osVersion, hostname)
+	} else if osVersion != "" {
+		return fmt.Sprintf("RDP (%s)", osVersion)
+	} else if hostname != "" {
+		return fmt.Sprintf("RDP (Hostname:%s)", hostname)
+	}
+
+	return "RDP远程桌面服务"
+}
+
+// extractStringField 安全提取字符串字段
+func (p *RDPPlugin) extractStringField(osInfo map[string]any, key string) string {
+	if value, exists := osInfo[key]; exists {
+		if strValue, ok := value.(string); ok {
+			return strValue
 		}
 	}
-
-	return &ScanResult{
-		Success: false,
-		Service: "rdp",
-		Error:   fmt.Errorf("无法识别为RDP服务"),
-	}
+	return ""
 }
 
 // init 自动注册插件
