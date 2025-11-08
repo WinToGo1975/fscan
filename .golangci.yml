@@ -54,11 +54,11 @@ linters-settings:
     check-type-assertions: true
     # 检查空白标识符
     check-blank: false
-    # 排除清理函数的错误检查
+    # 排除清理函数的错误检查（defer 清理操作的错误通常无需检查）
     exclude-functions:
-      - (*net.Conn).Close
-      - (*smb.Session).Logoff
-      - (*smb.Share).Umount
+      - (net.Conn).Close
+      - (github.com/hirochachacha/go-smb2.Session).Logoff
+      - (github.com/hirochachacha/go-smb2.Share).Umount
 
   # gocyclo 配置
   gocyclo:
