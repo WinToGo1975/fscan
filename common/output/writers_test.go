@@ -1319,7 +1319,7 @@ func TestNewManager_Success(t *testing.T) {
 
 	tests := []struct {
 		name   string
-		format OutputFormat
+		format Format
 	}{
 		{"TXT格式", FormatTXT},
 		{"JSON格式", FormatJSON},
@@ -1368,7 +1368,7 @@ func TestNewManager_InvalidFormat(t *testing.T) {
 
 	config := &ManagerConfig{
 		OutputPath: filepath.Join(dir, "test.invalid"),
-		Format:     OutputFormat("invalid"),
+		Format:     Format("invalid"),
 	}
 
 	_, err := NewManager(config)
