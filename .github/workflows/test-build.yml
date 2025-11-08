@@ -54,8 +54,8 @@ jobs:
 
       - name: 运行 golangci-lint
         run: |
-          # 安装 golangci-lint
-          go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
+          # 下载预编译的 golangci-lint (兼容 Go 1.20)
+          curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | sh -s -- -b $(go env GOPATH)/bin v1.61.0
 
           # 运行检查并灵活处理结果
           set +e
