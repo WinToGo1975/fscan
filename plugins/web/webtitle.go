@@ -81,7 +81,7 @@ func (p *WebTitlePlugin) getWebTitle(ctx context.Context, info *common.HostInfo)
 	defer func() { _ = resp.Body.Close() }()
 
 	body, err := io.ReadAll(resp.Body)
-	if err != nil {
+	if len(body) <= 0 && err != nil {
 		return "", resp.StatusCode, resp.Header.Get("Server"), err
 	}
 
