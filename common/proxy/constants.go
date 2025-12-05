@@ -137,13 +137,13 @@ const (
 // =============================================================================
 
 const (
-	// 网络协议
+	// NetworkTCP 网络协议 - TCP协议
 	NetworkTCP = "tcp"
 
-	// 代理协议前缀
+	// ProxyProtocolSOCKS5 代理协议前缀 - SOCKS5协议
 	ProxyProtocolSOCKS5 = "socks5"
 
-	// 认证分隔符
+	// AuthSeparator 认证分隔符 - 冒号分隔符
 	AuthSeparator = ":"
 )
 
@@ -152,29 +152,39 @@ const (
 // =============================================================================
 
 const (
-	// Manager错误消息
+	// ErrMsgUnsupportedProxyType Manager错误消息 - 不支持的代理类型
 	ErrMsgUnsupportedProxyType = "不支持的代理类型"
-	ErrMsgEmptyConfig          = "配置不能为空"
+	// ErrMsgEmptyConfig 配置不能为空
+	ErrMsgEmptyConfig = "配置不能为空"
 
-	// SOCKS5错误消息
-	ErrMsgSOCKS5ParseFailed  = "SOCKS5代理地址解析失败"
+	// ErrMsgSOCKS5ParseFailed SOCKS5错误消息 - 地址解析失败
+	ErrMsgSOCKS5ParseFailed = "SOCKS5代理地址解析失败"
+	// ErrMsgSOCKS5CreateFailed 拨号器创建失败
 	ErrMsgSOCKS5CreateFailed = "SOCKS5拨号器创建失败"
-	ErrMsgSOCKS5ConnTimeout  = "SOCKS5连接超时"
-	ErrMsgSOCKS5ConnFailed   = "SOCKS5连接失败"
+	// ErrMsgSOCKS5ConnTimeout 连接超时
+	ErrMsgSOCKS5ConnTimeout = "SOCKS5连接超时"
+	// ErrMsgSOCKS5ConnFailed 连接失败
+	ErrMsgSOCKS5ConnFailed = "SOCKS5连接失败"
 
-	// 直连错误消息
+	// ErrMsgDirectConnFailed 直连错误消息 - 直连失败
 	ErrMsgDirectConnFailed = "直连失败"
 
-	// HTTP代理错误消息
-	ErrMsgHTTPConnFailed      = "连接HTTP代理服务器失败"
+	// ErrMsgHTTPConnFailed HTTP代理错误消息 - 连接失败
+	ErrMsgHTTPConnFailed = "连接HTTP代理服务器失败"
+	// ErrMsgHTTPSetWriteTimeout 设置写超时失败
 	ErrMsgHTTPSetWriteTimeout = "设置写超时失败"
+	// ErrMsgHTTPSendConnectFail 发送CONNECT请求失败
 	ErrMsgHTTPSendConnectFail = "发送CONNECT请求失败"
-	ErrMsgHTTPSetReadTimeout  = "设置读超时失败"
-	ErrMsgHTTPReadRespFailed  = "读取HTTP响应失败"
+	// ErrMsgHTTPSetReadTimeout 设置读超时失败
+	ErrMsgHTTPSetReadTimeout = "设置读超时失败"
+	// ErrMsgHTTPReadRespFailed 读取响应失败
+	ErrMsgHTTPReadRespFailed = "读取HTTP响应失败"
+	// ErrMsgHTTPProxyAuthFailed 代理认证失败
 	ErrMsgHTTPProxyAuthFailed = "HTTP代理连接失败，状态码: %d"
 
-	// TLS错误消息
-	ErrMsgTLSTCPConnFailed   = "建立TCP连接失败"
+	// ErrMsgTLSTCPConnFailed TLS错误消息 - TCP连接失败
+	ErrMsgTLSTCPConnFailed = "建立TCP连接失败"
+	// ErrMsgTLSHandshakeFailed TLS握手失败
 	ErrMsgTLSHandshakeFailed = "TLS握手失败"
 )
 
@@ -183,9 +193,10 @@ const (
 // =============================================================================
 
 const (
-	// 缓存键前缀
+	// CacheKeySOCKS5 缓存键前缀 - SOCKS5代理缓存键格式
 	CacheKeySOCKS5 = "socks5_%s"
-	CacheKeyHTTP   = "http_%s"
+	// CacheKeyHTTP HTTP代理缓存键格式
+	CacheKeyHTTP = "http_%s"
 )
 
 // =============================================================================
