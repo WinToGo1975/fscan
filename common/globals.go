@@ -53,16 +53,26 @@ var (
 	// =============================================================================
 	// DEPRECATED: 这些全局变量将在未来版本中删除，请使用 common.GetGlobalConfig()
 
-	ScanMode        string = DefaultScanMode  // 扫描模式
-	ThreadNum       int    = DefaultThreadNum // 主线程数
-	ModuleThreadNum int    = 10               // 模块线程数（插件并发度）
-	Timeout         int64  = DefaultTimeout   // 超时时间
-	DisablePing     bool   = false            // 禁用ping
-	LocalMode       bool   = false            // 本地模式
-	LocalPlugin     string                    // 本地插件选择
-	AliveOnly       bool                      // 仅存活检测
-	DisableBrute    bool                      // 禁用暴力破解
-	MaxRetries      int    = 3                // 最大重试次数
+	// ScanMode 扫描模式
+	ScanMode string = DefaultScanMode
+	// ThreadNum 主线程数
+	ThreadNum int = DefaultThreadNum
+	// ModuleThreadNum 模块线程数（插件并发度）
+	ModuleThreadNum int = 10
+	// Timeout 超时时间
+	Timeout int64 = DefaultTimeout
+	// DisablePing 禁用ping
+	DisablePing bool = false
+	// LocalMode 本地模式
+	LocalMode bool = false
+	// LocalPlugin 本地插件选择
+	LocalPlugin string
+	// AliveOnly 仅存活检测
+	AliveOnly bool
+	// DisableBrute 禁用暴力破解
+	DisableBrute bool
+	// MaxRetries 最大重试次数
+	MaxRetries int = 3
 	PortSpray       bool   = true             // 端口喷洒模式（端口优先遍历，默认启用）
 	NoSmartScan     bool   = false            // 禁用智能扫描（默认自动启用）
 	SmartProbeIPs   []uint                    // 启发式扫描探测IP列表（默认1,254）
