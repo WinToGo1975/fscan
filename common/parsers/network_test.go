@@ -186,10 +186,10 @@ func TestNetworkParser_NormalizeHttpProxy(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			result := parser.normalizeHttpProxy(tt.input)
+			result := parser.normalizeHTTPProxy(tt.input)
 
 			if result != tt.expected {
-				t.Errorf("normalizeHttpProxy(%s) = %s, want %s", tt.input, result, tt.expected)
+				t.Errorf("normalizeHTTPProxy(%s) = %s, want %s", tt.input, result, tt.expected)
 			}
 		})
 	}
@@ -673,7 +673,7 @@ func TestNetworkParser_FullConfiguration(t *testing.T) {
 		Timeout:     60,
 		WebTimeout:  30,
 		DisablePing: true,
-		DnsLog:      true,
+		DNSLog:      true,
 		UserAgent:   "Mozilla/5.0",
 		Cookie:      "session=test123; token=abc",
 	}
