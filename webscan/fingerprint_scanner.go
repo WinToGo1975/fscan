@@ -21,13 +21,19 @@ func InfoCheck(Url string, CheckData *[]CheckDatas) []string {
 
 	// 遍历检查数据
 	for _, data := range *CheckData {
-		// 正则规则匹配
+		// 基础指纹库：正则规则匹配 (272条)
 		matchedInfos = append(matchedInfos, matchByRegex(data)...)
 
-		// MD5指纹匹配
+		// 基础指纹库：MD5指纹匹配 (30条)
 		if md5Name := matchByMd5(data.Body); md5Name != "" {
 			matchedInfos = append(matchedInfos, md5Name)
 		}
+
+		// 增强指纹库：FingerprintHub (3139条)
+		// 支持favicon hash、多种matcher类型、更丰富的匹配规则
+		faviconHash := "" // TODO: 从favicon.ico获取
+		enhanced := fingerprint.MatchEnhancedFingerprints(data.Body, data.Headers, faviconHash)
+		matchedInfos = append(matchedInfos, enhanced...)
 	}
 
 	// 去重处理
