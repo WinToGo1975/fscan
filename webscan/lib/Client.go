@@ -334,11 +334,19 @@ func LoadMultiPoc(Pocs embed.FS, pocname string) []*Poc {
 
 // parsePocYAML 解析POC YAML内容（提取公共逻辑）
 func parsePocYAML(data []byte, fileName string) (*Poc, error) {
-	p := &Poc{}
-	if err := yaml.Unmarshal(data, p); err != nil {
+	// 使用通用适配器加载POC（自动识别格式）
+	universalPoc, err := LoadUniversalPoc(fileName, data)
+	if err != nil {
 		return nil, fmt.Errorf("POC解析失败 %s: %w", fileName, err)
 	}
-	return p, nil
+
+	// 转换为fscan内部格式
+	poc, err := universalPoc.ToFscanPoc()
+	if err != nil {
+		return nil, fmt.Errorf("POC格式转换失败 %s: %w", fileName, err)
+	}
+
+	return poc, nil
 }
 
 // LoadPoc 从内嵌文件系统加载单个POC
