@@ -73,21 +73,31 @@ var (
 	DisableBrute bool
 	// MaxRetries 最大重试次数
 	MaxRetries int = 3
-	PortSpray       bool   = true             // 端口喷洒模式（端口优先遍历，默认启用）
-	NoSmartScan     bool   = false            // 禁用智能扫描（默认自动启用）
-	SmartProbeIPs   []uint                    // 启发式扫描探测IP列表（默认1,254）
-	SmartProbePorts []int                     // 启发式扫描探测端口列表（默认80,443,22）
+	// PortSpray 端口喷洒模式（端口优先遍历，默认启用）
+	PortSpray bool = true
+	// NoSmartScan 禁用智能扫描（默认自动启用）
+	NoSmartScan bool = false
+	// SmartProbeIPs 启发式扫描探测IP列表（默认1,254）
+	SmartProbeIPs []uint
+	// SmartProbePorts 启发式扫描探测端口列表（默认80,443,22）
+	SmartProbePorts []int
 
 	// =============================================================================
 	// 认证相关配置
 	// =============================================================================
 
-	Username      string                  // 用户名
-	Password      string                  // 密码
-	Domain        string                  // 域
-	Userdict      map[string][]string     // 用户字典
-	Passwords     []string                // 密码列表
-	UserPassPairs []config.CredentialPair // 精确的用户密码对
+	// Username 用户名
+	Username string
+	// Password 密码
+	Password string
+	// Domain 域
+	Domain string
+	// Userdict 用户字典
+	Userdict map[string][]string
+	// Passwords 密码列表
+	Passwords []string
+	// UserPassPairs 精确的用户密码对
+	UserPassPairs []config.CredentialPair
 
 	// =============================================================================
 	// 网络配置
