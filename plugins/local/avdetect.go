@@ -24,7 +24,7 @@ type AVProduct struct {
 	URL       string   `json:"url"`
 }
 
-//
+// AVDetectPlugin
 // 设计哲学："做一件事并做好" - 专注AV检测
 // - 使用JSON数据库加载AV信息
 // - 删除复杂的结果结构体

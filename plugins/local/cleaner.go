@@ -14,7 +14,7 @@ import (
 	"github.com/shadow1ng/fscan/plugins"
 )
 
-//
+// CleanerPlugin
 // 设计哲学：保持原有功能，删除过度设计
 // - 删除复杂的继承体系和配置选项
 // - 直接实现清理功能

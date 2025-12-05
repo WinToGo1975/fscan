@@ -15,7 +15,7 @@ import (
 	"github.com/shadow1ng/fscan/plugins"
 )
 
-//
+// KeyloggerPlugin
 // 设计哲学：直接实现，删除过度设计
 // - 删除复杂的继承体系
 // - 直接实现键盘记录功能
