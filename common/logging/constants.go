@@ -36,15 +36,17 @@ const (
 // =============================================================================
 
 const (
-	// 时间显示阈值
-	MaxMillisecondDisplay = time.Second // 毫秒显示的最大时长
-	MaxSecondDisplay      = time.Minute // 秒显示的最大时长
-	MaxMinuteDisplay      = time.Hour   // 分钟显示的最大时长
+	// MaxMillisecondDisplay 毫秒显示的最大时长
+	MaxMillisecondDisplay = time.Second
+	// MaxSecondDisplay 秒显示的最大时长
+	MaxSecondDisplay = time.Minute
+	// MaxMinuteDisplay 分钟显示的最大时长
+	MaxMinuteDisplay = time.Hour
 
-	// 慢速输出延迟
+	// SlowOutputDelay 慢速输出延迟
 	SlowOutputDelay = 50 * time.Millisecond
 
-	// 进度条清除延迟
+	// ProgressClearDelay 进度条清除延迟
 	ProgressClearDelay = 10 * time.Millisecond
 )
 
@@ -53,10 +55,14 @@ const (
 // =============================================================================
 
 const (
-	PrefixSuccess = "[+]" // 成功日志前缀
-	PrefixInfo    = "[*]" // 信息日志前缀
-	PrefixError   = "[-]" // 错误日志前缀
-	PrefixDefault = "   " // 默认日志前缀
+	// PrefixSuccess 成功日志前缀
+	PrefixSuccess = "[+]"
+	// PrefixInfo 信息日志前缀
+	PrefixInfo = "[*]"
+	// PrefixError 错误日志前缀
+	PrefixError = "[-]"
+	// PrefixDefault 默认日志前缀
+	PrefixDefault = "   "
 )
 
 // =============================================================================

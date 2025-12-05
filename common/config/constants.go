@@ -42,7 +42,7 @@ func GetPortGroups() map[string]string {
 // 服务探测配置
 // =============================================================================
 
-// 默认探测器列表
+// DefaultProbeMap 默认探测器列表
 var DefaultProbeMap = []string{
 	"GenericLines",
 	"GetRequest",
@@ -56,7 +56,7 @@ var DefaultProbeMap = []string{
 	"Socks5",
 }
 
-// 默认端口映射关系
+// DefaultPortMap 默认端口映射关系
 var DefaultPortMap = map[int][]string{
 	1:     {"GetRequest", "Help"},
 	7:     {"Help"},
@@ -190,7 +190,7 @@ var DefaultPortMap = map[int][]string{
 	61616: {"GenericLines"},
 }
 
-// 默认服务用户字典
+// DefaultUserDict 默认服务用户字典
 var DefaultUserDict = map[string][]string{
 	"ftp":        {"ftp", "admin", "www", "web", "root", "db", "wwwroot", "data"},
 	"mysql":      {"root", "mysql"},
@@ -217,7 +217,7 @@ var DefaultUserDict = map[string][]string{
 	"neo4j":      {"neo4j", "admin", "root", "test"},
 }
 
-// 默认密码字典
+// DefaultPasswords 默认密码字典
 var DefaultPasswords = []string{
 	"123456", "admin", "admin123", "root", "", "pass123", "pass@123",
 	"password", "Password", "P@ssword123", "123123", "654321", "111111",
