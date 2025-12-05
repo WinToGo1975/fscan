@@ -62,6 +62,9 @@ func main() {
 		handleError("参数解析失败", err)
 	}
 
+	// 初始化全局配置和状态对象（新架构）
+	common.InitGlobalConfigAndState()
+
 	// 初始化输出系统
 	if err := common.InitOutput(); err != nil {
 		handleError("输出初始化失败", err)

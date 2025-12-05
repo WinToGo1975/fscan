@@ -111,7 +111,7 @@ func (s *ServiceScanStrategy) Description() string {
 }
 
 // Execute 执行服务扫描策略
-func (s *ServiceScanStrategy) Execute(info common.HostInfo, ch chan struct{}, wg *sync.WaitGroup) {
+func (s *ServiceScanStrategy) Execute(config *common.Config, state *common.State, info common.HostInfo, ch chan struct{}, wg *sync.WaitGroup) {
 	// 验证扫描目标
 	if info.Host == "" {
 		common.LogError(i18n.GetText("parse_error_target_empty"))
@@ -133,11 +133,11 @@ func (s *ServiceScanStrategy) Execute(info common.HostInfo, ch chan struct{}, wg
 	s.LogPluginInfo()
 
 	// 执行主机扫描流程
-	s.performHostScan(info, ch, wg)
+	s.performHostScan(config, state, info, ch, wg)
 }
 
 // performHostScan 执行主机扫描的完整流程
-func (s *ServiceScanStrategy) performHostScan(info common.HostInfo, ch chan struct{}, wg *sync.WaitGroup) {
+func (s *ServiceScanStrategy) performHostScan(config *common.Config, state *common.State, info common.HostInfo, ch chan struct{}, wg *sync.WaitGroup) {
 	// 发现目标主机和端口
 	targetInfos, err := s.discoverTargets(info.Host, info)
 	if err != nil {
@@ -150,7 +150,7 @@ func (s *ServiceScanStrategy) performHostScan(info common.HostInfo, ch chan stru
 		common.LogBase(i18n.GetText("scan_vulnerability_start"))
 		// 显示即将使用的漏洞扫描插件
 		s.LogVulnerabilityPluginInfo(targetInfos)
-		ExecuteScanTasks(targetInfos, s, ch, wg)
+		ExecuteScanTasks(config, state, targetInfos, s, ch, wg)
 	}
 }
 

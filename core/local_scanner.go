@@ -41,7 +41,7 @@ func (s *LocalScanStrategy) Description() string {
 }
 
 // Execute 执行本地扫描策略
-func (s *LocalScanStrategy) Execute(info common.HostInfo, ch chan struct{}, wg *sync.WaitGroup) {
+func (s *LocalScanStrategy) Execute(config *common.Config, state *common.State, info common.HostInfo, ch chan struct{}, wg *sync.WaitGroup) {
 	// 输出扫描开始信息
 	s.LogScanStart()
 
@@ -52,9 +52,9 @@ func (s *LocalScanStrategy) Execute(info common.HostInfo, ch chan struct{}, wg *
 	}
 
 	// 验证本地插件是否存在
-	if common.LocalPlugin != "" {
-		if !plugins.Exists(common.LocalPlugin) {
-			common.LogBase(fmt.Sprintf("错误: 本地插件 '%s' 不存在或在当前平台不可用", common.LocalPlugin))
+	if config.Scan.LocalPlugin != "" {
+		if !plugins.Exists(config.Scan.LocalPlugin) {
+			common.LogBase(fmt.Sprintf("错误: 本地插件 '%s' 不存在或在当前平台不可用", config.Scan.LocalPlugin))
 			return
 		}
 	}
@@ -66,7 +66,7 @@ func (s *LocalScanStrategy) Execute(info common.HostInfo, ch chan struct{}, wg *
 	targets := s.PrepareTargets(info)
 
 	// 执行扫描任务
-	ExecuteScanTasks(targets, s, ch, wg)
+	ExecuteScanTasks(config, state, targets, s, ch, wg)
 }
 
 // PrepareTargets 准备本地扫描目标

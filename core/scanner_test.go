@@ -138,8 +138,11 @@ func TestSelectStrategy(t *testing.T) {
 			// 设置全局状态
 			tt.setupGlobals()
 
+			// 创建配置对象
+			config := common.NewConfig()
+
 			// 执行策略选择
-			strategy := selectStrategy(tt.info)
+			strategy := selectStrategy(config, tt.info)
 
 			// 验证策略类型
 			strategyType := fmt.Sprintf("%T", strategy)
@@ -163,8 +166,9 @@ func TestSelectStrategy_AllModesDisabled(t *testing.T) {
 	common.LocalMode = false
 	common.URLs = nil
 
+	config := common.NewConfig()
 	info := common.HostInfo{Host: "192.168.1.1"}
-	strategy := selectStrategy(info)
+	strategy := selectStrategy(config, info)
 
 	// 应该返回默认的ServiceScanStrategy
 	expectedType := "*core.ServiceScanStrategy"
@@ -274,7 +278,7 @@ type mockStrategy struct {
 	applicablePlugins map[string]bool // pluginName -> isApplicable
 }
 
-func (m *mockStrategy) Execute(info common.HostInfo, ch chan struct{}, wg *sync.WaitGroup) {}
+func (m *mockStrategy) Execute(config *common.Config, state *common.State, info common.HostInfo, ch chan struct{}, wg *sync.WaitGroup) {}
 
 func (m *mockStrategy) GetPlugins() ([]string, bool) {
 	return m.plugins, m.isCustomMode
@@ -441,8 +445,9 @@ func TestSelectStrategy_EmptyHostInfo(t *testing.T) {
 	common.LocalMode = false
 	common.URLs = nil
 
+	config := common.NewConfig()
 	emptyInfo := common.HostInfo{}
-	strategy := selectStrategy(emptyInfo)
+	strategy := selectStrategy(config, emptyInfo)
 
 	if strategy == nil {
 		t.Error("selectStrategy() 不应对空HostInfo返回nil")

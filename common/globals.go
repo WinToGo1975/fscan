@@ -44,8 +44,9 @@ const (
 
 var (
 	// =============================================================================
-	// 核心扫描配置
+	// 核心扫描配置 - 已废弃，请使用 Config 对象
 	// =============================================================================
+	// DEPRECATED: 这些全局变量将在未来版本中删除，请使用 common.GetGlobalConfig()
 
 	ScanMode        string = DefaultScanMode  // 扫描模式
 	ThreadNum       int    = DefaultThreadNum // 主线程数
@@ -230,89 +231,92 @@ const (
 // LogWithProgress 已在progressmanager.go中定义，此处不重复
 
 // =============================================================================
-// 网络包计数器功能
+// 网络包计数器功能 - 已废弃，请使用 State 对象
 // =============================================================================
+// DEPRECATED: 这些函数将在未来版本中删除，请使用 common.GetGlobalState() 的方法
 
 // IncrementPacketCount 增加总包计数（原子操作）
+// DEPRECATED: 使用 state.IncrementPacketCount() 替代
 func IncrementPacketCount() int64 {
-	return atomic.AddInt64(&PacketCount, 1)
+	return GetGlobalState().IncrementPacketCount()
 }
 
 // IncrementTCPSuccessPacketCount 增加TCP成功连接包计数（原子操作）
+// DEPRECATED: 使用 state.IncrementTCPSuccessPacketCount() 替代
 func IncrementTCPSuccessPacketCount() int64 {
-	atomic.AddInt64(&TCPSuccessPacketCount, 1)
-	atomic.AddInt64(&TCPPacketCount, 1)
-	return atomic.AddInt64(&PacketCount, 1)
+	return GetGlobalState().IncrementTCPSuccessPacketCount()
 }
 
 // IncrementTCPFailedPacketCount 增加TCP失败连接包计数（原子操作）
+// DEPRECATED: 使用 state.IncrementTCPFailedPacketCount() 替代
 func IncrementTCPFailedPacketCount() int64 {
-	atomic.AddInt64(&TCPFailedPacketCount, 1)
-	atomic.AddInt64(&TCPPacketCount, 1)
-	return atomic.AddInt64(&PacketCount, 1)
+	return GetGlobalState().IncrementTCPFailedPacketCount()
 }
 
 // IncrementUDPPacketCount 增加UDP包计数（原子操作）
+// DEPRECATED: 使用 state.IncrementUDPPacketCount() 替代
 func IncrementUDPPacketCount() int64 {
-	atomic.AddInt64(&UDPPacketCount, 1)
-	return atomic.AddInt64(&PacketCount, 1)
+	return GetGlobalState().IncrementUDPPacketCount()
 }
 
 // IncrementHTTPPacketCount 增加HTTP包计数（原子操作）
+// DEPRECATED: 使用 state.IncrementHTTPPacketCount() 替代
 func IncrementHTTPPacketCount() int64 {
-	atomic.AddInt64(&HTTPPacketCount, 1)
-	return atomic.AddInt64(&PacketCount, 1)
+	return GetGlobalState().IncrementHTTPPacketCount()
 }
 
 // GetPacketCount 获取总包计数（原子操作）
+// DEPRECATED: 使用 state.GetPacketCount() 替代
 func GetPacketCount() int64 {
-	return atomic.LoadInt64(&PacketCount)
+	return GetGlobalState().GetPacketCount()
 }
 
 // GetTCPPacketCount 获取TCP包计数（原子操作）
+// DEPRECATED: 使用 state.GetTCPPacketCount() 替代
 func GetTCPPacketCount() int64 {
-	return atomic.LoadInt64(&TCPPacketCount)
+	return GetGlobalState().GetTCPPacketCount()
 }
 
 // GetTCPSuccessPacketCount 获取TCP成功连接包计数（原子操作）
+// DEPRECATED: 使用 state.GetTCPSuccessPacketCount() 替代
 func GetTCPSuccessPacketCount() int64 {
-	return atomic.LoadInt64(&TCPSuccessPacketCount)
+	return GetGlobalState().GetTCPSuccessPacketCount()
 }
 
 // GetTCPFailedPacketCount 获取TCP失败连接包计数（原子操作）
+// DEPRECATED: 使用 state.GetTCPFailedPacketCount() 替代
 func GetTCPFailedPacketCount() int64 {
-	return atomic.LoadInt64(&TCPFailedPacketCount)
+	return GetGlobalState().GetTCPFailedPacketCount()
 }
 
 // GetUDPPacketCount 获取UDP包计数（原子操作）
+// DEPRECATED: 使用 state.GetUDPPacketCount() 替代
 func GetUDPPacketCount() int64 {
-	return atomic.LoadInt64(&UDPPacketCount)
+	return GetGlobalState().GetUDPPacketCount()
 }
 
 // GetHTTPPacketCount 获取HTTP包计数（原子操作）
+// DEPRECATED: 使用 state.GetHTTPPacketCount() 替代
 func GetHTTPPacketCount() int64 {
-	return atomic.LoadInt64(&HTTPPacketCount)
+	return GetGlobalState().GetHTTPPacketCount()
 }
 
 // ResetPacketCounters 重置所有包计数器（原子操作）
+// DEPRECATED: 使用 state.ResetPacketCounters() 替代
 func ResetPacketCounters() {
-	atomic.StoreInt64(&PacketCount, 0)
-	atomic.StoreInt64(&TCPPacketCount, 0)
-	atomic.StoreInt64(&TCPSuccessPacketCount, 0)
-	atomic.StoreInt64(&TCPFailedPacketCount, 0)
-	atomic.StoreInt64(&UDPPacketCount, 0)
-	atomic.StoreInt64(&HTTPPacketCount, 0)
-	atomic.StoreInt64(&ResourceExhaustedCount, 0)
+	GetGlobalState().ResetPacketCounters()
 }
 
 // IncrementResourceExhaustedCount 增加资源耗尽错误计数（原子操作）
+// DEPRECATED: 使用 state.IncrementResourceExhaustedCount() 替代
 func IncrementResourceExhaustedCount() {
-	atomic.AddInt64(&ResourceExhaustedCount, 1)
+	GetGlobalState().IncrementResourceExhaustedCount()
 }
 
 // GetResourceExhaustedCount 获取资源耗尽错误计数（原子操作）
+// DEPRECATED: 使用 state.GetResourceExhaustedCount() 替代
 func GetResourceExhaustedCount() int64 {
-	return atomic.LoadInt64(&ResourceExhaustedCount)
+	return GetGlobalState().GetResourceExhaustedCount()
 }
 
 // =============================================================================
@@ -417,4 +421,44 @@ func GetICMPLimiter() *ratelimit.Bucket {
 		)
 	})
 	return icmpLimiter
+}
+
+// =============================================================================
+// 全局 Config 和 State 实例（新架构）
+// =============================================================================
+
+var (
+	// GlobalConfig 全局配置实例（过渡期）
+	// 未来将通过依赖注入传递，而不是使用全局变量
+	GlobalConfig *Config
+
+	// GlobalState 全局状态实例（过渡期）
+	// 未来将通过依赖注入传递，而不是使用全局变量
+	GlobalState *State
+
+	globalInitOnce sync.Once
+)
+
+// InitGlobalConfigAndState 初始化全局配置和状态实例
+func InitGlobalConfigAndState() {
+	globalInitOnce.Do(func() {
+		GlobalConfig = NewConfig()
+		GlobalState = NewState()
+	})
+}
+
+// GetGlobalConfig 获取全局配置实例（线程安全）
+func GetGlobalConfig() *Config {
+	if GlobalConfig == nil {
+		InitGlobalConfigAndState()
+	}
+	return GlobalConfig
+}
+
+// GetGlobalState 获取全局状态实例（线程安全）
+func GetGlobalState() *State {
+	if GlobalState == nil {
+		InitGlobalConfigAndState()
+	}
+	return GlobalState
 }

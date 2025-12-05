@@ -7,7 +7,6 @@ import (
 	"os/signal"
 	"strconv"
 	"sync"
-	"sync/atomic"
 	"syscall"
 
 	"github.com/shadow1ng/fscan/common"
@@ -19,7 +18,7 @@ import (
 // ScanStrategy 定义扫描策略接口（简化版）
 type ScanStrategy interface {
 	// 执行扫描的主要方法
-	Execute(info common.HostInfo, ch chan struct{}, wg *sync.WaitGroup)
+	Execute(config *common.Config, state *common.State, info common.HostInfo, ch chan struct{}, wg *sync.WaitGroup)
 
 	// 插件管理方法
 	GetPlugins() ([]string, bool)
@@ -27,12 +26,12 @@ type ScanStrategy interface {
 }
 
 // selectStrategy 根据扫描配置选择适当的扫描策略
-func selectStrategy(info common.HostInfo) ScanStrategy {
+func selectStrategy(config *common.Config, info common.HostInfo) ScanStrategy {
 	switch {
-	case common.AliveOnly || common.ScanMode == "icmp":
+	case config.Scan.AliveOnly || config.Scan.Mode == "icmp":
 		common.LogBase(i18n.GetText("scan_mode_alive_selected"))
 		return NewAliveScanStrategy()
-	case common.LocalMode:
+	case config.Scan.LocalMode:
 		common.LogBase(i18n.GetText("scan_mode_local_selected"))
 		return NewLocalScanStrategy()
 	case len(common.URLs) > 0:
@@ -46,6 +45,10 @@ func selectStrategy(info common.HostInfo) ScanStrategy {
 
 // RunScan 执行整体扫描流程（简化版，移除不必要的包装）
 func RunScan(info common.HostInfo) {
+	// 获取全局配置和状态
+	config := common.GetGlobalConfig()
+	state := common.GetGlobalState()
+
 	common.LogBase(i18n.GetText("scan_info_start"))
 	if err := lib.Inithttp(); err != nil {
 		common.LogError(fmt.Sprintf("HTTP客户端初始化失败: %v", err))
@@ -53,27 +56,27 @@ func RunScan(info common.HostInfo) {
 	}
 
 	// 选择策略
-	strategy := selectStrategy(info)
+	strategy := selectStrategy(config, info)
 
 	// 并发控制初始化
-	ch := make(chan struct{}, common.ThreadNum)
+	ch := make(chan struct{}, config.Scan.ThreadNum)
 	wg := sync.WaitGroup{}
 
 	// 执行策略
-	strategy.Execute(info, ch, &wg)
+	strategy.Execute(config, state, info, ch, &wg)
 
 	// 等待所有扫描完成
 	wg.Wait()
 
 	// 检查是否有活跃的连接需要维持
-	if common.ReverseShellActive || common.Socks5ProxyActive || common.ForwardShellActive {
-		if common.ReverseShellActive {
+	if config.Advanced.ReverseShellActive || config.Advanced.Socks5ProxyActive || config.Advanced.ForwardShellActive {
+		if config.Advanced.ReverseShellActive {
 			common.LogBase("检测到活跃的反弹Shell，保持程序运行...")
 		}
-		if common.Socks5ProxyActive {
+		if config.Advanced.Socks5ProxyActive {
 			common.LogBase("检测到活跃的SOCKS5代理，保持程序运行...")
 		}
-		if common.ForwardShellActive {
+		if config.Advanced.ForwardShellActive {
 			common.LogBase("检测到活跃的正向Shell，保持程序运行...")
 		}
 		common.LogBase("按 Ctrl+C 退出程序")
@@ -86,18 +89,18 @@ func RunScan(info common.HostInfo) {
 	}
 
 	// 完成扫描
-	finishScan()
+	finishScan(state)
 }
 
 // finishScan 完成扫描并输出结果
-func finishScan() {
+func finishScan(state *common.State) {
 	// 确保进度条正确完成
 	if common.IsProgressActive() {
 		common.FinishProgressBar()
 	}
 
 	// 输出扫描完成信息
-	common.LogBase(fmt.Sprintf("扫描任务完成，耗时 %v，已扫描 %d 个目标", common.End, common.Num))
+	common.LogBase(fmt.Sprintf("扫描任务完成，耗时 %v，已扫描 %d 个目标", state.GetEnd(), state.GetNum()))
 }
 
 // parsePort 解析并验证端口号
@@ -123,7 +126,7 @@ func parsePort(ports string, host string) int {
 }
 
 // ExecuteScanTasks 任务执行通用框架（流式处理，无预构建任务列表）
-func ExecuteScanTasks(targets []common.HostInfo, strategy ScanStrategy, ch chan struct{}, wg *sync.WaitGroup) {
+func ExecuteScanTasks(config *common.Config, state *common.State, targets []common.HostInfo, strategy ScanStrategy, ch chan struct{}, wg *sync.WaitGroup) {
 	// 获取要执行的插件
 	pluginsToRun, isCustomMode := strategy.GetPlugins()
 
@@ -131,7 +134,7 @@ func ExecuteScanTasks(targets []common.HostInfo, strategy ScanStrategy, ch chan 
 	taskCount := countApplicableTasks(targets, pluginsToRun, isCustomMode, strategy)
 
 	// 初始化进度条
-	if taskCount > 0 && common.ShowProgress {
+	if taskCount > 0 && config.Output.ShowProgress {
 		description := i18n.GetText("progress_scanning_description")
 		common.InitProgressBar(int64(taskCount), description)
 	}
@@ -148,7 +151,7 @@ func ExecuteScanTasks(targets []common.HostInfo, strategy ScanStrategy, ch chan 
 
 			// 检查插件是否适用于当前目标
 			if strategy.IsPluginApplicableByName(pluginName, target.Host, targetPort, isCustomMode) {
-				executeScanTask(pluginName, target, ch, wg)
+				executeScanTask(state, pluginName, target, ch, wg)
 			}
 		}
 	}
@@ -172,7 +175,7 @@ func countApplicableTasks(targets []common.HostInfo, pluginsToRun []string, isCu
 }
 
 // executeScanTask 执行单个扫描任务（合并原 scheduleScanTask 和 executeSingleScan）
-func executeScanTask(pluginName string, target common.HostInfo, ch chan struct{}, wg *sync.WaitGroup) {
+func executeScanTask(state *common.State, pluginName string, target common.HostInfo, ch chan struct{}, wg *sync.WaitGroup) {
 	wg.Add(1)
 	ch <- struct{}{} // 获取并发槽位
 
@@ -189,7 +192,7 @@ func executeScanTask(pluginName string, target common.HostInfo, ch chan struct{}
 			}
 
 			// 更新统计和进度（任务真正完成时才更新）
-			atomic.AddInt64(&common.Num, 1)
+			state.IncrementNum()
 			common.UpdateProgressBar(1)
 
 			// 完成任务，释放资源
