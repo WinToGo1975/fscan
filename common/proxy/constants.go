@@ -75,29 +75,39 @@ const (
 // =============================================================================
 
 const (
-	// Manager错误代码
+	// ErrCodeUnsupportedProxyType Manager错误代码 - 不支持的代理类型
 	ErrCodeUnsupportedProxyType = 1001
-	ErrCodeEmptyConfig          = 1002
+	// ErrCodeEmptyConfig 配置为空
+	ErrCodeEmptyConfig = 1002
 
-	// SOCKS5错误代码
-	ErrCodeSOCKS5ParseFailed  = 2001
+	// ErrCodeSOCKS5ParseFailed SOCKS5错误代码 - 地址解析失败
+	ErrCodeSOCKS5ParseFailed = 2001
+	// ErrCodeSOCKS5CreateFailed 拨号器创建失败
 	ErrCodeSOCKS5CreateFailed = 2002
 
-	// 直连错误代码
-	ErrCodeDirectConnFailed  = 3001
+	// ErrCodeDirectConnFailed 直连错误代码 - 直连失败
+	ErrCodeDirectConnFailed = 3001
+	// ErrCodeSOCKS5ConnTimeout SOCKS5连接超时
 	ErrCodeSOCKS5ConnTimeout = 3002
-	ErrCodeSOCKS5ConnFailed  = 3003
+	// ErrCodeSOCKS5ConnFailed SOCKS5连接失败
+	ErrCodeSOCKS5ConnFailed = 3003
 
-	// HTTP代理错误代码
-	ErrCodeHTTPConnFailed      = 4001
+	// ErrCodeHTTPConnFailed HTTP代理错误代码 - 连接失败
+	ErrCodeHTTPConnFailed = 4001
+	// ErrCodeHTTPSetWriteTimeout 设置写超时失败
 	ErrCodeHTTPSetWriteTimeout = 4002
+	// ErrCodeHTTPSendConnectFail 发送CONNECT请求失败
 	ErrCodeHTTPSendConnectFail = 4003
-	ErrCodeHTTPSetReadTimeout  = 4004
-	ErrCodeHTTPReadRespFailed  = 4005
+	// ErrCodeHTTPSetReadTimeout 设置读超时失败
+	ErrCodeHTTPSetReadTimeout = 4004
+	// ErrCodeHTTPReadRespFailed 读取响应失败
+	ErrCodeHTTPReadRespFailed = 4005
+	// ErrCodeHTTPProxyAuthFailed 代理认证失败
 	ErrCodeHTTPProxyAuthFailed = 4006
 
-	// TLS错误代码
-	ErrCodeTLSTCPConnFailed   = 5001
+	// ErrCodeTLSTCPConnFailed TLS错误代码 - TCP连接失败
+	ErrCodeTLSTCPConnFailed = 5001
+	// ErrCodeTLSHandshakeFailed TLS握手失败
 	ErrCodeTLSHandshakeFailed = 5002
 )
 
@@ -106,16 +116,19 @@ const (
 // =============================================================================
 
 const (
-	// HTTP响应状态码
+	// HTTPStatusOK HTTP响应状态码 - 成功状态码200
 	HTTPStatusOK = 200
 
-	// HTTP协议常量
-	HTTPVersion       = "HTTP/1.1"
+	// HTTPVersion HTTP协议常量 - HTTP版本
+	HTTPVersion = "HTTP/1.1"
+	// HTTPMethodConnect CONNECT方法
 	HTTPMethodConnect = "CONNECT"
 
-	// HTTP头部常量
-	HTTPHeaderHost      = "Host"
+	// HTTPHeaderHost HTTP头部常量 - Host头
+	HTTPHeaderHost = "Host"
+	// HTTPHeaderProxyAuth Proxy-Authorization头
 	HTTPHeaderProxyAuth = "Proxy-Authorization"
+	// HTTPHeaderAuthBasic Basic认证方式
 	HTTPHeaderAuthBasic = "Basic"
 )
 
