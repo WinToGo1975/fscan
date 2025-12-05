@@ -8,12 +8,18 @@ import (
 )
 
 // ProxyType 代理类型
+//
+//nolint:revive // 保持与现有代码的向后兼容性
 type ProxyType int
 
 const (
+	// ProxyTypeNone 无代理
 	ProxyTypeNone ProxyType = iota
+	// ProxyTypeHTTP HTTP代理
 	ProxyTypeHTTP
+	// ProxyTypeHTTPS HTTPS代理
 	ProxyTypeHTTPS
+	// ProxyTypeSOCKS5 SOCKS5代理
 	ProxyTypeSOCKS5
 )
 
@@ -34,6 +40,8 @@ func (pt ProxyType) String() string {
 }
 
 // ProxyConfig 代理配置
+//
+//nolint:revive // 保持与现有代码的向后兼容性
 type ProxyConfig struct {
 	Type         ProxyType     `json:"type"`
 	Address      string        `json:"address"`
@@ -73,6 +81,8 @@ type TLSDialer interface {
 }
 
 // ProxyManager 代理管理器接口
+//
+//nolint:revive // 保持与现有代码的向后兼容性
 type ProxyManager interface {
 	GetDialer() (Dialer, error)
 	GetTLSDialer() (TLSDialer, error)

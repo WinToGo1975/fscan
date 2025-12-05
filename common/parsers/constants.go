@@ -287,19 +287,31 @@ const (
 // =============================================================================
 
 const (
-	// 解析错误类型
-	ErrorTypeInputError       = "INPUT_ERROR"
-	ErrorTypeFileError        = "FILE_ERROR"
-	ErrorTypeTimeout          = "TIMEOUT"
-	ErrorTypeReadError        = "READ_ERROR"
-	ErrorTypeUsernameError    = "USERNAME_ERROR"
-	ErrorTypePasswordError    = "PASSWORD_ERROR"
-	ErrorTypeHashError        = "HASH_ERROR"
-	ErrorTypeProxyError       = "PROXY_ERROR"
-	ErrorTypeUserAgentError   = "USERAGENT_ERROR"
-	ErrorTypeCookieError      = "COOKIE_ERROR"
-	ErrorTypeHostError        = "HOST_ERROR"
-	ErrorTypePortError        = "PORT_ERROR"
+	// ErrorTypeInputError 解析错误类型 - 输入错误
+	ErrorTypeInputError = "INPUT_ERROR"
+	// ErrorTypeFileError 文件错误
+	ErrorTypeFileError = "FILE_ERROR"
+	// ErrorTypeTimeout 超时错误
+	ErrorTypeTimeout = "TIMEOUT"
+	// ErrorTypeReadError 读取错误
+	ErrorTypeReadError = "READ_ERROR"
+	// ErrorTypeUsernameError 用户名错误
+	ErrorTypeUsernameError = "USERNAME_ERROR"
+	// ErrorTypePasswordError 密码错误
+	ErrorTypePasswordError = "PASSWORD_ERROR"
+	// ErrorTypeHashError 哈希错误
+	ErrorTypeHashError = "HASH_ERROR"
+	// ErrorTypeProxyError 代理错误
+	ErrorTypeProxyError = "PROXY_ERROR"
+	// ErrorTypeUserAgentError 用户代理错误
+	ErrorTypeUserAgentError = "USERAGENT_ERROR"
+	// ErrorTypeCookieError Cookie错误
+	ErrorTypeCookieError = "COOKIE_ERROR"
+	// ErrorTypeHostError 主机错误
+	ErrorTypeHostError = "HOST_ERROR"
+	// ErrorTypePortError 端口错误
+	ErrorTypePortError = "PORT_ERROR"
+	// ErrorTypeExcludePortError 排除端口错误
 	ErrorTypeExcludePortError = "EXCLUDE_PORT_ERROR"
 )
 
@@ -308,12 +320,17 @@ const (
 // =============================================================================
 
 var (
-	// 预编译的正则表达式，提高性能
-	CompiledHashRegex   *regexp.Regexp
-	CompiledIPv4Regex   *regexp.Regexp
-	CompiledPortRegex   *regexp.Regexp
-	CompiledURLRegex    *regexp.Regexp
+	// CompiledHashRegex 预编译的正则表达式，提高性能 - MD5哈希正则
+	CompiledHashRegex *regexp.Regexp
+	// CompiledIPv4Regex IPv4地址正则
+	CompiledIPv4Regex *regexp.Regexp
+	// CompiledPortRegex 端口范围正则
+	CompiledPortRegex *regexp.Regexp
+	// CompiledURLRegex URL验证正则
+	CompiledURLRegex *regexp.Regexp
+	// CompiledDomainRegex 域名正则
 	CompiledDomainRegex *regexp.Regexp
+	// CompiledCookieRegex Cookie正则
 	CompiledCookieRegex *regexp.Regexp
 )
 

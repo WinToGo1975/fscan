@@ -15,11 +15,15 @@ constants.go - 代理系统常量定义
 // =============================================================================
 
 const (
-	// 代理类型字符串
-	ProxyTypeStringNone    = "none"
-	ProxyTypeStringHTTP    = "http"
-	ProxyTypeStringHTTPS   = "https"
-	ProxyTypeStringSOCKS5  = "socks5"
+	// ProxyTypeStringNone 代理类型字符串 - 无代理
+	ProxyTypeStringNone = "none"
+	// ProxyTypeStringHTTP HTTP代理
+	ProxyTypeStringHTTP = "http"
+	// ProxyTypeStringHTTPS HTTPS代理
+	ProxyTypeStringHTTPS = "https"
+	// ProxyTypeStringSOCKS5 SOCKS5代理
+	ProxyTypeStringSOCKS5 = "socks5"
+	// ProxyTypeStringUnknown 未知代理类型
 	ProxyTypeStringUnknown = "unknown"
 )
 
