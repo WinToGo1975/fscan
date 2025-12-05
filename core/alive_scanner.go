@@ -8,7 +8,6 @@ import (
 
 	"github.com/shadow1ng/fscan/common"
 	"github.com/shadow1ng/fscan/common/i18n"
-	"github.com/shadow1ng/fscan/common/parsers"
 )
 
 /*
@@ -73,8 +72,8 @@ func (s *AliveScanStrategy) Execute(config *common.Config, state *common.State, 
 
 // performAliveScan 执行存活探测
 func (s *AliveScanStrategy) performAliveScan(info common.HostInfo) {
-	// 解析目标主机
-	hosts, err := parsers.ParseIP(info.Host, common.HostsFile, common.ExcludeHosts)
+	// 解析目标主机（自动应用智能扫描优化）
+	hosts, err := ParseTargetHosts(info.Host, common.HostsFile, common.ExcludeHosts)
 	if err != nil {
 		common.LogError(fmt.Sprintf("解析目标失败: %v", err))
 		return

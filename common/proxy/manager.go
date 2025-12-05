@@ -30,6 +30,9 @@ func NewProxyManager(config *ProxyConfig) ProxyManager {
 		config = DefaultProxyConfig()
 	}
 
+	// 自动配置代理行为
+	AutoConfigureProxy(config)
+
 	return &manager{
 		config: config,
 		stats: &ProxyStats{
@@ -85,6 +88,9 @@ func (m *manager) UpdateConfig(config *ProxyConfig) error {
 	m.config = config
 	m.stats.ProxyType = config.Type.String()
 	m.stats.ProxyAddress = config.Address
+
+	// 自动配置代理行为
+	AutoConfigureProxy(config)
 
 	// 清理缓存
 	m.cacheMu.Lock()

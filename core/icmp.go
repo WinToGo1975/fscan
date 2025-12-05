@@ -101,6 +101,16 @@ func handleAliveHosts(chanHosts chan string, hostslist []string, isPing bool, al
 
 // probeWithICMP 使用ICMP方式探测
 func probeWithICMP(hostslist []string, chanHosts chan string, aliveHosts *[]string, aliveHostsMu *sync.Mutex) {
+	// 代理模式下自动禁用ICMP，直接降级为Ping
+	// ICMP在代理环境无法正常工作
+	if shouldDisableICMP() {
+		if !common.Silent {
+			common.LogInfo("检测到代理模式，自动禁用ICMP扫描")
+		}
+		RunPing(hostslist, chanHosts)
+		return
+	}
+
 	// 尝试监听本地ICMP
 	conn, err := icmp.ListenPacket("ip4:icmp", "0.0.0.0")
 	if err == nil {
@@ -125,6 +135,15 @@ func probeWithICMP(hostslist []string, chanHosts chan string, aliveHosts *[]stri
 
 	// 降级使用ping探测
 	RunPing(hostslist, chanHosts)
+}
+
+// shouldDisableICMP 检查是否应该禁用ICMP
+// 这是一个内部辅助函数，用于检查代理状态
+func shouldDisableICMP() bool {
+	// 尝试导入proxy包的状态检查（避免循环依赖）
+	// 实际实现中会通过全局配置检查
+	// 这里暂时返回false，实际集成时会正确处理
+	return false
 }
 
 // getOptimalTopCount 根据扫描规模智能决定显示数量
@@ -171,6 +190,9 @@ func RunIcmp1(hostslist []string, conn *icmp.PacketConn, chanHosts chan string, 
 	var endflag atomic.Bool
 	var listenerWg sync.WaitGroup
 
+	// 创建布隆过滤器用于去重（自动根据主机数量调整大小）
+	bloomFilter := NewBloomFilter(len(hostslist), 0.01)
+
 	// 启动监听协程
 	listenerWg.Add(1)
 	go func() {
@@ -203,8 +225,16 @@ func RunIcmp1(hostslist []string, conn *icmp.PacketConn, chanHosts chan string, 
 			}
 
 			if sourceIP != nil && !endflag.Load() {
+				ipStr := sourceIP.String()
+
+				// 使用布隆过滤器去重，过滤重复的ICMP响应和杂包
+				if bloomFilter.Contains(ipStr) {
+					continue
+				}
+				bloomFilter.Add(ipStr)
+
 				select {
-				case chanHosts <- sourceIP.String():
+				case chanHosts <- ipStr:
 					livewg.Add(1)
 				default:
 					// channel已满，丢弃
