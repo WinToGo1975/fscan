@@ -13,7 +13,8 @@ type PocFormat string
 const (
 	FormatFscan   PocFormat = "fscan"   // fscan原生格式
 	FormatNuclei  PocFormat = "nuclei"  // Nuclei格式
-	FormatXray    PocFormat = "xray"    // xray格式（预留）
+	FormatXray    PocFormat = "xray"    // xray格式
+	FormatAfrog   PocFormat = "afrog"   // afrog格式
 	FormatUnknown PocFormat = "unknown"
 )
 
@@ -32,27 +33,51 @@ func DetectPocFormat(data []byte) PocFormat {
 		return FormatUnknown
 	}
 
-	// fscan格式特征：有 name + rules 字段
+	// afrog格式特征：id + info + rules(映射) + expression
+	// 必须先检测 afrog，因为它同时有 id 和 info
+	if _, hasID := raw["id"]; hasID {
+		if _, hasInfo := raw["info"]; hasInfo {
+			if rules, hasRules := raw["rules"]; hasRules {
+				// 检查 rules 是否为映射（xray/afrog 风格）
+				if _, isMap := rules.(map[interface{}]interface{}); isMap {
+					return FormatAfrog
+				}
+			}
+		}
+	}
+
+	// Nuclei格式特征：id + info + http(数组)
+	if _, hasID := raw["id"]; hasID {
+		if _, hasInfo := raw["info"]; hasInfo {
+			if _, hasHTTP := raw["http"]; hasHTTP {
+				return FormatNuclei
+			}
+		}
+	}
+
+	// xray格式特征：name + transport + rules(映射)
 	if _, hasName := raw["name"]; hasName {
-		if _, hasRules := raw["rules"]; hasRules {
-			return FormatFscan
+		if _, hasTransport := raw["transport"]; hasTransport {
+			if rules, hasRules := raw["rules"]; hasRules {
+				// 检查 rules 是否为映射
+				if _, isMap := rules.(map[interface{}]interface{}); isMap {
+					return FormatXray
+				}
+			}
+			return FormatXray
+		}
+	}
+
+	// fscan格式特征：name + rules(数组) 或 groups
+	if _, hasName := raw["name"]; hasName {
+		if rules, hasRules := raw["rules"]; hasRules {
+			// 检查 rules 是否为数组（fscan 风格）
+			if _, isArray := rules.([]interface{}); isArray {
+				return FormatFscan
+			}
 		}
 		if _, hasGroups := raw["groups"]; hasGroups {
 			return FormatFscan
-		}
-	}
-
-	// Nuclei格式特征：有 id + info 字段
-	if _, hasID := raw["id"]; hasID {
-		if _, hasInfo := raw["info"]; hasInfo {
-			return FormatNuclei
-		}
-	}
-
-	// xray格式特征：有 name + transport 字段（预留）
-	if _, hasName := raw["name"]; hasName {
-		if _, hasTransport := raw["transport"]; hasTransport {
-			return FormatXray
 		}
 	}
 
@@ -69,7 +94,9 @@ func LoadUniversalPoc(filename string, data []byte) (UniversalPoc, error) {
 	case FormatNuclei:
 		return loadNucleiPoc(data)
 	case FormatXray:
-		return nil, fmt.Errorf("xray格式暂不支持: %s", filename)
+		return loadXrayPoc(data)
+	case FormatAfrog:
+		return loadAfrogPoc(data)
 	default:
 		return nil, fmt.Errorf("未知POC格式: %s", filename)
 	}
@@ -275,4 +302,201 @@ func convertNucleiMatchers(matchers []struct {
 	}
 
 	return strings.Join(conditions, connector)
+}
+
+// ============= xray格式适配器 =============
+
+// XrayPoc xray POC结构
+type XrayPoc struct {
+	Name       string                 `yaml:"name"`
+	Transport  string                 `yaml:"transport"`
+	Set        map[string]interface{} `yaml:"set"`
+	Rules      map[string]XrayRule    `yaml:"rules"`
+	Expression string                 `yaml:"expression"`
+	Detail     Detail                 `yaml:"detail"`
+}
+
+// XrayRule xray规则结构
+type XrayRule struct {
+	Request struct {
+		Cache           bool              `yaml:"cache"`
+		Method          string            `yaml:"method"`
+		Path            string            `yaml:"path"`
+		Headers         map[string]string `yaml:"headers"`
+		Body            string            `yaml:"body"`
+		FollowRedirects bool              `yaml:"follow_redirects"`
+	} `yaml:"request"`
+	Expression string                 `yaml:"expression"`
+	Output     map[string]interface{} `yaml:"output"`
+}
+
+// XrayPocAdapter xray格式适配器
+type XrayPocAdapter struct {
+	*XrayPoc
+}
+
+func loadXrayPoc(data []byte) (*XrayPocAdapter, error) {
+	var poc XrayPoc
+	if err := yaml.Unmarshal(data, &poc); err != nil {
+		return nil, fmt.Errorf("xray格式解析失败: %w", err)
+	}
+	return &XrayPocAdapter{&poc}, nil
+}
+
+func (x *XrayPocAdapter) GetName() string {
+	return x.Name
+}
+
+func (x *XrayPocAdapter) GetFormat() PocFormat {
+	return FormatXray
+}
+
+// ToFscanPoc 将xray格式转换为fscan格式
+func (x *XrayPocAdapter) ToFscanPoc() (*Poc, error) {
+	poc := &Poc{
+		Name:   x.Name,
+		Detail: x.Detail,
+	}
+
+	// xray的set字段转换
+	if len(x.Set) > 0 {
+		poc.Set = make(StrMap, 0, len(x.Set))
+		for k, v := range x.Set {
+			poc.Set = append(poc.Set, StrItem{
+				Key:   k,
+				Value: fmt.Sprintf("%v", v),
+			})
+		}
+	}
+
+	// 按顺序提取 rules (r0, r1, r2...)
+	for i := 0; ; i++ {
+		key := fmt.Sprintf("r%d", i)
+		rule, exists := x.Rules[key]
+		if !exists {
+			break
+		}
+
+		// 展开 request 对象为 fscan Rule
+		fscanRule := Rules{
+			Method:          rule.Request.Method,
+			Path:            rule.Request.Path,
+			Headers:         rule.Request.Headers,
+			Body:            rule.Request.Body,
+			FollowRedirects: rule.Request.FollowRedirects,
+			Expression:      rule.Expression,
+		}
+
+		// 如果expression为空，默认检查200状态码
+		if fscanRule.Expression == "" {
+			fscanRule.Expression = "response.status == 200"
+		}
+
+		poc.Rules = append(poc.Rules, fscanRule)
+	}
+
+	if len(poc.Rules) == 0 {
+		return nil, fmt.Errorf("xray POC没有有效的规则")
+	}
+
+	return poc, nil
+}
+
+// ============= afrog格式适配器 =============
+
+// AfrogPoc afrog POC结构（混合 Nuclei + xray 风格）
+type AfrogPoc struct {
+	ID   string `yaml:"id"`
+	Info struct {
+		Name        string   `yaml:"name"`
+		Author      string   `yaml:"author"`
+		Severity    string   `yaml:"severity"`
+		Verified    bool     `yaml:"verified"`
+		Description string   `yaml:"description"`
+		Reference   []string `yaml:"reference"`
+		Tags        string   `yaml:"tags"`
+		Created     string   `yaml:"created"`
+	} `yaml:"info"`
+	Set        map[string]interface{} `yaml:"set"`
+	Rules      map[string]XrayRule    `yaml:"rules"` // 复用 xray 的 rule 结构
+	Expression string                 `yaml:"expression"`
+}
+
+// AfrogPocAdapter afrog格式适配器
+type AfrogPocAdapter struct {
+	*AfrogPoc
+}
+
+func loadAfrogPoc(data []byte) (*AfrogPocAdapter, error) {
+	var poc AfrogPoc
+	if err := yaml.Unmarshal(data, &poc); err != nil {
+		return nil, fmt.Errorf("afrog格式解析失败: %w", err)
+	}
+	return &AfrogPocAdapter{&poc}, nil
+}
+
+func (a *AfrogPocAdapter) GetName() string {
+	if a.Info.Name != "" {
+		return a.Info.Name
+	}
+	return a.ID
+}
+
+func (a *AfrogPocAdapter) GetFormat() PocFormat {
+	return FormatAfrog
+}
+
+// ToFscanPoc 将afrog格式转换为fscan格式
+func (a *AfrogPocAdapter) ToFscanPoc() (*Poc, error) {
+	// 转换元数据（使用 Nuclei 风格的 info）
+	poc := &Poc{
+		Name: a.GetName(),
+		Detail: Detail{
+			Author:      a.Info.Author,
+			Description: a.Info.Description,
+			Links:       a.Info.Reference,
+		},
+	}
+
+	// afrog的set字段转换
+	if len(a.Set) > 0 {
+		poc.Set = make(StrMap, 0, len(a.Set))
+		for k, v := range a.Set {
+			poc.Set = append(poc.Set, StrItem{
+				Key:   k,
+				Value: fmt.Sprintf("%v", v),
+			})
+		}
+	}
+
+	// 转换 rules（和 xray 一样，按顺序提取）
+	for i := 0; ; i++ {
+		key := fmt.Sprintf("r%d", i)
+		rule, exists := a.Rules[key]
+		if !exists {
+			break
+		}
+
+		fscanRule := Rules{
+			Method:          rule.Request.Method,
+			Path:            rule.Request.Path,
+			Headers:         rule.Request.Headers,
+			Body:            rule.Request.Body,
+			FollowRedirects: rule.Request.FollowRedirects,
+			Expression:      rule.Expression,
+		}
+
+		// 如果expression为空，默认检查200状态码
+		if fscanRule.Expression == "" {
+			fscanRule.Expression = "response.status == 200"
+		}
+
+		poc.Rules = append(poc.Rules, fscanRule)
+	}
+
+	if len(poc.Rules) == 0 {
+		return nil, fmt.Errorf("afrog POC没有有效的规则")
+	}
+
+	return poc, nil
 }
