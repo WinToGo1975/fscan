@@ -123,7 +123,7 @@ func Parse(Info *HostInfo) error {
 			Timeout:     Timeout,
 			WebTimeout:  WebTimeout,
 			DisablePing: DisablePing,
-			DnsLog:      DnsLog,
+			DNSLog:      DnsLog,
 			UserAgent:   UserAgent,
 			Cookie:      Cookie,
 		},

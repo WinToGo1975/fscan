@@ -16,14 +16,20 @@ constants.go - 解析器系统常量定义
 // =============================================================================
 
 const (
-	// 解析器默认配置
+	// DefaultEnableConcurrency 解析器默认启用并发
 	DefaultEnableConcurrency = true
-	DefaultMaxWorkers        = 4
-	DefaultTimeout           = 30 * time.Second
-	DefaultEnableValidation  = true
-	DefaultIgnoreErrors      = false
-	DefaultFileMaxSize       = 100 * 1024 * 1024 // 100MB
-	DefaultMaxTargets        = 10000             // 10K targets
+	// DefaultMaxWorkers 默认最大工作线程数
+	DefaultMaxWorkers = 4
+	// DefaultTimeout 默认超时时间
+	DefaultTimeout = 30 * time.Second
+	// DefaultEnableValidation 默认启用验证
+	DefaultEnableValidation = true
+	// DefaultIgnoreErrors 默认不忽略错误
+	DefaultIgnoreErrors = false
+	// DefaultFileMaxSize 默认文件最大大小100MB
+	DefaultFileMaxSize = 100 * 1024 * 1024
+	// DefaultMaxTargets 默认最大目标数量10K
+	DefaultMaxTargets = 10000
 )
 
 // =============================================================================
@@ -31,23 +37,35 @@ const (
 // =============================================================================
 
 const (
-	// 文件读取器默认配置
-	DefaultMaxCacheSize               = 10
-	DefaultEnableCache                = true
-	DefaultFileReaderMaxFileSize      = 50 * 1024 * 1024 // 50MB
-	DefaultFileReaderTimeout          = 30 * time.Second
+	// DefaultMaxCacheSize 默认最大缓存大小
+	DefaultMaxCacheSize = 10
+	// DefaultEnableCache 默认启用缓存
+	DefaultEnableCache = true
+	// DefaultFileReaderMaxFileSize 文件读取器默认最大文件大小50MB
+	DefaultFileReaderMaxFileSize = 50 * 1024 * 1024
+	// DefaultFileReaderTimeout 文件读取器默认超时时间
+	DefaultFileReaderTimeout = 30 * time.Second
+	// DefaultFileReaderEnableValidation 文件读取器默认启用验证
 	DefaultFileReaderEnableValidation = true
-	DefaultTrimSpace                  = true
-	DefaultSkipEmpty                  = true
-	DefaultSkipComments               = true
+	// DefaultTrimSpace 默认去除空格
+	DefaultTrimSpace = true
+	// DefaultSkipEmpty 默认跳过空行
+	DefaultSkipEmpty = true
+	// DefaultSkipComments 默认跳过注释
+	DefaultSkipComments = true
 
-	// 文件内容验证
-	MaxLineLength      = 1000 // 单行最大字符数
-	MaxValidRune       = 32   // 最小有效字符ASCII值
-	TabRune            = 9    // Tab字符
-	NewlineRune        = 10   // 换行符
-	CarriageReturnRune = 13   // 回车符
-	CommentPrefix      = "#"  // 注释前缀
+	// MaxLineLength 单行最大字符数
+	MaxLineLength = 1000
+	// MaxValidRune 最小有效字符ASCII值
+	MaxValidRune = 32
+	// TabRune Tab字符
+	TabRune = 9
+	// NewlineRune 换行符
+	NewlineRune = 10
+	// CarriageReturnRune 回车符
+	CarriageReturnRune = 13
+	// CommentPrefix 注释前缀
+	CommentPrefix = "#"
 )
 
 // =============================================================================

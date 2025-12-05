@@ -70,10 +70,14 @@ const (
 // =============================================================================
 
 const (
-	DefaultLevel        = LevelAll // 默认日志级别
-	DefaultEnableColor  = true     // 默认启用彩色输出
-	DefaultSlowOutput   = false    // 默认不启用慢速输出
-	DefaultShowProgress = true     // 默认显示进度条
+	// DefaultLevel 默认日志级别
+	DefaultLevel = LevelAll
+	// DefaultEnableColor 默认启用彩色输出
+	DefaultEnableColor = true
+	// DefaultSlowOutput 默认不启用慢速输出
+	DefaultSlowOutput = false
+	// DefaultShowProgress 默认显示进度条
+	DefaultShowProgress = true
 )
 
 // =============================================================================

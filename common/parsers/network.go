@@ -60,7 +60,7 @@ type NetworkInput struct {
 
 	// 网络选项
 	DisablePing bool   `json:"disable_ping"`
-	DnsLog      bool   `json:"dns_log"`
+	DNSLog      bool   `json:"dns_log"`
 	UserAgent   string `json:"user_agent"`
 	Cookie      string `json:"cookie"`
 }
@@ -75,7 +75,7 @@ func (np *NetworkParser) Parse(input *NetworkInput, options *ParserOptions) (*Pa
 	result := &ParseResult{
 		Config: &ParsedConfig{
 			Network: &NetworkConfig{
-				EnableDNSLog: input.DnsLog,
+				EnableDNSLog: input.DNSLog,
 				DisablePing:  input.DisablePing,
 			},
 		},
@@ -86,7 +86,7 @@ func (np *NetworkParser) Parse(input *NetworkInput, options *ParserOptions) (*Pa
 	var warnings []string
 
 	// 解析HTTP代理
-	httpProxy, httpErrors, httpWarnings := np.parseHttpProxy(input.HTTPProxy)
+	httpProxy, httpErrors, httpWarnings := np.parseHTTPProxy(input.HTTPProxy)
 	errors = append(errors, httpErrors...)
 	warnings = append(warnings, httpWarnings...)
 
@@ -132,8 +132,8 @@ func (np *NetworkParser) Parse(input *NetworkInput, options *ParserOptions) (*Pa
 	return result, nil
 }
 
-// parseHttpProxy 解析HTTP代理配置
-func (np *NetworkParser) parseHttpProxy(proxyStr string) (string, []error, []string) {
+// parseHTTPProxy 解析HTTP代理配置
+func (np *NetworkParser) parseHTTPProxy(proxyStr string) (string, []error, []string) {
 	var errors []error
 	var warnings []string
 
@@ -142,7 +142,7 @@ func (np *NetworkParser) parseHttpProxy(proxyStr string) (string, []error, []str
 	}
 
 	// 处理简写形式
-	normalizedProxy := np.normalizeHttpProxy(proxyStr)
+	normalizedProxy := np.normalizeHTTPProxy(proxyStr)
 
 	// 验证代理URL
 	if np.options.ValidateProxies {
@@ -267,8 +267,8 @@ func (np *NetworkParser) parseCookie(cookie string) (string, []error, []string) 
 	return cookie, errors, warnings
 }
 
-// normalizeHttpProxy 规范化HTTP代理URL
-func (np *NetworkParser) normalizeHttpProxy(proxy string) string {
+// normalizeHTTPProxy 规范化HTTP代理URL
+func (np *NetworkParser) normalizeHTTPProxy(proxy string) string {
 	switch strings.ToLower(proxy) {
 	case ProxyShortcut1:
 		return ProxyShortcutHTTP
@@ -279,9 +279,8 @@ func (np *NetworkParser) normalizeHttpProxy(proxy string) string {
 		if !strings.Contains(proxy, ProtocolPrefix) {
 			if strings.Contains(proxy, ":") {
 				return HTTPPrefix + proxy
-			} else {
-				return HTTPPrefix + "127.0.0.1:" + proxy
 			}
+			return HTTPPrefix + "127.0.0.1:" + proxy
 		}
 		return proxy
 	}
@@ -293,9 +292,8 @@ func (np *NetworkParser) normalizeSocks5Proxy(proxy string) string {
 	if !strings.HasPrefix(proxy, SOCKS5Prefix) {
 		if strings.Contains(proxy, ":") {
 			return SOCKS5Prefix + proxy
-		} else {
-			return SOCKS5Prefix + "127.0.0.1:" + proxy
 		}
+		return SOCKS5Prefix + "127.0.0.1:" + proxy
 	}
 	return proxy
 }
