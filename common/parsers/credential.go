@@ -66,7 +66,7 @@ type CredentialInput struct {
 	AddUsers     string `json:"add_users"`
 	AddPasswords string `json:"add_passwords"`
 	HashValue    string `json:"hash_value"`
-	SshKeyPath   string `json:"ssh_key_path"`
+	SSHKeyPath   string `json:"ssh_key_path"`
 	Domain       string `json:"domain"`
 
 	// 文件输入
@@ -86,7 +86,7 @@ func (cp *CredentialParser) Parse(input *CredentialInput, options *ParserOptions
 	result := &ParseResult{
 		Config: &ParsedConfig{
 			Credentials: &CredentialConfig{
-				SSHKeyPath: input.SshKeyPath,
+				SSHKeyPath: input.SSHKeyPath,
 				Domain:     input.Domain,
 			},
 		},

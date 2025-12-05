@@ -96,7 +96,7 @@ func Parse(Info *HostInfo) error {
 			AddUsers:      AddUsers,
 			AddPasswords:  AddPasswords,
 			HashValue:     HashValue,
-			SshKeyPath:    SshKeyPath,
+			SSHKeyPath:    SshKeyPath,
 			Domain:        Domain,
 			UsersFile:     UsersFile,
 			PasswordsFile: PasswordsFile,
