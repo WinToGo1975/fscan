@@ -44,7 +44,7 @@ func Inithttp() error {
 	}
 
 	// 初始化HTTP客户端
-	err := InitHttpClient(common.PocNum, common.HttpProxy, time.Duration(common.WebTimeout)*time.Second)
+	err := InitHttpClient(common.PocNum, common.HTTPProxy, time.Duration(common.WebTimeout)*time.Second)
 	if err != nil {
 		return fmt.Errorf("HTTP客户端初始化失败: %w", err)
 	}
@@ -88,7 +88,7 @@ func configureHTTPProxy(tr *http.Transport, legacyProxy string) error {
 	}
 
 	// 其次使用HTTP代理（优先级低于SOCKS5）
-	httpProxyURL := common.HttpProxy
+	httpProxyURL := common.HTTPProxy
 	if httpProxyURL == "" && legacyProxy != "" {
 		// 兼容旧参数DownProxy
 		httpProxyURL = legacyProxy

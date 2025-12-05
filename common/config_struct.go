@@ -52,12 +52,12 @@ type CredentialConfig struct {
 	Userdict      map[string][]string
 	Passwords     []string
 	UserPassPairs []config.CredentialPair
-	SshKeyPath    string
+	SSHKeyPath    string
 }
 
 // NetworkConfig 网络相关配置
 type NetworkConfig struct {
-	HttpProxy       string
+	HTTPProxy       string
 	Socks5Proxy     string
 	Iface           string
 	Timeout         time.Duration
@@ -85,7 +85,7 @@ type OutputConfig struct {
 type AdvancedConfig struct {
 	Shellcode              string
 	LocalPluginsList       []string
-	DnsLog                 bool
+	DNSLog                 bool
 	ForwardShellActive     bool
 	ReverseShellActive     bool
 	Socks5ProxyActive      bool
@@ -121,10 +121,10 @@ func NewConfig() *Config {
 			Userdict:      Userdict,
 			Passwords:     Passwords,
 			UserPassPairs: UserPassPairs,
-			SshKeyPath:    SshKeyPath,
+			SSHKeyPath:    SSHKeyPath,
 		},
 		Network: &NetworkConfig{
-			HttpProxy:       HttpProxy,
+			HTTPProxy:       HTTPProxy,
 			Socks5Proxy:     Socks5Proxy,
 			Iface:           Iface,
 			Timeout:         time.Duration(Timeout) * time.Second,
@@ -148,7 +148,7 @@ func NewConfig() *Config {
 		Advanced: &AdvancedConfig{
 			Shellcode:             Shellcode,
 			LocalPluginsList:      LocalPluginsList,
-			DnsLog:                DnsLog,
+			DNSLog:                DNSLog,
 			ForwardShellActive:    ForwardShellActive,
 			ReverseShellActive:    ReverseShellActive,
 			Socks5ProxyActive:     Socks5ProxyActive,

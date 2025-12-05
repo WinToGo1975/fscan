@@ -26,7 +26,7 @@ globals.go - 全局配置变量
 type HostInfo struct {
 	Host string   // 主机地址
 	Port int      // 端口号（单个端口）
-	Url  string   // URL地址
+	URL  string   // URL地址
 	Info []string // 附加信息
 }
 
@@ -37,10 +37,14 @@ type HostInfo struct {
 const (
 	// DefaultThreadNum 默认线程数
 	DefaultThreadNum = 600
-	DefaultTimeout   = 3 // 默认超时时间(秒)
-	DefaultScanMode  = "all"  // 默认扫描模式
-	DefaultLanguage  = "zh"   // 默认语言
-	DefaultLogLevel  = "base" // 默认日志级别
+	// DefaultTimeout 默认超时时间(秒)
+	DefaultTimeout = 3
+	// DefaultScanMode 默认扫描模式
+	DefaultScanMode = "all"
+	// DefaultLanguage 默认语言
+	DefaultLanguage = "zh"
+	// DefaultLogLevel 默认日志级别
+	DefaultLogLevel = "base"
 )
 
 var (
@@ -79,7 +83,7 @@ var (
 	// 网络配置
 	// =============================================================================
 
-	HttpProxy       string      // HTTP代理
+	HTTPProxy       string      // HTTP代理
 	Socks5Proxy     string      // SOCKS5代理
 	Iface           string      // 本地网卡IP地址（VPN场景）
 	WebTimeout      int64  = 5  // Web超时时间
@@ -87,8 +91,8 @@ var (
 	PacketRateLimit int64  = 0  // 每分钟最大发包次数（0表示不限制）
 	MaxPacketCount  int64  = 0  // 整个程序最大发包总数（0表示不限制）
 
-	// ICMP 速率限制配置
-	ICMPRate     float64 = 0.1 // ICMP发包速率（相对于最大速率的比例，默认0.1）
+	// ICMPRate ICMP 速率限制配置 - ICMP发包速率（相对于最大速率的比例，默认0.1）
+	ICMPRate float64 = 0.1
 	icmpLimiter  *ratelimit.Bucket
 	icmpInitOnce sync.Once
 
@@ -96,7 +100,7 @@ var (
 	// 文件路径
 	// =============================================================================
 
-	SshKeyPath            string // SSH密钥路径
+	SSHKeyPath            string // SSH密钥路径
 	PersistenceTargetFile string // Linux持久化目标文件
 	WinPEFile             string // Windows PE文件
 
@@ -117,7 +121,7 @@ var (
 
 	Shellcode          string   // Shellcode
 	LocalPluginsList   []string // 本地插件列表
-	DnsLog             bool     // DNS日志
+	DNSLog             bool     // DNS日志
 	ForwardShellActive bool     // 正向Shell状态
 	ReverseShellActive bool     // 反向Shell状态
 	Socks5ProxyActive  bool     // SOCKS5代理状态
@@ -147,8 +151,8 @@ var (
 	End int64 // 结束计数器
 	Num int64 // 数量计数器
 
-	// 网络包计数器 - 使用原子操作确保线程安全
-	PacketCount            int64 // 总发包数量
+	// PacketCount 网络包计数器 - 使用原子操作确保线程安全 - 总发包数量
+	PacketCount int64
 	TCPPacketCount         int64 // TCP包数量总计
 	TCPSuccessPacketCount  int64 // TCP成功连接包数量
 	TCPFailedPacketCount   int64 // TCP失败连接包数量
@@ -156,8 +160,8 @@ var (
 	HTTPPacketCount        int64 // HTTP请求数量
 	ResourceExhaustedCount int64 // 资源耗尽错误计数
 
-	// 发包频率控制变量
-	PacketRateStartTime    int64      // 当前分钟的开始时间戳
+	// PacketRateStartTime 发包频率控制变量 - 当前分钟的开始时间戳
+	PacketRateStartTime int64
 	PacketRateCurrentCount int64      // 当前分钟内的发包数量
 	PacketRateMutex        sync.Mutex // 发包频率控制互斥锁
 
@@ -211,10 +215,9 @@ func init() {
 	InitGlobalConfig()
 }
 
-// 使用config包中的PocInfo定义，避免重复
+// Pocinfo 使用config包中的PocInfo定义，避免重复
 var Pocinfo config.PocInfo
 
-// 版本信息
 const version = "2.1.0"
 
 // 日志级别常量

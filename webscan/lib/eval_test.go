@@ -982,8 +982,8 @@ func TestParseRequest(t *testing.T) {
 				t.Errorf("Method = %q, want %q", req.Method, tt.wantMethod)
 			}
 
-			if req.Url.Path != tt.wantPath {
-				t.Errorf("Path = %q, want %q", req.Url.Path, tt.wantPath)
+			if req.URL.Path != tt.wantPath {
+				t.Errorf("Path = %q, want %q", req.URL.Path, tt.wantPath)
 			}
 
 			if len(req.Headers) < tt.wantHeaders {

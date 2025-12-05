@@ -495,13 +495,13 @@ func TestConvertToTargetInfos(t *testing.T) {
 			name:  "继承baseInfo属性",
 			ports: []string{"192.168.1.1:80"},
 			baseInfo: common.HostInfo{
-				Url:     "http://example.com",
+				URL:     "http://example.com",
 				Info: []string{"info1", "info2"},
 			},
 			expectedLen: 1,
 			validateFunc: func(t *testing.T, infos []common.HostInfo) {
-				if infos[0].Url != "http://example.com" {
-					t.Errorf("Url = %q, 期望 'http://example.com'", infos[0].Url)
+				if infos[0].URL != "http://example.com" {
+					t.Errorf("URL = %q, 期望 'http://example.com'", infos[0].URL)
 				}
 				if len(infos[0].Info) != 2 {
 					t.Errorf("Infostr长度 = %d, 期望 2", len(infos[0].Info))

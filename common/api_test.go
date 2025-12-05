@@ -53,10 +53,10 @@ func TestGetLogLevelFromString(t *testing.T) {
 func TestCreateProxyConfig(t *testing.T) {
 	// 保存原始值并在测试后恢复
 	origSocks5 := Socks5Proxy
-	origHTTP := HttpProxy
+	origHTTP := HTTPProxy
 	defer func() {
 		Socks5Proxy = origSocks5
-		HttpProxy = origHTTP
+		HTTPProxy = origHTTP
 	}()
 
 	tests := []struct {
@@ -175,7 +175,7 @@ func TestCreateProxyConfig(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			// 设置全局变量
 			Socks5Proxy = tt.socks5Proxy
-			HttpProxy = tt.httpProxy
+			HTTPProxy = tt.httpProxy
 
 			// 调用函数
 			config := createProxyConfig(tt.timeout)
@@ -202,15 +202,15 @@ func TestCreateProxyConfig(t *testing.T) {
 
 func TestCreateProxyConfigEdgeCases(t *testing.T) {
 	origSocks5 := Socks5Proxy
-	origHTTP := HttpProxy
+	origHTTP := HTTPProxy
 	defer func() {
 		Socks5Proxy = origSocks5
-		HttpProxy = origHTTP
+		HTTPProxy = origHTTP
 	}()
 
 	t.Run("invalid socks5 url fallback", func(t *testing.T) {
 		Socks5Proxy = "://invalid"
-		HttpProxy = ""
+		HTTPProxy = ""
 
 		config := createProxyConfig(5 * time.Second)
 
@@ -226,7 +226,7 @@ func TestCreateProxyConfigEdgeCases(t *testing.T) {
 
 	t.Run("invalid http url fallback", func(t *testing.T) {
 		Socks5Proxy = ""
-		HttpProxy = "://invalid"
+		HTTPProxy = "://invalid"
 
 		config := createProxyConfig(5 * time.Second)
 
@@ -241,7 +241,7 @@ func TestCreateProxyConfigEdgeCases(t *testing.T) {
 
 	t.Run("empty password with username", func(t *testing.T) {
 		Socks5Proxy = "socks5://user:@127.0.0.1:1080"
-		HttpProxy = ""
+		HTTPProxy = ""
 
 		config := createProxyConfig(5 * time.Second)
 

@@ -126,7 +126,7 @@ func (p *SSHPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult
 	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
 
 	// 如果指定了SSH密钥，优先使用密钥认证
-	if common.SshKeyPath != "" {
+	if common.SSHKeyPath != "" {
 		if result := p.scanWithKey(ctx, info); result != nil && result.Success {
 			common.LogSuccess(i18n.GetTextF("ssh_key_auth_success", target, result.Username))  //nolint:govet
 			return result
@@ -158,7 +158,7 @@ func (p *SSHPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult
 // scanWithKey 使用SSH私钥扫描
 func (p *SSHPlugin) scanWithKey(ctx context.Context, info *common.HostInfo) *ScanResult {
 	// 读取私钥文件
-	keyData, err := os.ReadFile(common.SshKeyPath)
+	keyData, err := os.ReadFile(common.SSHKeyPath)
 	if err != nil {
 		common.LogError(i18n.GetTextF("ssh_key_read_failed", err))  //nolint:govet
 		return nil

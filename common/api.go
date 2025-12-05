@@ -109,18 +109,29 @@ func InitLogger() {
 	getGlobalLogger().Initialize()
 }
 
-func LogDebug(msg string)      { getGlobalLogger().Debug(msg) }
-func LogBase(msg string)       { getGlobalLogger().Base(msg) }
-func LogInfo(msg string)       { getGlobalLogger().Info(msg) }
+// LogDebug 输出调试日志
+func LogDebug(msg string) { getGlobalLogger().Debug(msg) }
+
+// LogBase 输出基础日志
+func LogBase(msg string) { getGlobalLogger().Base(msg) }
+
+// LogInfo 输出信息日志
+func LogInfo(msg string) { getGlobalLogger().Info(msg) }
+
+// LogSuccess 输出成功日志
 func LogSuccess(result string) { getGlobalLogger().Success(result) }
-func LogError(errMsg string)   { getGlobalLogger().Error(errMsg) }
+
+// LogError 输出错误日志
+func LogError(errMsg string) { getGlobalLogger().Error(errMsg) }
 
 // =============================================================================
 // 输出系统简化接口
 // =============================================================================
 
+// ResultOutput 全局输出管理器
 var ResultOutput *output.Manager
 
+// InitOutput 初始化输出系统
 func InitOutput() error {
 	// 用户通过-no flag禁用保存时，跳过文件初始化避免不必要的资源开销
 	if DisableSave {
@@ -157,6 +168,7 @@ func InitOutput() error {
 	return nil
 }
 
+// CloseOutput 关闭输出系统
 func CloseOutput() error {
 	if ResultOutput == nil {
 		return nil
@@ -164,6 +176,7 @@ func CloseOutput() error {
 	return ResultOutput.Close()
 }
 
+// SaveResult 保存扫描结果
 func SaveResult(result *output.ScanResult) error {
 	// 用户禁用保存或输出未初始化时，静默忽略
 	if DisableSave || ResultOutput == nil {
@@ -213,16 +226,16 @@ func createProxyConfig(timeout time.Duration) *proxy.ProxyConfig {
 	}
 
 	// 其次使用HTTP代理
-	if HttpProxy != "" {
+	if HTTPProxy != "" {
 		// 确定代理类型（HTTP还是HTTPS）
-		if strings.HasPrefix(HttpProxy, "https://") {
+		if strings.HasPrefix(HTTPProxy, "https://") {
 			config.Type = proxy.ProxyTypeHTTPS
 		} else {
 			config.Type = proxy.ProxyTypeHTTP
 		}
 
 		// 解析HTTP代理地址和认证信息
-		if parsedURL, err := url.Parse(HttpProxy); err == nil {
+		if parsedURL, err := url.Parse(HTTPProxy); err == nil {
 			config.Address = parsedURL.Host
 			if parsedURL.User != nil {
 				config.Username = parsedURL.User.Username()
@@ -232,7 +245,7 @@ func createProxyConfig(timeout time.Duration) *proxy.ProxyConfig {
 			}
 		} else {
 			// 如果解析失败，直接使用原始地址
-			config.Address = HttpProxy
+			config.Address = HTTPProxy
 		}
 		return config
 	}
@@ -244,6 +257,8 @@ func createProxyConfig(timeout time.Duration) *proxy.ProxyConfig {
 
 // WrapperTcpWithTimeout TCP连接包装器，带超时
 // 支持通过代理管理器进行SOCKS5和HTTP代理连接，并集成发包控制
+//
+//nolint:revive // 保持向后兼容性，避免破坏大量现有代码
 func WrapperTcpWithTimeout(network, address string, timeout time.Duration) (net.Conn, error) {
 	// 检查发包限制 - 在代理连接前进行控制
 	if canSend, reason := CanSendPacket(); !canSend {

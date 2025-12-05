@@ -16,7 +16,7 @@ type CheckDatas struct {
 }
 
 // InfoCheck 检查URL的指纹信息
-func InfoCheck(Url string, CheckData *[]CheckDatas) []string {
+func InfoCheck(URL string, CheckData *[]CheckDatas) []string {
 	var matchedInfos []string
 
 	// 遍历检查数据
@@ -41,7 +41,7 @@ func InfoCheck(Url string, CheckData *[]CheckDatas) []string {
 
 	// 输出结果
 	if len(matchedInfos) > 0 {
-		result := fmt.Sprintf("发现指纹 目标: %-25v 指纹: %s", Url, matchedInfos)
+		result := fmt.Sprintf("发现指纹 目标: %-25v 指纹: %s", URL, matchedInfos)
 		common.LogInfo(result)
 	}
 

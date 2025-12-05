@@ -397,8 +397,8 @@ func TestCreateTargetFromURL(t *testing.T) {
 			}
 
 			// 验证Url
-			if result.Url != tt.expectedUrl {
-				t.Errorf("Url = %q, 期望 %q", result.Url, tt.expectedUrl)
+			if result.URL != tt.expectedUrl {
+				t.Errorf("URL = %q, 期望 %q", result.URL, tt.expectedUrl)
 			}
 
 			// 验证baseInfo属性继承

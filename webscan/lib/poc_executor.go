@@ -184,7 +184,7 @@ func executePoc(oReq *http.Request, p *Poc) (bool, error, string) {
 	for _, item := range p.Set {
 		key, expression := item.Key, item.Value
 		if expression == "newReverse()" {
-			if !common.DnsLog {
+			if !common.DNSLog {
 				return false, nil, ""
 			}
 			variableMap[key] = newReverse()
@@ -231,16 +231,16 @@ func executeRules(oReq *http.Request, p *Poc, variableMap map[string]interface{}
 
 		// 构建请求路径
 		if oReq.URL.Path != "" && oReq.URL.Path != "/" {
-			req.Url.Path = fmt.Sprint(oReq.URL.Path, rule.Path)
+			req.URL.Path = fmt.Sprint(oReq.URL.Path, rule.Path)
 		} else {
-			req.Url.Path = rule.Path
+			req.URL.Path = rule.Path
 		}
-		req.Url.Path = strings.ReplaceAll(req.Url.Path, " ", "%20")
+		req.URL.Path = strings.ReplaceAll(req.URL.Path, " ", "%20")
 
 		// 创建新请求
 		newRequest, err := http.NewRequest(
 			rule.Method,
-			fmt.Sprintf("%s://%s%s", req.Url.Scheme, req.Url.Host, string([]rune(req.Url.Path))),
+			fmt.Sprintf("%s://%s%s", req.URL.Scheme, req.URL.Host, string([]rune(req.URL.Path))),
 			strings.NewReader(rule.Body),
 		)
 		if err != nil {
@@ -380,7 +380,7 @@ func optimizeCookies(rawCookie string) string {
 // newReverse 创建新的反连检测对象
 func newReverse() *Reverse {
 	// 检查DNS日志功能是否启用
-	if !common.DnsLog {
+	if !common.DNSLog {
 		return &Reverse{}
 	}
 
@@ -404,7 +404,7 @@ func newReverse() *Reverse {
 
 	// 返回反连检测配置
 	return &Reverse{
-		Url:                urlStr,
+		URL:                urlStr,
 		Domain:             u.Hostname(),
 		Ip:                 u.Host,
 		IsDomainNameServer: false,
@@ -491,7 +491,7 @@ func clusterpoc(oReq *http.Request, p *Poc, variableMap map[string]interface{}, 
 			}
 
 			if success {
-				targetURL := fmt.Sprintf("%s://%s%s", req.Url.Scheme, req.Url.Host, req.Url.Path)
+				targetURL := fmt.Sprintf("%s://%s%s", req.URL.Scheme, req.URL.Host, req.URL.Path)
 
 				// 处理成功情况
 				if currentRule.Continue {
@@ -735,16 +735,16 @@ func clustersend(oReq *http.Request, variableMap map[string]interface{}, req *Re
 
 	// 构建完整请求路径
 	if oReq.URL.Path != "" && oReq.URL.Path != "/" {
-		req.Url.Path = fmt.Sprint(oReq.URL.Path, rule.Path)
+		req.URL.Path = fmt.Sprint(oReq.URL.Path, rule.Path)
 	} else {
-		req.Url.Path = rule.Path
+		req.URL.Path = rule.Path
 	}
 
 	// URL编码处理
-	req.Url.Path = strings.ReplaceAll(req.Url.Path, " ", "%20")
+	req.URL.Path = strings.ReplaceAll(req.URL.Path, " ", "%20")
 
 	// 创建新的HTTP请求
-	reqURL := fmt.Sprintf("%s://%s%s", req.Url.Scheme, req.Url.Host, req.Url.Path)
+	reqURL := fmt.Sprintf("%s://%s%s", req.URL.Scheme, req.URL.Host, req.URL.Path)
 	newRequest, err := http.NewRequest(rule.Method, reqURL, strings.NewReader(rule.Body))
 	if err != nil {
 		return false, fmt.Errorf("HTTP请求错误: %w", err)

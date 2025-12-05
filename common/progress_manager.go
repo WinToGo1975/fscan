@@ -56,13 +56,18 @@ const (
 	// AnsiMoveCursor 向上移动N行（格式化字符串）
 	AnsiMoveCursor = "\033[%dA"
 
-	// 颜色代码
-	AnsiRed    = "\033[31m" // 红色文本
-	AnsiGreen  = "\033[32m" // 绿色文本
-	AnsiYellow = "\033[33m" // 黄色文本
-	AnsiCyan   = "\033[36m" // 青色文本
-	AnsiGray   = "\033[90m" // 灰色文本
-	AnsiReset  = "\033[0m"  // 重置所有属性
+	// AnsiRed 颜色代码 - 红色文本
+	AnsiRed = "\033[31m"
+	// AnsiGreen 绿色文本
+	AnsiGreen = "\033[32m"
+	// AnsiYellow 黄色文本
+	AnsiYellow = "\033[33m"
+	// AnsiCyan 青色文本
+	AnsiCyan = "\033[36m"
+	// AnsiGray 灰色文本
+	AnsiGray = "\033[90m"
+	// AnsiReset 重置所有属性
+	AnsiReset = "\033[0m"
 )
 
 var (
@@ -366,11 +371,12 @@ func formatDuration(d time.Duration) string {
 	return fmt.Sprintf("%.1fh", d.Hours())
 }
 
-// 全局函数，方便其他模块调用
+// InitProgressBar 初始化进度条（全局函数，方便其他模块调用）
 func InitProgressBar(total int64, description string) {
 	GetProgressManager().InitProgress(total, description)
 }
 
+// UpdateProgressBar 更新进度条
 func UpdateProgressBar(increment int64) {
 	GetProgressManager().UpdateProgress(increment)
 }
@@ -379,10 +385,12 @@ func UpdateProgressBar(increment int64) {
 // 已删除的死代码（未使用）：SetProgressBar 全局函数
 // =============================================================================================
 
+// FinishProgressBar 完成进度条
 func FinishProgressBar() {
 	GetProgressManager().FinishProgress()
 }
 
+// IsProgressActive 检查进度条是否活跃
 func IsProgressActive() bool {
 	return GetProgressManager().IsActive()
 }

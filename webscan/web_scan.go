@@ -86,14 +86,14 @@ func WebScan(info *common.HostInfo) {
 // buildTargetURL 构建规范的目标URL
 func buildTargetURL(info *common.HostInfo) (string, error) {
 	// 自动构建URL
-	if info.Url == "" {
-		info.Url = fmt.Sprintf("%s%s:%d", protocolHTTP, info.Host, info.Port)
-	} else if !hasProtocolPrefix(info.Url) {
-		info.Url = protocolHTTP + info.Url
+	if info.URL == "" {
+		info.URL = fmt.Sprintf("%s%s:%d", protocolHTTP, info.Host, info.Port)
+	} else if !hasProtocolPrefix(info.URL) {
+		info.URL = protocolHTTP + info.URL
 	}
 
 	// 解析URL以提取基础部分
-	parsedURL, err := url.Parse(info.Url)
+	parsedURL, err := url.Parse(info.URL)
 	if err != nil {
 		return "", fmt.Errorf("%w: %w", ErrInvalidURL, err)
 	}

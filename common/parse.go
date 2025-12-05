@@ -96,7 +96,7 @@ func Parse(Info *HostInfo) error {
 			AddUsers:      AddUsers,
 			AddPasswords:  AddPasswords,
 			HashValue:     HashValue,
-			SSHKeyPath:    SshKeyPath,
+			SSHKeyPath:    SSHKeyPath,
 			Domain:        Domain,
 			UsersFile:     UsersFile,
 			PasswordsFile: PasswordsFile,
@@ -118,12 +118,12 @@ func Parse(Info *HostInfo) error {
 			LocalMode:        LocalMode,
 		},
 		Network: &parsers.NetworkInput{
-			HTTPProxy:   HttpProxy,
+			HTTPProxy:   HTTPProxy,
 			Socks5Proxy: Socks5Proxy,
 			Timeout:     Timeout,
 			WebTimeout:  WebTimeout,
 			DisablePing: DisablePing,
-			DNSLog:      DnsLog,
+			DNSLog:      DNSLog,
 			UserAgent:   UserAgent,
 			Cookie:      Cookie,
 		},
@@ -299,9 +299,9 @@ func updateGlobalVariables(config *parsers.ParsedConfig, info *HostInfo) error {
 
 		if len(config.Targets.URLs) > 0 {
 			URLs = config.Targets.URLs
-			// 如果info.Url为空且只有一个URL，将其设置到info.Url
-			if info.Url == "" && len(config.Targets.URLs) == 1 {
-				info.Url = config.Targets.URLs[0]
+			// 如果info.Url为空且只有一个URL，将其设置到info.URL
+			if info.URL == "" && len(config.Targets.URLs) == 1 {
+				info.URL = config.Targets.URLs[0]
 			}
 		}
 
@@ -321,7 +321,7 @@ func updateGlobalVariables(config *parsers.ParsedConfig, info *HostInfo) error {
 	// 更新网络相关全局变量
 	if config.Network != nil {
 		if config.Network.HTTPProxy != "" {
-			HttpProxy = config.Network.HTTPProxy
+			HTTPProxy = config.Network.HTTPProxy
 		}
 
 		if config.Network.Socks5Proxy != "" {
@@ -345,7 +345,7 @@ func updateGlobalVariables(config *parsers.ParsedConfig, info *HostInfo) error {
 		}
 
 		DisablePing = config.Network.DisablePing
-		DnsLog = config.Network.EnableDNSLog
+		DNSLog = config.Network.EnableDNSLog
 	}
 
 	return nil

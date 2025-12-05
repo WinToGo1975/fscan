@@ -78,6 +78,7 @@ var (
 
 // POC信息变量已在globals.go中定义，此处不重复声明
 
+// Banner 显示程序横幅信息
 func Banner() {
 	// 静默模式下完全跳过Banner显示
 	if Silent {
@@ -181,7 +182,7 @@ func Flag(Info *HostInfo) {
 	flag.StringVar(&HashFile, "hashf", "", i18n.GetText("flag_hash_file"))
 	flag.StringVar(&HashValue, "hash", "", i18n.GetText("flag_hash_value"))
 	flag.StringVar(&Domain, "domain", "", i18n.GetText("flag_domain"))      // SMB扫描用
-	flag.StringVar(&SshKeyPath, "sshkey", "", i18n.GetText("flag_ssh_key")) // SSH扫描用
+	flag.StringVar(&SSHKeyPath, "sshkey", "", i18n.GetText("flag_ssh_key")) // SSH扫描用
 
 	// ═════════════════════════════════════════════════
 	// Web扫描参数
@@ -191,7 +192,7 @@ func Flag(Info *HostInfo) {
 	flag.StringVar(&Cookie, "cookie", "", i18n.GetText("flag_cookie"))
 	flag.Int64Var(&WebTimeout, "wt", 5, i18n.GetText("flag_web_timeout"))
 	flag.IntVar(&MaxRedirects, "max-redirect", 10, i18n.GetText("flag_max_redirects"))
-	flag.StringVar(&HttpProxy, "proxy", "", i18n.GetText("flag_http_proxy"))
+	flag.StringVar(&HTTPProxy, "proxy", "", i18n.GetText("flag_http_proxy"))
 	flag.StringVar(&Socks5Proxy, "socks5", "", i18n.GetText("flag_socks5_proxy"))
 	flag.StringVar(&Iface, "iface", "", i18n.GetText("flag_iface"))
 
@@ -201,7 +202,7 @@ func Flag(Info *HostInfo) {
 	flag.StringVar(&PocPath, "pocpath", "", i18n.GetText("flag_poc_path"))
 	flag.StringVar(&Pocinfo.PocName, "pocname", "", i18n.GetText("flag_poc_name"))
 	flag.BoolVar(&PocFull, "full", false, i18n.GetText("flag_poc_full"))
-	flag.BoolVar(&DnsLog, "dns", false, i18n.GetText("flag_dns_log"))
+	flag.BoolVar(&DNSLog, "dns", false, i18n.GetText("flag_dns_log"))
 	flag.IntVar(&PocNum, "num", 20, i18n.GetText("flag_poc_num"))
 	flag.BoolVar(&DisablePocScan, "nopoc", false, i18n.GetText("flag_no_poc"))
 

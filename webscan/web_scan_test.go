@@ -19,7 +19,7 @@ func TestBuildTargetURL(t *testing.T) {
 			hostInfo: &common.HostInfo{
 				Host: "192.168.1.1",
 				Port: 8080,
-				Url:  "",
+				URL:  "",
 			},
 			expected:    "http://192.168.1.1:8080",
 			expectError: false,
@@ -29,7 +29,7 @@ func TestBuildTargetURL(t *testing.T) {
 			hostInfo: &common.HostInfo{
 				Host: "example.com",
 				Port: 80,
-				Url:  "example.com",
+				URL:  "example.com",
 			},
 			expected:    "http://example.com",
 			expectError: false,
@@ -39,7 +39,7 @@ func TestBuildTargetURL(t *testing.T) {
 			hostInfo: &common.HostInfo{
 				Host: "example.com",
 				Port: 80,
-				Url:  "http://example.com",
+				URL:  "http://example.com",
 			},
 			expected:    "http://example.com",
 			expectError: false,
@@ -49,7 +49,7 @@ func TestBuildTargetURL(t *testing.T) {
 			hostInfo: &common.HostInfo{
 				Host: "example.com",
 				Port: 443,
-				Url:  "https://example.com",
+				URL:  "https://example.com",
 			},
 			expected:    "https://example.com",
 			expectError: false,
@@ -59,7 +59,7 @@ func TestBuildTargetURL(t *testing.T) {
 			hostInfo: &common.HostInfo{
 				Host: "example.com",
 				Port: 8443,
-				Url:  "https://example.com:8443",
+				URL:  "https://example.com:8443",
 			},
 			expected:    "https://example.com:8443",
 			expectError: false,
@@ -69,7 +69,7 @@ func TestBuildTargetURL(t *testing.T) {
 			hostInfo: &common.HostInfo{
 				Host: "example.com",
 				Port: 80,
-				Url:  "http://example.com/admin/login",
+				URL:  "http://example.com/admin/login",
 			},
 			expected:    "http://example.com",
 			expectError: false,
@@ -79,7 +79,7 @@ func TestBuildTargetURL(t *testing.T) {
 			hostInfo: &common.HostInfo{
 				Host: "example.com",
 				Port: 80,
-				Url:  "http://example.com?foo=bar",
+				URL:  "http://example.com?foo=bar",
 			},
 			expected:    "http://example.com",
 			expectError: false,
@@ -89,7 +89,7 @@ func TestBuildTargetURL(t *testing.T) {
 			hostInfo: &common.HostInfo{
 				Host: "localhost",
 				Port: 3000,
-				Url:  "",
+				URL:  "",
 			},
 			expected:    "http://localhost:3000",
 			expectError: false,
@@ -99,7 +99,7 @@ func TestBuildTargetURL(t *testing.T) {
 			hostInfo: &common.HostInfo{
 				Host: "10.0.0.1",
 				Port: 8888,
-				Url:  "",
+				URL:  "",
 			},
 			expected:    "http://10.0.0.1:8888",
 			expectError: false,
@@ -109,7 +109,7 @@ func TestBuildTargetURL(t *testing.T) {
 			hostInfo: &common.HostInfo{
 				Host: "test.example.com",
 				Port: 9090,
-				Url:  "",
+				URL:  "",
 			},
 			expected:    "http://test.example.com:9090",
 			expectError: false,
@@ -149,7 +149,7 @@ func TestBuildTargetURLErrors(t *testing.T) {
 			hostInfo: &common.HostInfo{
 				Host: "example.com",
 				Port: 80,
-				Url:  "http://exam ple.com", // 空格在 URL 中无效
+				URL:  "http://exam ple.com", // 空格在 URL 中无效
 			},
 		},
 		{
@@ -157,7 +157,7 @@ func TestBuildTargetURLErrors(t *testing.T) {
 			hostInfo: &common.HostInfo{
 				Host: "example.com",
 				Port: 80,
-				Url:  "ht!tp://example.com",
+				URL:  "ht!tp://example.com",
 			},
 		},
 	}

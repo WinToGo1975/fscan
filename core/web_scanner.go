@@ -103,9 +103,9 @@ func createHTTPClient() *http.Client {
 	}
 
 	// 配置代理设置
-	if common.HttpProxy != "" {
+	if common.HTTPProxy != "" {
 		// 使用HTTP代理
-		if proxyURL, err := url.Parse(common.HttpProxy); err == nil {
+		if proxyURL, err := url.Parse(common.HTTPProxy); err == nil {
 			transport.Proxy = http.ProxyURL(proxyURL)
 		} else {
 			common.LogError(fmt.Sprintf("HTTP代理配置错误: %v", err))
@@ -380,9 +380,9 @@ func (s *WebScanStrategy) PrepareTargets(baseInfo common.HostInfo) []common.Host
 		}
 	}
 
-	// 如果common.URLs为空但baseInfo.Url有值，使用baseInfo.Url
-	if len(targetInfos) == 0 && baseInfo.Url != "" {
-		urlInfo := s.createTargetFromURL(baseInfo, baseInfo.Url)
+	// 如果common.URLs为空但baseInfo.Url有值，使用baseInfo.URL
+	if len(targetInfos) == 0 && baseInfo.URL != "" {
+		urlInfo := s.createTargetFromURL(baseInfo, baseInfo.URL)
 		if urlInfo != nil {
 			targetInfos = append(targetInfos, *urlInfo)
 		}
@@ -406,7 +406,7 @@ func (s *WebScanStrategy) createTargetFromURL(baseInfo common.HostInfo, urlStr s
 	}
 
 	urlInfo := baseInfo
-	urlInfo.Url = urlStr
+	urlInfo.URL = urlStr
 	urlInfo.Host = parsedURL.Hostname()
 
 	// 设置端口

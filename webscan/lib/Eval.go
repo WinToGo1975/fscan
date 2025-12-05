@@ -212,7 +212,7 @@ func randomString(n int) string {
 // reverseCheck 检查 DNS 记录是否存在
 func reverseCheck(r *Reverse, timeout int64) bool {
 	// 检查必要条件
-	if ceyeApi == "" || r.Domain == "" || !common.DnsLog {
+	if ceyeApi == "" || r.Domain == "" || !common.DNSLog {
 		return false
 	}
 
@@ -346,7 +346,7 @@ func ParseUrl(u *url.URL) *UrlType {
 func ParseRequest(oReq *http.Request) (*Request, error) {
 	req := &Request{
 		Method:      oReq.Method,
-		Url:         ParseUrl(oReq.URL),
+		URL:         ParseUrl(oReq.URL),
 		Headers:     make(map[string]string),
 		ContentType: oReq.Header.Get("Content-Type"),
 	}
@@ -374,7 +374,7 @@ func ParseRequest(oReq *http.Request) (*Request, error) {
 func ParseResponse(oResp *http.Response) (*Response, error) {
 	resp := Response{
 		Status:      int32(oResp.StatusCode),
-		Url:         ParseUrl(oResp.Request.URL),
+		URL:         ParseUrl(oResp.Request.URL),
 		Headers:     make(map[string]string),
 		ContentType: oResp.Header.Get("Content-Type"),
 	}

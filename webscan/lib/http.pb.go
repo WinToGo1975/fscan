@@ -122,7 +122,7 @@ type Request struct {
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	Url         *UrlType          `protobuf:"bytes,1,opt,name=url,proto3" json:"url,omitempty"`
+	URL         *UrlType          `protobuf:"bytes,1,opt,name=url,proto3" json:"url,omitempty"`
 	Method      string            `protobuf:"bytes,2,opt,name=method,proto3" json:"method,omitempty"`
 	Headers     map[string]string `protobuf:"bytes,3,rep,name=headers,proto3" json:"headers,omitempty" protobuf_key:"bytes,1,opt,name=key,proto3" protobuf_val:"bytes,2,opt,name=value,proto3"`
 	ContentType string            `protobuf:"bytes,4,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
@@ -163,7 +163,7 @@ func (*Request) Descriptor() ([]byte, []int) {
 
 func (x *Request) GetUrl() *UrlType {
 	if x != nil {
-		return x.Url
+		return x.URL
 	}
 	return nil
 }
@@ -201,7 +201,7 @@ type Response struct {
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	Url         *UrlType          `protobuf:"bytes,1,opt,name=url,proto3" json:"url,omitempty"`
+	URL         *UrlType          `protobuf:"bytes,1,opt,name=url,proto3" json:"url,omitempty"`
 	Status      int32             `protobuf:"varint,2,opt,name=status,proto3" json:"status,omitempty"`
 	Headers     map[string]string `protobuf:"bytes,3,rep,name=headers,proto3" json:"headers,omitempty" protobuf_key:"bytes,1,opt,name=key,proto3" protobuf_val:"bytes,2,opt,name=value,proto3"`
 	ContentType string            `protobuf:"bytes,4,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
@@ -243,7 +243,7 @@ func (*Response) Descriptor() ([]byte, []int) {
 
 func (x *Response) GetUrl() *UrlType {
 	if x != nil {
-		return x.Url
+		return x.URL
 	}
 	return nil
 }
@@ -288,7 +288,7 @@ type Reverse struct {
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	Url                string `protobuf:"bytes,1,opt,name=url,proto3" json:"url,omitempty"`
+	URL                string `protobuf:"bytes,1,opt,name=url,proto3" json:"url,omitempty"`
 	Domain             string `protobuf:"bytes,2,opt,name=domain,proto3" json:"domain,omitempty"`
 	Ip                 string `protobuf:"bytes,3,opt,name=ip,proto3" json:"ip,omitempty"`
 	IsDomainNameServer bool   `protobuf:"varint,4,opt,name=is_domain_name_server,json=isDomainNameServer,proto3" json:"is_domain_name_server,omitempty"`
@@ -328,7 +328,7 @@ func (*Reverse) Descriptor() ([]byte, []int) {
 
 func (x *Reverse) GetUrl() string {
 	if x != nil {
-		return x.Url
+		return x.URL
 	}
 	return ""
 }
