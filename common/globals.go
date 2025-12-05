@@ -35,8 +35,9 @@ type HostInfo struct {
 // =============================================================================
 
 const (
-	DefaultThreadNum = 600    // 默认线程数
-	DefaultTimeout   = 3      // 默认超时时间(秒)
+	// DefaultThreadNum 默认线程数
+	DefaultThreadNum = 600
+	DefaultTimeout   = 3 // 默认超时时间(秒)
 	DefaultScanMode  = "all"  // 默认扫描模式
 	DefaultLanguage  = "zh"   // 默认语言
 	DefaultLogLevel  = "base" // 默认日志级别

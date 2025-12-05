@@ -51,9 +51,10 @@ type ProgressManager struct {
 // =============================================================================
 
 const (
-	// 光标和行控制
-	AnsiClearLine  = "\033[2K\r" // 清除当前行并回到行首
-	AnsiMoveCursor = "\033[%dA"  // 向上移动N行（格式化字符串）
+	// AnsiClearLine 光标和行控制 - 清除当前行并回到行首
+	AnsiClearLine = "\033[2K\r"
+	// AnsiMoveCursor 向上移动N行（格式化字符串）
+	AnsiMoveCursor = "\033[%dA"
 
 	// 颜色代码
 	AnsiRed    = "\033[31m" // 红色文本
@@ -358,11 +359,11 @@ func getTerminalHeight() int {
 func formatDuration(d time.Duration) string {
 	if d < time.Minute {
 		return fmt.Sprintf("%.1fs", d.Seconds())
-	} else if d < time.Hour {
-		return fmt.Sprintf("%.1fm", d.Minutes())
-	} else {
-		return fmt.Sprintf("%.1fh", d.Hours())
 	}
+	if d < time.Hour {
+		return fmt.Sprintf("%.1fm", d.Minutes())
+	}
+	return fmt.Sprintf("%.1fh", d.Hours())
 }
 
 // 全局函数，方便其他模块调用

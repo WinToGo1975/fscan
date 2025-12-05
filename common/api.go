@@ -100,7 +100,7 @@ func getLogLevelFromString(levelStr string) logging.LogLevel {
 	}
 }
 
-// 日志函数
+// InitLogger 初始化日志系统
 func InitLogger() {
 	loggerMutex.Lock()
 	globalLogger = nil

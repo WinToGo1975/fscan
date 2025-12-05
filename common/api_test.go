@@ -53,10 +53,10 @@ func TestGetLogLevelFromString(t *testing.T) {
 func TestCreateProxyConfig(t *testing.T) {
 	// 保存原始值并在测试后恢复
 	origSocks5 := Socks5Proxy
-	origHttp := HttpProxy
+	origHTTP := HttpProxy
 	defer func() {
 		Socks5Proxy = origSocks5
-		HttpProxy = origHttp
+		HttpProxy = origHTTP
 	}()
 
 	tests := []struct {
@@ -202,10 +202,10 @@ func TestCreateProxyConfig(t *testing.T) {
 
 func TestCreateProxyConfigEdgeCases(t *testing.T) {
 	origSocks5 := Socks5Proxy
-	origHttp := HttpProxy
+	origHTTP := HttpProxy
 	defer func() {
 		Socks5Proxy = origSocks5
-		HttpProxy = origHttp
+		HttpProxy = origHTTP
 	}()
 
 	t.Run("invalid socks5 url fallback", func(t *testing.T) {

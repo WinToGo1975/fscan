@@ -204,12 +204,15 @@ const (
 // =============================================================================
 
 const (
-	// SOCKS5 URL格式
-	SOCKS5URLFormat     = "socks5://%s"
+	// SOCKS5URLFormat SOCKS5 URL格式 - 基本格式
+	SOCKS5URLFormat = "socks5://%s"
+	// SOCKS5URLAuthFormat 带认证的SOCKS5 URL格式
 	SOCKS5URLAuthFormat = "socks5://%s:%s@%s"
 
-	// HTTP CONNECT请求格式
+	// HTTPConnectRequestFormat HTTP CONNECT请求格式 - CONNECT请求行
 	HTTPConnectRequestFormat = "CONNECT %s HTTP/1.1\r\nHost: %s\r\n"
-	HTTPAuthHeaderFormat     = "Proxy-Authorization: Basic %s\r\n"
-	HTTPRequestEndFormat     = "\r\n"
+	// HTTPAuthHeaderFormat 认证头格式
+	HTTPAuthHeaderFormat = "Proxy-Authorization: Basic %s\r\n"
+	// HTTPRequestEndFormat 请求结束标记
+	HTTPRequestEndFormat = "\r\n"
 )
