@@ -16,7 +16,7 @@ import (
 	"github.com/shadow1ng/fscan/plugins"
 )
 
-//
+// CronTaskPlugin 定时任务插件
 // 设计哲学：直接实现，删除过度设计
 // - 删除复杂的继承体系
 // - 直接实现持久化功能

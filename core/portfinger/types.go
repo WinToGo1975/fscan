@@ -8,7 +8,7 @@ import (
 type VScan struct {
 	Exclude        string
 	AllProbes      []Probe
-	UdpProbes      []Probe
+	UDPProbes      []Probe
 	Probes         []Probe
 	ProbesMapKName map[string]Probe
 }

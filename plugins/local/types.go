@@ -9,12 +9,13 @@ import (
 	"github.com/shadow1ng/fscan/plugins"
 )
 
-// 本地插件接口 - 不需要端口概念
+// Plugin 本地插件接口 - 不需要端口概念
 type Plugin interface {
 	Name() string
 	Scan(ctx context.Context, info *common.HostInfo) *ScanResult
 }
 
+// ScanResult 扫描结果类型别名
 type ScanResult = plugins.Result
 
 // RegisterLocalPlugin 注册本地插件 - 自动标记local类型

@@ -7,6 +7,8 @@ import (
 	"github.com/shadow1ng/fscan/common"
 )
 
+// ProbeString 嵌入的nmap服务探测数据
+//
 //go:embed nmap-service-probes.txt
 var ProbeString string
 

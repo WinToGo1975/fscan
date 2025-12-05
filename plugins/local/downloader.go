@@ -164,12 +164,12 @@ func (p *DownloaderPlugin) checkSavePathPermissions() error {
 
 	// 检查写入权限
 	testFile := filepath.Join(saveDir, ".fscan_write_test")
-	if file, err := os.Create(testFile); err != nil {
+	file, err := os.Create(testFile)
+	if err != nil {
 		return fmt.Errorf("保存目录无写入权限: %w", err)
-	} else {
-		_ = file.Close() // 测试文件，Close错误可忽略
-		_ = os.Remove(testFile)
 	}
+	_ = file.Close() // 测试文件，Close错误可忽略
+	_ = os.Remove(testFile)
 
 	return nil
 }

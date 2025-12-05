@@ -261,7 +261,7 @@ func (v *VScan) parseProbesToMapKName() {
 	}
 }
 
-// 设置使用的探测器
+// SetusedProbes 设置使用的探测器
 func (v *VScan) SetusedProbes() {
 	common.LogDebug("开始设置要使用的探测器")
 
@@ -282,11 +282,11 @@ func (v *VScan) SetusedProbes() {
 				common.LogDebug("为TLSSessionReq添加SSL探测器")
 			}
 		} else {
-			v.UdpProbes = append(v.UdpProbes, probe)
+			v.UDPProbes = append(v.UDPProbes, probe)
 			common.LogDebug("添加UDP探测器: " + probe.Name)
 		}
 	}
 
 	common.LogDebug(fmt.Sprintf("探测器设置完成，TCP: %d个, UDP: %d个",
-		len(v.Probes), len(v.UdpProbes)))
+		len(v.Probes), len(v.UDPProbes)))
 }
