@@ -2,7 +2,6 @@ package core
 
 import (
 	"fmt"
-	"strconv"
 	"sync"
 	"testing"
 
@@ -179,93 +178,6 @@ func TestSelectStrategy_AllModesDisabled(t *testing.T) {
 }
 
 // =============================================================================
-// 辅助逻辑测试：端口解析
-// =============================================================================
-
-// TestParsePort 测试修复后的parsePort函数
-func TestParsePort(t *testing.T) {
-	tests := []struct {
-		name     string
-		ports    string
-		host     string
-		expected int
-		wantLog  bool // 是否应该输出错误日志
-	}{
-		{"空字符串", "", "192.168.1.1", 0, false},
-		{"有效端口-80", "80", "192.168.1.1", 80, false},
-		{"有效端口-443", "443", "192.168.1.1", 443, false},
-		{"有效端口-8080", "8080", "192.168.1.1", 8080, false},
-		{"有效端口-最小值1", "1", "192.168.1.1", 1, false},
-		{"有效端口-最大值65535", "65535", "192.168.1.1", 65535, false},
-
-		// Bug修复验证：以下情况应该返回0并记录错误
-		{"非法端口-负数", "-80", "192.168.1.1", 0, true},
-		{"非法端口-零", "0", "192.168.1.1", 0, true},
-		{"非法端口-超出范围", "99999", "192.168.1.1", 0, true},
-		{"非法端口-字母", "abc", "192.168.1.1", 0, true},
-		{"非法端口-浮点数", "80.5", "192.168.1.1", 0, true},
-		{"非法端口-混合", "80abc", "192.168.1.1", 0, true},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			result := parsePort(tt.ports, tt.host)
-			if result != tt.expected {
-				t.Errorf("parsePort(%q, %q) = %d, 期望 %d", tt.ports, tt.host, result, tt.expected)
-			}
-		})
-	}
-}
-
-// parsePortFromHostInfo 从HostInfo提取端口号（旧实现，用于对比测试）
-//
-// 注意：此函数暴露了scanner.go中的两个潜在bug（已修复）:
-// 1. 接受负数端口 (strconv.Atoi("-80") = -80)
-// 2. 不验证端口范围 (strconv.Atoi("99999") = 99999)
-//
-// 新实现 parsePort() 已修复这些问题
-func parsePortFromHostInfo(ports string) int {
-	if ports == "" {
-		return 0
-	}
-	port, err := strconv.Atoi(ports)
-	if err != nil {
-		return 0
-	}
-	return port
-}
-
-// TestParsePortFromHostInfo 测试端口解析逻辑
-func TestParsePortFromHostInfo(t *testing.T) {
-	tests := []struct {
-		name     string
-		ports    string
-		expected int
-	}{
-		{"空字符串", "", 0},
-		{"有效端口-80", "80", 80},
-		{"有效端口-443", "443", 443},
-		{"有效端口-8080", "8080", 8080},
-		{"有效端口-1", "1", 1},
-		{"有效端口-65535", "65535", 65535},
-		{"非法端口-字母", "abc", 0},
-		{"非法端口-混合", "80abc", 0},
-		{"非法端口-负数", "-80", -80},       // BUG: strconv.Atoi接受负数，应该验证
-		{"非法端口-超出范围", "99999", 99999}, // BUG: strconv.Atoi不验证范围
-		{"非法端口-浮点数", "80.5", 0},
-		{"非法端口-多端口", "80,443", 0}, // 只取第一个会失败
-		{"非法端口-空格", " 80 ", 0},    // 有空格会失败
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			result := parsePortFromHostInfo(tt.ports)
-			if result != tt.expected {
-				t.Errorf("parsePortFromHostInfo(%q) = %d, 期望 %d", tt.ports, result, tt.expected)
-			}
-		})
-	}
-}
 
 // =============================================================================
 // 任务计数逻辑测试（需要mock策略）

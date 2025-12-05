@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
-	"strconv"
 	"sync"
 	"syscall"
 
@@ -103,27 +102,6 @@ func finishScan(state *common.State) {
 	common.LogBase(fmt.Sprintf("扫描任务完成，耗时 %v，已扫描 %d 个目标", state.GetEnd(), state.GetNum()))
 }
 
-// parsePort 解析并验证端口号
-// 返回值: 有效端口(1-65535), 非法输入返回0并记录警告
-func parsePort(ports string, host string) int {
-	if ports == "" {
-		return 0
-	}
-
-	port, err := strconv.Atoi(ports)
-	if err != nil {
-		common.LogError(fmt.Sprintf("主机 %s 端口格式非法: %s", host, ports))
-		return 0
-	}
-
-	// 验证端口范围: 1-65535
-	if port < 1 || port > 65535 {
-		common.LogError(fmt.Sprintf("主机 %s 端口超出范围: %d (有效范围: 1-65535)", host, port))
-		return 0
-	}
-
-	return port
-}
 
 // ExecuteScanTasks 任务执行通用框架（流式处理，无预构建任务列表）
 func ExecuteScanTasks(config *common.Config, state *common.State, targets []common.HostInfo, strategy ScanStrategy, ch chan struct{}, wg *sync.WaitGroup) {
