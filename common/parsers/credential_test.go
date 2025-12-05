@@ -745,7 +745,7 @@ func TestCredentialParser_SSHAndDomain(t *testing.T) {
 	parser := NewCredentialParser(fileReader, nil)
 
 	input := &CredentialInput{
-		SshKeyPath: "/path/to/ssh/key",
+		SSHKeyPath: "/path/to/ssh/key",
 		Domain:     "example.com",
 		Username:   "admin",
 	}
@@ -756,8 +756,8 @@ func TestCredentialParser_SSHAndDomain(t *testing.T) {
 		return
 	}
 
-	if result.Config.Credentials.SshKeyPath != "/path/to/ssh/key" {
-		t.Errorf("SshKeyPath = %s, want /path/to/ssh/key", result.Config.Credentials.SshKeyPath)
+	if result.Config.Credentials.SSHKeyPath != "/path/to/ssh/key" {
+		t.Errorf("SSHKeyPath = %s, want /path/to/ssh/key", result.Config.Credentials.SSHKeyPath)
 	}
 
 	if result.Config.Credentials.Domain != "example.com" {

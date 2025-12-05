@@ -118,7 +118,7 @@ func Parse(Info *HostInfo) error {
 			LocalMode:        LocalMode,
 		},
 		Network: &parsers.NetworkInput{
-			HttpProxy:   HttpProxy,
+			HTTPProxy:   HttpProxy,
 			Socks5Proxy: Socks5Proxy,
 			Timeout:     Timeout,
 			WebTimeout:  WebTimeout,
@@ -232,7 +232,7 @@ func (p *Parser) ParseAll(input *AllInputs) (*parsers.ParseResult, error) {
 		HasHosts:       input.Target != nil && (input.Target.Host != "" || input.Target.HostsFile != ""),
 		HasURLs:        input.Target != nil && (input.Target.TargetURL != "" || input.Target.URLsFile != ""),
 		HasPorts:       input.Target != nil && (input.Target.Ports != "" || input.Target.PortsFile != ""),
-		HasProxy:       input.Network != nil && (input.Network.HttpProxy != "" || input.Network.Socks5Proxy != ""),
+		HasProxy:       input.Network != nil && (input.Network.HTTPProxy != "" || input.Network.Socks5Proxy != ""),
 		DisablePing:    input.Network != nil && input.Network.DisablePing,
 		HasCredentials: input.Credential != nil && (input.Credential.Username != "" || input.Credential.UsersFile != ""),
 	}
@@ -320,8 +320,8 @@ func updateGlobalVariables(config *parsers.ParsedConfig, info *HostInfo) error {
 
 	// 更新网络相关全局变量
 	if config.Network != nil {
-		if config.Network.HttpProxy != "" {
-			HttpProxy = config.Network.HttpProxy
+		if config.Network.HTTPProxy != "" {
+			HttpProxy = config.Network.HTTPProxy
 		}
 
 		if config.Network.Socks5Proxy != "" {
@@ -438,8 +438,8 @@ func showParseSummary(config *parsers.ParsedConfig) {
 
 	// 显示网络配置
 	if config.Network != nil {
-		if config.Network.HttpProxy != "" {
-			LogBase(fmt.Sprintf("HTTP代理: %s", config.Network.HttpProxy))
+		if config.Network.HTTPProxy != "" {
+			LogBase(fmt.Sprintf("HTTP代理: %s", config.Network.HTTPProxy))
 		}
 		if config.Network.Socks5Proxy != "" {
 			LogBase(fmt.Sprintf("SOCKS5代理: %s", config.Network.Socks5Proxy))

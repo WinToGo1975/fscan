@@ -51,7 +51,7 @@ func NewNetworkParser(options *NetworkParserOptions) *NetworkParser {
 // NetworkInput 网络配置输入参数
 type NetworkInput struct {
 	// 代理配置
-	HttpProxy   string `json:"http_proxy"`
+	HTTPProxy   string `json:"http_proxy"`
 	Socks5Proxy string `json:"socks5_proxy"`
 
 	// 超时配置
@@ -86,7 +86,7 @@ func (np *NetworkParser) Parse(input *NetworkInput, options *ParserOptions) (*Pa
 	var warnings []string
 
 	// 解析HTTP代理
-	httpProxy, httpErrors, httpWarnings := np.parseHttpProxy(input.HttpProxy)
+	httpProxy, httpErrors, httpWarnings := np.parseHttpProxy(input.HTTPProxy)
 	errors = append(errors, httpErrors...)
 	warnings = append(warnings, httpWarnings...)
 
@@ -116,7 +116,7 @@ func (np *NetworkParser) Parse(input *NetworkInput, options *ParserOptions) (*Pa
 	}
 
 	// 更新配置
-	result.Config.Network.HttpProxy = httpProxy
+	result.Config.Network.HTTPProxy = httpProxy
 	result.Config.Network.Socks5Proxy = socks5Proxy
 	result.Config.Network.Timeout = timeout
 	result.Config.Network.WebTimeout = webTimeout

@@ -34,14 +34,14 @@ type CredentialConfig struct {
 	UserPassPairs []config.CredentialPair `json:"user_pass_pairs,omitempty"` // 精确的用户密码对
 	HashValues    []string                `json:"hash_values"`
 	HashBytes     [][]byte                `json:"hash_bytes,omitempty"`
-	SshKeyPath    string                  `json:"ssh_key_path"`
+	SSHKeyPath    string                  `json:"ssh_key_path"`
 	Domain        string                  `json:"domain"`
 }
 
 // NetworkConfig 网络配置
 type NetworkConfig struct {
-	HttpProxy    string        `json:"http_proxy"`
-	Socks5Proxy  string        `json:"socks5_proxy"`
+	HTTPProxy   string        `json:"http_proxy"`
+	Socks5Proxy string        `json:"socks5_proxy"`
 	Timeout      time.Duration `json:"timeout"`
 	WebTimeout   time.Duration `json:"web_timeout"`
 	DisablePing  bool          `json:"disable_ping"`

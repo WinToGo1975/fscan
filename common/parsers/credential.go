@@ -86,7 +86,7 @@ func (cp *CredentialParser) Parse(input *CredentialInput, options *ParserOptions
 	result := &ParseResult{
 		Config: &ParsedConfig{
 			Credentials: &CredentialConfig{
-				SshKeyPath: input.SshKeyPath,
+				SSHKeyPath: input.SshKeyPath,
 				Domain:     input.Domain,
 			},
 		},

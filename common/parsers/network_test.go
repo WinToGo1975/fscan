@@ -71,7 +71,7 @@ func TestNetworkParser_Parse(t *testing.T) {
 		{
 			name: "完整HTTPS代理配置",
 			input: &NetworkInput{
-				HttpProxy: "https://127.0.0.1:8443",
+				HTTPProxy: "https://127.0.0.1:8443",
 			},
 			wantSuccess: true,
 		},
@@ -614,7 +614,7 @@ func TestNetworkParser_ProxyConflictWarning(t *testing.T) {
 	})
 
 	input := &NetworkInput{
-		HttpProxy:   "http://127.0.0.1:8080",
+		HTTPProxy:   "http://127.0.0.1:8080",
 		Socks5Proxy: "socks5://127.0.0.1:1080",
 	}
 
@@ -669,7 +669,7 @@ func TestNetworkParser_FullConfiguration(t *testing.T) {
 	parser := NewNetworkParser(nil)
 
 	input := &NetworkInput{
-		HttpProxy:   "https://proxy.example.com:8443",
+		HTTPProxy:   "https://proxy.example.com:8443",
 		Timeout:     60,
 		WebTimeout:  30,
 		DisablePing: true,
@@ -690,8 +690,8 @@ func TestNetworkParser_FullConfiguration(t *testing.T) {
 
 	config := result.Config.Network
 
-	if config.HttpProxy != "https://proxy.example.com:8443" {
-		t.Errorf("HttpProxy = %s, want https://proxy.example.com:8443", config.HttpProxy)
+	if config.HTTPProxy != "https://proxy.example.com:8443" {
+		t.Errorf("HTTPProxy = %s, want https://proxy.example.com:8443", config.HTTPProxy)
 	}
 
 	if config.Timeout != 60*time.Second {
