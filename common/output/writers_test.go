@@ -19,7 +19,6 @@ writers_test.go - 输出写入器测试
   - 格式错误（无法解析结果文件）
   - 程序崩溃（影响正在进行的扫描）
 
-Linus式评价：
 "输出是用户唯一关心的东西。如果结果丢了或错了，你的工具就是垃圾。
 这不是可选测试，这是生存测试。"
 */
@@ -66,7 +65,6 @@ func createTestResult(resultType ResultType, target, status string, details map[
 // 这是最重要的测试：验证核心数据流是否正确
 // ScanResult → 格式化 → 文件 → 可读取
 //
-// Linus: "这是地基。地基不稳，楼塌。"
 func TestTXTWriter_BasicWrite(t *testing.T) {
 	// 创建临时目录和文件路径
 	dir := createTestDir(t)
@@ -153,7 +151,6 @@ func TestTXTWriter_BasicWrite(t *testing.T) {
 //
 // 验证：当Details为空或nil时，输出格式正确
 //
-// Linus: "空值是最常见的特殊情况。处理不好就是bug。"
 func TestTXTWriter_EmptyDetails(t *testing.T) {
 	dir := createTestDir(t)
 
@@ -212,7 +209,6 @@ func TestTXTWriter_EmptyDetails(t *testing.T) {
 //
 // 验证：多次写入不会相互干扰，每条记录独立一行
 //
-// Linus: "一次work不算work，一千次work才算work。"
 func TestTXTWriter_MultipleWrites(t *testing.T) {
 	dir := createTestDir(t)
 	filePath := filepath.Join(dir, "test_multiple.txt")
@@ -293,7 +289,6 @@ func TestTXTWriter_GetFormat(t *testing.T) {
 //
 // 这是防御性编程的基础：公开函数必须检查 nil
 //
-// Linus: "nil 检查是最基本的防御。没有 nil 检查的函数是 bug。"
 func TestTXTWriter_NilResult(t *testing.T) {
 	dir := createTestDir(t)
 	filePath := filepath.Join(dir, "test_nil.txt")
@@ -333,7 +328,6 @@ func TestTXTWriter_NilResult(t *testing.T) {
 //
 // 验证：关闭后的 writer 应该拒绝写入
 //
-// Linus: "状态检查。使用已关闭的资源是经典的 bug 来源。"
 func TestTXTWriter_ClosedWriter(t *testing.T) {
 	dir := createTestDir(t)
 	filePath := filepath.Join(dir, "test_closed.txt")
@@ -369,7 +363,6 @@ func TestTXTWriter_ClosedWriter(t *testing.T) {
 //
 // 验证：相同的 Details 输出应该总是相同的顺序（字母排序）
 //
-// Linus: "可预测性比性能更重要。用户需要能理解输出。"
 func TestTXTWriter_DetailsOrder(t *testing.T) {
 	dir := createTestDir(t)
 	filePath := filepath.Join(dir, "test_order.txt")
@@ -458,7 +451,6 @@ func TestTXTWriter_DetailsOrder(t *testing.T) {
 // 验证：特殊字符不会破坏输出格式
 // 风险：换行符会导致一条记录分成多行，制表符会影响格式对齐
 //
-// Linus: "特殊字符是最常见的攻击向量。不处理特殊字符的输出是安全漏洞。"
 func TestTXTWriter_SpecialCharacters(t *testing.T) {
 	dir := createTestDir(t)
 
@@ -583,7 +575,6 @@ func TestTXTWriter_SpecialCharacters(t *testing.T) {
 //
 // 验证：空字段不会导致格式错误
 //
-// Linus: "空值是特殊情况。处理不当会导致难以发现的bug。"
 func TestTXTWriter_EmptyFields(t *testing.T) {
 	dir := createTestDir(t)
 
@@ -656,7 +647,6 @@ func TestTXTWriter_EmptyFields(t *testing.T) {
 //
 // 验证：多个goroutine同时写入不会导致数据丢失或混乱
 //
-// Linus: "并发bug是最难复现的bug。必须用race detector + 高并发压力测试。"
 func TestTXTWriter_ConcurrentWrite(t *testing.T) {
 	dir := createTestDir(t)
 	filePath := filepath.Join(dir, "test_concurrent.txt")
@@ -760,7 +750,6 @@ func TestTXTWriter_ConcurrentWrite(t *testing.T) {
 //
 // 验证：写入过程中关闭writer不会导致panic或数据损坏
 //
-// Linus: "关闭时的竞争是经典bug。必须优雅处理。"
 func TestTXTWriter_ConcurrentWriteAndClose(t *testing.T) {
 	dir := createTestDir(t)
 	filePath := filepath.Join(dir, "test_write_close.txt")
@@ -866,7 +855,6 @@ func TestTXTWriter_ConcurrentWriteAndClose(t *testing.T) {
 //
 // 运行: go test -race -run TestTXTWriter_RaceDetector
 //
-// Linus: "race detector能发现人眼看不到的bug。必用。"
 func TestTXTWriter_RaceDetector(t *testing.T) {
 	dir := createTestDir(t)
 	filePath := filepath.Join(dir, "test_race.txt")

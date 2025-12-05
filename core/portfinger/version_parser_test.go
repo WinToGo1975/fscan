@@ -14,7 +14,6 @@ version_parser_test.go - Banner清理与版本解析测试
   - 正则匹配失败
   - 日志输出混乱（控制字符污染）
 
-Linus式评价：
 "Banner清理看起来简单，但涉及ASCII控制字符、Unicode、空格压缩。
 这是真实的网络数据处理，必须测试边界情况。"
 */

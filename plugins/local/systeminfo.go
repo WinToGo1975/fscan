@@ -15,7 +15,6 @@ import (
 	"github.com/shadow1ng/fscan/plugins"
 )
 
-// SystemInfoPlugin 系统信息收集插件 - Linus式简化版本
 //
 // 设计哲学：纯信息收集，无攻击性功能
 // - 删除复杂的继承体系

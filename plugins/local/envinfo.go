@@ -12,7 +12,6 @@ import (
 	"github.com/shadow1ng/fscan/plugins"
 )
 
-// EnvInfoPlugin 环境变量信息收集插件 - Linus式简化版本
 //
 // 设计哲学："做一件事并做好"
 // - 专注于环境变量收集

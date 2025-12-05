@@ -17,7 +17,6 @@ parse_test.go - 简化解析器测试
   - 错误的端口范围（遗漏关键服务）
   - 性能问题（重复目标导致浪费）
 
-Linus式评价：
 "解析器是扫描器的入口。解析错误=整个扫描就是错的。
 端口范围解析bug会让用户遗漏漏洞。这是真实问题。"
 */
@@ -30,7 +29,6 @@ Linus式评价：
 //
 // 验证：空输入返回nil而不是空切片
 //
-// Linus: "nil和empty slice是不同的。nil表示'没有数据'，
 // empty slice表示'有数据但是空的'。这个区别很重要。"
 func TestParsePort_Empty(t *testing.T) {
 	result := ParsePort("")
@@ -110,7 +108,6 @@ func TestParsePort_MultiplePorts(t *testing.T) {
 //
 // 验证：范围解析正确，包含起始和结束端口
 //
-// Linus: "范围是开区间还是闭区间？这个必须清楚。
 // 1-5应该是[1,2,3,4,5]还是[1,2,3,4]？搞错了就是bug。"
 func TestParsePort_PortRange(t *testing.T) {
 	tests := []struct {
@@ -189,7 +186,6 @@ func TestParsePort_MixedFormat(t *testing.T) {
 //
 // 验证：无效范围被正确过滤
 //
-// Linus: "错误输入必须优雅处理。不能崩溃，不能返回垃圾数据。"
 func TestParsePort_InvalidRange(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -277,7 +273,6 @@ func TestParsePort_OutOfRange(t *testing.T) {
 //
 // 验证：重复端口被去重，结果已排序
 //
-// Linus: "去重是基础功能。重复目标会浪费扫描时间。"
 func TestParsePort_Deduplicate(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -347,7 +342,6 @@ func TestParsePort_Sorted(t *testing.T) {
 //
 // 验证：预定义端口组被正确展开
 //
-// Linus: "端口组是用户友好性功能。'web'比记住'80,443,8080...'好多了。"
 func TestParsePort_PortGroups(t *testing.T) {
 	tests := []struct {
 		name           string
@@ -512,7 +506,6 @@ func TestParseIP_MultipleIPs(t *testing.T) {
 //
 // 验证：CIDR被正确展开为IP列表
 //
-// Linus: "CIDR是网络扫描的基础。192.168.1.0/24必须正确展开为254个IP。"
 func TestParseIP_CIDR(t *testing.T) {
 	tests := []struct {
 		name        string
@@ -595,7 +588,6 @@ func TestParseIP_IPRange(t *testing.T) {
 //
 // 验证：文件中的IP列表被正确读取
 //
-// Linus: "文件读取必须健壮。空行、注释、格式错误都要处理。"
 func TestParseIP_FromFile(t *testing.T) {
 	// 创建临时文件
 	tmpDir := t.TempDir()
@@ -642,7 +634,6 @@ func TestParseIP_FileNotFound(t *testing.T) {
 //
 // 验证：排除列表中的主机被正确过滤
 //
-// Linus: "排除功能是真实需求。用户需要'扫描整个网段但排除某些IP'。"
 func TestParseIP_Exclude(t *testing.T) {
 	tests := []struct {
 		name     string

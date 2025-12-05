@@ -14,7 +14,6 @@ types_test.go - 代理类型测试
   - 配置默认值错误（超时、重试次数）
   - 错误信息丢失（无法调试）
 
-Linus式评价：
 "类型是接口契约。枚举值错了会导致用户无法连接，
 默认配置错了会导致超时异常。这些都是真实问题。"
 */
@@ -27,7 +26,6 @@ Linus式评价：
 //
 // 验证：每个枚举值都有正确的字符串表示
 //
-// Linus: "枚举的String()是调试的基础。返回错了，日志就没用。"
 func TestProxyType_String(t *testing.T) {
 	tests := []struct {
 		name      string
@@ -87,7 +85,6 @@ func TestProxyType_AllEnums(t *testing.T) {
 //
 // 验证：默认配置包含所有必要字段的合理值
 //
-// Linus: "默认值是用户第一次运行的体验。默认值错了=第一印象毁了。"
 func TestDefaultProxyConfig_Values(t *testing.T) {
 	config := DefaultProxyConfig()
 
@@ -207,7 +204,6 @@ func TestProxyConfig_CustomValues(t *testing.T) {
 //
 // 验证：错误信息格式正确
 //
-// Linus: "错误信息是调试的线索。格式错了，用户就无法定位问题。"
 func TestProxyError_Error(t *testing.T) {
 	t.Run("无Cause", func(t *testing.T) {
 		err := &ProxyError{

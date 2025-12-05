@@ -24,7 +24,6 @@ type AVProduct struct {
 	URL       string   `json:"url"`
 }
 
-// AVDetectPlugin AV/EDR检测插件 - Linus式简化版本
 //
 // 设计哲学："做一件事并做好" - 专注AV检测
 // - 使用JSON数据库加载AV信息

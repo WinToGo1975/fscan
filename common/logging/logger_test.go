@@ -17,7 +17,6 @@ logger_test.go - 日志系统测试
   - 性能问题（并发日志混乱）
   - 调试困难（时间格式错误）
 
-Linus式评价：
 "日志不是可选功能。日志丢失或错误，等于程序在撒谎。
 测试必须验证：过滤正确、格式正确、并发安全。"
 */
@@ -74,7 +73,6 @@ func createTestLogger(level LogLevel, enableColor bool) (*Logger, *captureOutput
 
 // TestNewLogger_DefaultConfig 测试默认配置
 //
-// Linus: "nil检查是基础。默认配置必须work。"
 func TestNewLogger_DefaultConfig(t *testing.T) {
 	// nil配置应该使用默认值
 	logger := NewLogger(nil)
@@ -126,7 +124,6 @@ func TestNewLogger_CustomConfig(t *testing.T) {
 //
 // 验证：每个级别都能正确输出
 //
-// Linus: "基础功能必须work。每个级别都要测试。"
 func TestLogger_AllLevels(t *testing.T) {
 	logger, capture := createTestLogger(LevelAll, false)
 
@@ -211,7 +208,6 @@ func TestLogger_AllLevels(t *testing.T) {
 //
 // 验证：不同级别配置下，只输出对应级别的日志
 //
-// Linus: "过滤逻辑是核心。错误的过滤会让用户看不到关键信息。"
 func TestLogger_LevelFiltering(t *testing.T) {
 	tests := []struct {
 		name        string
@@ -307,7 +303,6 @@ func TestLogger_LevelFiltering(t *testing.T) {
 //
 // 验证：不同时长格式化正确（毫秒、秒、分钟、小时）
 //
-// Linus: "边界条件是bug的温床。时间格式化必须测试所有边界。"
 func TestLogger_TimeFormatting(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -407,7 +402,6 @@ func TestLogger_TimeFormatting(t *testing.T) {
 //
 // 验证：多个goroutine同时写日志不会panic或丢失
 //
-// Linus: "并发是现代程序的常态。Logger必须是并发安全的。"
 func TestLogger_ConcurrentLogging(t *testing.T) {
 	logger, capture := createTestLogger(LevelAll, false)
 
@@ -468,7 +462,6 @@ func TestLogger_ConcurrentLogging(t *testing.T) {
 //
 // 验证：coordinatedOutput为nil时，使用fmt.Println（不会panic）
 //
-// Linus: "nil处理是防御性编程的基础。"
 func TestLogger_NoCoordinatedOutput(t *testing.T) {
 	config := &LoggerConfig{
 		Level:       LevelAll,
@@ -498,7 +491,6 @@ func TestLogger_NoCoordinatedOutput(t *testing.T) {
 //
 // 验证：每个单独级别（LevelDebug, LevelBase等）只输出对应级别
 //
-// Linus: "覆盖所有分支是基础。每个case都要测试。"
 func TestLogger_SingleLevels(t *testing.T) {
 	tests := []struct {
 		name        string
@@ -585,7 +577,6 @@ func TestLogger_SingleLevels(t *testing.T) {
 //
 // 验证：EnableColor开关正确控制颜色输出
 //
-// Linus: "颜色是用户体验，不能因为颜色crash。"
 func TestLogger_ColorOutput(t *testing.T) {
 	t.Run("禁用颜色", func(t *testing.T) {
 		logger, capture := createTestLogger(LevelAll, false)
@@ -623,7 +614,6 @@ func TestLogger_ColorOutput(t *testing.T) {
 //
 // 验证：字符串"debug"作为级别时的行为
 //
-// Linus: "Never break userspace - 向后兼容是铁律。"
 func TestLogger_BackwardCompatibility(t *testing.T) {
 	config := &LoggerConfig{
 		Level:        LogLevel("debug"), // 旧版本可能用字符串
@@ -653,7 +643,6 @@ func TestLogger_BackwardCompatibility(t *testing.T) {
 //
 // 验证：SetOutputMutex方法正确设置互斥锁
 //
-// Linus: "并发控制是必需的，不能半途而废。"
 func TestLogger_SetOutputMutex(t *testing.T) {
 	logger, _ := createTestLogger(LevelAll, false)
 
@@ -678,7 +667,6 @@ func TestLogger_SetOutputMutex(t *testing.T) {
 //
 // 验证：Initialize方法正确设置initialized标志
 //
-// Linus: "简单的标志位也要测试，防御性编程。"
 func TestLogger_Initialize(t *testing.T) {
 	config := &LoggerConfig{
 		Level:        LevelAll,

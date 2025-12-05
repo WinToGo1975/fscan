@@ -55,7 +55,6 @@ type TOKEN_PRIVILEGES struct {
 	Privileges     [1]LUID_AND_ATTRIBUTES
 }
 
-// MiniDumpPlugin 内存转储插件 - Linus式简化版本
 //
 // 设计哲学：直接实现，删除过度设计
 // - 删除复杂的继承体系

@@ -15,7 +15,6 @@ import (
 )
 
 func main() {
-	// Linus式简化：直接执行，删除过度工程
 	// 首先设置开始时间
 	common.StartTime = time.Now()
 

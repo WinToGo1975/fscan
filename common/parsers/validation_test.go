@@ -14,7 +14,6 @@ validation_test.go - 参数验证解析器测试
   - 错误配置未被发现（false negative漏检）
   - 性能问题未预警（大规模扫描超时）
 
-Linus式评价：
 "验证是用户的第一道防线。验证太严=拒绝合法输入，
 验证太松=允许错误配置。必须精确测试每个规则。"
 */
@@ -27,7 +26,6 @@ Linus式评价：
 //
 // 验证：nil选项时使用默认配置
 //
-// Linus: "nil必须work。默认配置是大多数用户的选择。"
 func TestNewValidationParser_DefaultOptions(t *testing.T) {
 	parser := NewValidationParser(nil)
 
@@ -79,7 +77,6 @@ func TestNewValidationParser_CustomOptions(t *testing.T) {
 //
 // 验证：无目标时返回错误（AllowEmpty=false）
 //
-// Linus: "无目标扫描什么？必须报错。"
 func TestValidationParser_Parse_NoTargets(t *testing.T) {
 	parser := NewValidationParser(&ValidationParserOptions{
 		AllowEmpty:    false,
@@ -189,7 +186,6 @@ func TestValidationParser_Parse_ValidScanModes(t *testing.T) {
 //
 // 验证：同时指定多种扫描模式时报错
 //
-// Linus: "用户不能既扫主机又扫URL又本地扫描。选一个。"
 func TestValidationParser_Parse_ConflictMultipleScanModes(t *testing.T) {
 	parser := NewValidationParser(&ValidationParserOptions{
 		CheckConflicts: true,
@@ -291,7 +287,6 @@ func TestValidationParser_Parse_ConflictMultipleScanModes(t *testing.T) {
 //
 // 验证：代理模式下未禁用Ping时给出警告
 //
-// Linus: "代理环境下Ping大概率失败。警告用户，别让他们困惑。"
 func TestValidationParser_Parse_ProxyPingWarning(t *testing.T) {
 	parser := NewValidationParser(&ValidationParserOptions{
 		CheckConflicts: true,
@@ -366,7 +361,6 @@ func TestValidationParser_Parse_ProxyPingWarning(t *testing.T) {
 //
 // 验证：排除端口但未指定端口时给出警告
 //
-// Linus: "排除什么？连端口都没有。这是用户错误，要提示。"
 func TestValidationParser_Parse_ExcludePortsLogic(t *testing.T) {
 	parser := NewValidationParser(&ValidationParserOptions{
 		ValidateTargets: true,
@@ -415,7 +409,6 @@ func TestValidationParser_Parse_ExcludePortsLogic(t *testing.T) {
 //
 // 验证：目标数量过多时给出性能警告
 //
-// Linus: "扫描10万个端口？告诉用户这要跑很久。"
 func TestValidationParser_Parse_PerformanceLargeTargets(t *testing.T) {
 	parser := NewValidationParser(nil)
 
@@ -514,7 +507,6 @@ func TestValidationParser_Parse_PerformanceManyPorts(t *testing.T) {
 //
 // 验证：错误超过MaxErrorCount时截断
 //
-// Linus: "别给用户1000个错误。显示前10个就够了。"
 func TestValidationParser_Parse_MaxErrorCount(t *testing.T) {
 	parser := NewValidationParser(&ValidationParserOptions{
 		MaxErrorCount:  3,
@@ -567,7 +559,6 @@ func TestValidationParser_Parse_MaxErrorCount(t *testing.T) {
 //
 // 验证：nil输入时返回错误
 //
-// Linus: "nil输入必须报错。验证什么？空气？"
 func TestValidationParser_Parse_NilInput(t *testing.T) {
 	parser := NewValidationParser(nil)
 

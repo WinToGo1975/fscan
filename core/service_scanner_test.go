@@ -21,7 +21,6 @@ service_scanner_test.go - ServiceScanStrategy核心逻辑测试
 - handleUDPPorts - 依赖全局common.Port
 - LogPluginInfo - 依赖插件系统和日志
 
-Linus式评价：
 "端口解析和数据转换是纯函数，应该测试。
 网络扫描和插件管理是副作用，需要集成测试。"
 */
@@ -38,7 +37,6 @@ Linus式评价：
   - 跳过用户指定的端口
   - 扫描非法端口导致崩溃
 
-Linus式评价：
 "端口解析看起来简单，但涉及字符串转数字、范围验证、错误处理。
 这是真实的业务逻辑，bug会直接影响用户体验。必须测试。"
 */

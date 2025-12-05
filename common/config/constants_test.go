@@ -15,7 +15,6 @@ constants_test.go - 配置常量测试
   - 字典错误 → 暴力破解失败（无法登录系统）
   - 探测器配置错误 → 服务识别失败
 
-Linus式评价：
 "配置是数据，但数据也会有bug。端口范围错误、字典重复、
 空值遗漏——这些都是真实问题。测试数据和测试代码一样重要。"
 */
@@ -28,7 +27,6 @@ Linus式评价：
 //
 // 验证：所有端口组字符串格式正确（可解析为端口列表）
 //
-// Linus: "端口组是用户输入的起点。格式错误会让程序崩溃。"
 func TestPortGroups_Format(t *testing.T) {
 	tests := []struct {
 		name      string
@@ -147,7 +145,6 @@ func TestPortGroups_NoDuplicates(t *testing.T) {
 //
 // 验证：返回的map包含所有预定义的端口组
 //
-// Linus: "API必须完整。遗漏任何一个组，用户就会困惑。"
 func TestGetPortGroups_Completeness(t *testing.T) {
 	groups := GetPortGroups()
 
@@ -289,7 +286,6 @@ func TestDefaultUserDict_CommonServices(t *testing.T) {
 //
 // 验证：某些服务（如redis）允许空用户名
 //
-// Linus: "空字符串是合法值。redis默认无用户名，这是真实场景。"
 func TestDefaultUserDict_AllowsEmptyUser(t *testing.T) {
 	// redis服务应该包含空用户名
 	redisUsers, ok := DefaultUserDict["redis"]

@@ -23,7 +23,6 @@ service_probe_test.go - ServiceProbe核心逻辑测试
 - Write, Read, Connect - 网络IO操作
 - 探测器策略函数 - 依赖全局 PortMap 和 VScan
 
-Linus式评价：
 "这代码把数据结构和网络IO混在一起了，应该分离。
 但既然现在无法重构，我们至少测试纯逻辑部分。"
 */

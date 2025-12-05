@@ -28,7 +28,6 @@ web_scanner_test.go - WebScanner核心逻辑测试
 - tryHTTP, DetectHTTPServiceOnly - 网络IO
 - Execute - 完整流程
 
-Linus式评价：
 "服务识别和URL解析是纯逻辑，应该测试。
 缓存操作需要验证并发安全性。"
 */

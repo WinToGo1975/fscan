@@ -14,7 +14,6 @@ import (
 	"github.com/shadow1ng/fscan/plugins"
 )
 
-// FileInfoPlugin 文件信息收集插件 - Linus式简化版本
 //
 // 设计哲学：删除所有不必要的复杂性
 // - 没有继承体系

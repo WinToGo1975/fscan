@@ -267,7 +267,6 @@ func TestSecuritySummary(t *testing.T) {
 	t.Log("  CEL表达式安全审计总结")
 	t.Log("=" + strings.Repeat("=", 78))
 	t.Log("")
-	t.Log("【Linus式判断】")
 	t.Log("")
 	t.Log("审计报告中提到的'CEL注入可执行任意代码'是误解。")
 	t.Log("")
