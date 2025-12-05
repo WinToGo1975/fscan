@@ -32,12 +32,16 @@ const (
 // =============================================================================
 
 const (
-	// 默认代理配置值
-	DefaultProxyTimeout      = 30 * time.Second // 默认超时时间
-	DefaultProxyMaxRetries   = 3                // 默认最大重试次数
-	DefaultProxyKeepAlive    = 30 * time.Second // 默认保持连接时间
-	DefaultProxyIdleTimeout  = 90 * time.Second // 默认空闲超时时间
-	DefaultProxyMaxIdleConns = 10               // 默认最大空闲连接数
+	// DefaultProxyTimeout 默认代理配置值 - 默认超时时间
+	DefaultProxyTimeout = 30 * time.Second
+	// DefaultProxyMaxRetries 默认最大重试次数
+	DefaultProxyMaxRetries = 3
+	// DefaultProxyKeepAlive 默认保持连接时间
+	DefaultProxyKeepAlive = 30 * time.Second
+	// DefaultProxyIdleTimeout 默认空闲超时时间
+	DefaultProxyIdleTimeout = 90 * time.Second
+	// DefaultProxyMaxIdleConns 默认最大空闲连接数
+	DefaultProxyMaxIdleConns = 10
 )
 
 // =============================================================================
@@ -45,12 +49,16 @@ const (
 // =============================================================================
 
 const (
-	// 预定义错误类型
-	ErrTypeConfig     = "config_error"
+	// ErrTypeConfig 预定义错误类型 - 配置错误
+	ErrTypeConfig = "config_error"
+	// ErrTypeConnection 连接错误
 	ErrTypeConnection = "connection_error"
-	ErrTypeAuth       = "auth_error"
-	ErrTypeTimeout    = "timeout_error"
-	ErrTypeProtocol   = "protocol_error"
+	// ErrTypeAuth 认证错误
+	ErrTypeAuth = "auth_error"
+	// ErrTypeTimeout 超时错误
+	ErrTypeTimeout = "timeout_error"
+	// ErrTypeProtocol 协议错误
+	ErrTypeProtocol = "protocol_error"
 )
 
 // =============================================================================
@@ -58,8 +66,8 @@ const (
 // =============================================================================
 
 const (
-	// 缓存配置
-	DefaultCacheExpiry = 5 * time.Minute // 默认缓存过期时间
+	// DefaultCacheExpiry 缓存配置 - 默认缓存过期时间
+	DefaultCacheExpiry = 5 * time.Minute
 )
 
 // =============================================================================

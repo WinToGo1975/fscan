@@ -92,6 +92,8 @@ type ProxyManager interface {
 }
 
 // ProxyStats 代理统计信息（暂时保留以维护编译）
+//
+//nolint:revive // 保持与现有代码的向后兼容性
 type ProxyStats struct {
 	TotalConnections   int64         `json:"total_connections"`
 	ActiveConnections  int64         `json:"active_connections"`
@@ -104,6 +106,8 @@ type ProxyStats struct {
 }
 
 // ProxyError 代理错误类型
+//
+//nolint:revive // 保持与现有代码的向后兼容性
 type ProxyError struct {
 	Type    string `json:"type"`
 	Message string `json:"message"`
