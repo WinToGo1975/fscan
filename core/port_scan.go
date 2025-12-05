@@ -397,21 +397,10 @@ func scanSinglePort(host string, port int, addr string, timeout time.Duration, c
 	_ = common.SaveResult(portResult)
 
 	// 智能服务识别：保持准确性，优化网络交互
-	// 在代理模式下，通过实际数据交互验证端口是否真正开放
-	isOpen, serviceInfo, err := NewSmartPortInfoScanner(host, port, conn, timeout).SmartIdentify()
+	serviceInfo, err := NewSmartPortInfoScanner(host, port, conn, timeout).SmartIdentify()
 
-	// 端口实际关闭（代理模式误报）
-	if !isOpen {
-		common.LogDebug(fmt.Sprintf("端口 %s 在代理模式下验证为关闭，撤销记录", addr))
-		// 撤销之前的记录
-		atomic.AddInt64(count, -1)
-		collector.Remove(addr)
-		// 注意：已保存的 portResult 无法撤销，但这是可接受的（日志完整性）
-		return
-	}
-
-	// 端口开放，处理服务识别结果
-	if err == nil {
+	// 处理服务识别结果
+	if err == nil && serviceInfo != nil {
 		// 构建结果详情
 		details := map[string]interface{}{"port": port, "service": serviceInfo.Name}
 		if serviceInfo.Version != "" {
@@ -714,9 +703,9 @@ func retryFailedPorts(failedPorts []failedPortInfo, timeout time.Duration, concu
 
 			common.LogInfo(fmt.Sprintf("二次扫描成功 %s [已恢复]", info.Addr))
 
-			// 尝试服务识别（二次扫描不需要验证端口开放状态）
-			isOpen, serviceInfo, err := NewSmartPortInfoScanner(info.Host, info.Port, conn, timeout).SmartIdentify()
-			if isOpen && err == nil && serviceInfo.Name != "unknown" {
+			// 尝试服务识别
+			serviceInfo, err := NewSmartPortInfoScanner(info.Host, info.Port, conn, timeout).SmartIdentify()
+			if err == nil && serviceInfo != nil && serviceInfo.Name != "unknown" {
 				details := map[string]interface{}{
 					"port":      info.Port,
 					"service":   serviceInfo.Name,

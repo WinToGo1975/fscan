@@ -106,33 +106,20 @@ func NewSmartPortInfoScanner(addr string, port int, conn net.Conn, timeout time.
 }
 
 // SmartIdentify 智能服务识别：Banner优先 + 优化的探测策略
-// 返回值: (端口是否开放, 服务信息, 错误)
-// 在代理模式下，通过实际数据交互验证端口是否真正开放
-func (s *SmartPortInfoScanner) SmartIdentify() (bool, *ServiceInfo, error) {
+// 返回值: (服务信息, 错误)
+// 注意：TCP连接成功后，端口必然开放，不应该再改变这个判断
+func (s *SmartPortInfoScanner) SmartIdentify() (*ServiceInfo, error) {
 	common.LogDebug(fmt.Sprintf("开始智能识别服务 %s:%d", s.Address, s.Port))
 
 	// 第一阶段：读取初始Banner（大部分服务会主动发送）
-	response, err := s.tryInitialBanner()
+	_, _ = s.tryInitialBanner()
 
-	// 代理模式验证：读取失败可能表示端口实际关闭
-	if s.isProxyMode() {
-		if err != nil || len(response) == 0 {
-			common.LogDebug(fmt.Sprintf("代理模式：初始读取失败，发送验证探测包 %s:%d", s.Address, s.Port))
-			// 发送探测包验证端口是否真正开放
-			response, err = s.sendVerifyProbe()
-			if err != nil || len(response) == 0 {
-				common.LogDebug(fmt.Sprintf("代理模式：端口验证失败，判定为关闭 %s:%d", s.Address, s.Port))
-				return false, nil, fmt.Errorf("port closed in proxy mode: %v", err)
-			}
-		}
-	}
-
-	// 端口开放，继续识别服务
+	// 如果初始Banner已识别，返回结果
 	if s.info.Found {
 		serviceInfo := s.buildServiceInfo()
 		// SSL 多阶段探测
 		serviceInfo = s.performSSLSecondStage(serviceInfo)
-		return true, serviceInfo, nil
+		return serviceInfo, nil
 	}
 
 	// 第二阶段：智能探测策略（减少探测器数量）
@@ -144,7 +131,7 @@ func (s *SmartPortInfoScanner) SmartIdentify() (bool, *ServiceInfo, error) {
 	// SSL 多阶段探测（对所有服务进行检查）
 	serviceInfo = s.performSSLSecondStage(serviceInfo)
 
-	return true, serviceInfo, nil
+	return serviceInfo, nil
 }
 
 // tryInitialBanner 尝试读取服务主动发送的Banner
@@ -164,48 +151,6 @@ func (s *SmartPortInfoScanner) tryInitialBanner() ([]byte, error) {
 			common.LogDebug("Banner识别成功")
 		}
 	}
-
-	return response, nil
-}
-
-// isProxyMode 检测是否在代理模式
-func (s *SmartPortInfoScanner) isProxyMode() bool {
-	return common.Socks5Proxy != "" || common.HttpProxy != ""
-}
-
-// sendVerifyProbe 发送验证探测包确认端口开放
-// 在代理模式下，发送NULL探测并尝试读取响应
-func (s *SmartPortInfoScanner) sendVerifyProbe() ([]byte, error) {
-	// 使用NULL探测（空包）或GetRequest探测
-	var probe *Probe
-	if null != nil {
-		probe = null
-	} else if v.ProbesMapKName["GetRequest"].Name != "" {
-		tmpProbe := v.ProbesMapKName["GetRequest"]
-		probe = &tmpProbe
-	} else {
-		return nil, fmt.Errorf("no verify probe available")
-	}
-
-	probeData, err := DecodeData(probe.Data)
-	if err != nil {
-		common.LogDebug(fmt.Sprintf("探测数据解码失败: %v", err))
-		// NULL探测数据为空，这是正常的
-		probeData = []byte{}
-	}
-
-	// 发送探测包并读取响应
-	common.LogDebug(fmt.Sprintf("发送验证探测包: %d 字节", len(probeData)))
-	response := s.info.Connect(probeData)
-
-	if len(response) == 0 {
-		return nil, fmt.Errorf("no response from target")
-	}
-
-	common.LogDebug(fmt.Sprintf("收到验证响应: %d 字节", len(response)))
-
-	// 尝试识别服务
-	s.info.tryProbes(response, []*Probe{probe, commonProbe})
 
 	return response, nil
 }
