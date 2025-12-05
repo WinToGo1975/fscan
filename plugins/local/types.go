@@ -33,7 +33,7 @@ func GetAllLocalPlugins() []string {
 // 注意：GetLocalPlugin函数已移除，因为它总是返回nil没有任何意义
 // 如需获取插件实例，请直接使用 plugins.Get(name)
 
-// 保留的工具函数
+// GetSystemInfo 获取系统基本信息（保留的工具函数）
 func GetSystemInfo() string {
 	var info strings.Builder
 
