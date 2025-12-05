@@ -103,13 +103,20 @@ var (
 	// 网络配置
 	// =============================================================================
 
-	HTTPProxy       string      // HTTP代理
-	Socks5Proxy     string      // SOCKS5代理
-	Iface           string      // 本地网卡IP地址（VPN场景）
-	WebTimeout      int64  = 5  // Web超时时间
-	MaxRedirects    int    = 10 // HTTP最大重定向次数
-	PacketRateLimit int64  = 0  // 每分钟最大发包次数（0表示不限制）
-	MaxPacketCount  int64  = 0  // 整个程序最大发包总数（0表示不限制）
+	// HTTPProxy HTTP代理
+	HTTPProxy string
+	// Socks5Proxy SOCKS5代理
+	Socks5Proxy string
+	// Iface 本地网卡IP地址（VPN场景）
+	Iface string
+	// WebTimeout Web超时时间
+	WebTimeout int64 = 5
+	// MaxRedirects HTTP最大重定向次数
+	MaxRedirects int = 10
+	// PacketRateLimit 每分钟最大发包次数（0表示不限制）
+	PacketRateLimit int64 = 0
+	// MaxPacketCount 整个程序最大发包总数（0表示不限制）
+	MaxPacketCount int64 = 0
 
 	// ICMPRate ICMP 速率限制配置 - ICMP发包速率（相对于最大速率的比例，默认0.1）
 	ICMPRate float64 = 0.1
@@ -120,70 +127,103 @@ var (
 	// 文件路径
 	// =============================================================================
 
-	SSHKeyPath            string // SSH密钥路径
-	PersistenceTargetFile string // Linux持久化目标文件
-	WinPEFile             string // Windows PE文件
+	// SSHKeyPath SSH密钥路径
+	SSHKeyPath string
+	// PersistenceTargetFile Linux持久化目标文件
+	PersistenceTargetFile string
+	// WinPEFile Windows PE文件
+	WinPEFile string
 
 	// =============================================================================
 	// 功能开关
 	// =============================================================================
 
-	NoColor         bool                     // 禁用颜色
-	Silent          bool                     // 静默模式
-	DisableSave     bool                     // 禁用保存
-	DisableProgress bool                     // 禁用进度条
-	Language        string = DefaultLanguage // 语言
-	LogLevel        string = DefaultLogLevel // 日志级别
+	// NoColor 禁用颜色
+	NoColor bool
+	// Silent 静默模式
+	Silent bool
+	// DisableSave 禁用保存
+	DisableSave bool
+	// DisableProgress 禁用进度条
+	DisableProgress bool
+	// Language 语言
+	Language string = DefaultLanguage
+	// LogLevel 日志级别
+	LogLevel string = DefaultLogLevel
 
 	// =============================================================================
 	// 高级功能
 	// =============================================================================
 
-	Shellcode          string   // Shellcode
-	LocalPluginsList   []string // 本地插件列表
-	DNSLog             bool     // DNS日志
-	ForwardShellActive bool     // 正向Shell状态
-	ReverseShellActive bool     // 反向Shell状态
-	Socks5ProxyActive  bool     // SOCKS5代理状态
+	// Shellcode Shellcode
+	Shellcode string
+	// LocalPluginsList 本地插件列表
+	LocalPluginsList []string
+	// DNSLog DNS日志
+	DNSLog bool
+	// ForwardShellActive 正向Shell状态
+	ForwardShellActive bool
+	// ReverseShellActive 反向Shell状态
+	ReverseShellActive bool
+	// Socks5ProxyActive SOCKS5代理状态
+	Socks5ProxyActive bool
 
 	// =============================================================================
 	// 端口和服务映射
 	// =============================================================================
 
-	PortMap    map[int][]string // 端口到服务映射
-	DefaultMap []string         // 默认探测器映射
+	// PortMap 端口到服务映射
+	PortMap map[int][]string
+	// DefaultMap 默认探测器映射
+	DefaultMap []string
 
 	// =============================================================================
 	// 输出控制
 	// =============================================================================
 
-	Outputfile   string      = "result.txt" // 输出文件
-	OutputFormat string      = "txt"        // 输出格式
-	ShowProgress bool        = true         // 显示进度条
-	StartTime    time.Time                  // 开始时间
-	ProgressBar  interface{}                // 进度条实例
-	OutputMutex  sync.Mutex                 // 输出互斥锁
+	// Outputfile 输出文件
+	Outputfile string = "result.txt"
+	// OutputFormat 输出格式
+	OutputFormat string = "txt"
+	// ShowProgress 显示进度条
+	ShowProgress bool = true
+	// StartTime 开始时间
+	StartTime time.Time
+	// ProgressBar 进度条实例
+	ProgressBar interface{}
+	// OutputMutex 输出互斥锁
+	OutputMutex sync.Mutex
 
 	// =============================================================================
 	// 计数器
 	// =============================================================================
 
-	End int64 // 结束计数器
-	Num int64 // 数量计数器
+	// End 结束计数器
+	End int64
+	// Num 数量计数器
+	Num int64
 
 	// PacketCount 网络包计数器 - 使用原子操作确保线程安全 - 总发包数量
 	PacketCount int64
-	TCPPacketCount         int64 // TCP包数量总计
-	TCPSuccessPacketCount  int64 // TCP成功连接包数量
-	TCPFailedPacketCount   int64 // TCP失败连接包数量
-	UDPPacketCount         int64 // UDP包数量
-	HTTPPacketCount        int64 // HTTP请求数量
-	ResourceExhaustedCount int64 // 资源耗尽错误计数
+	// TCPPacketCount TCP包数量总计
+	TCPPacketCount int64
+	// TCPSuccessPacketCount TCP成功连接包数量
+	TCPSuccessPacketCount int64
+	// TCPFailedPacketCount TCP失败连接包数量
+	TCPFailedPacketCount int64
+	// UDPPacketCount UDP包数量
+	UDPPacketCount int64
+	// HTTPPacketCount HTTP请求数量
+	HTTPPacketCount int64
+	// ResourceExhaustedCount 资源耗尽错误计数
+	ResourceExhaustedCount int64
 
 	// PacketRateStartTime 发包频率控制变量 - 当前分钟的开始时间戳
 	PacketRateStartTime int64
-	PacketRateCurrentCount int64      // 当前分钟内的发包数量
-	PacketRateMutex        sync.Mutex // 发包频率控制互斥锁
+	// PacketRateCurrentCount 当前分钟内的发包数量
+	PacketRateCurrentCount int64
+	// PacketRateMutex 发包频率控制互斥锁
+	PacketRateMutex sync.Mutex
 
 	// =============================================================================
 	// 初始化控制
