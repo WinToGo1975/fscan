@@ -1,0 +1,499 @@
+//go:build plugin_redis || !plugin_selective
+
+package services
+
+import (
+	"context"
+	"fmt"
+	"net"
+	"strings"
+	"time"
+
+	"github.com/shadow1ng/fscan/common"
+	"github.com/shadow1ng/fscan/common/i18n"
+	"github.com/shadow1ng/fscan/plugins"
+)
+
+// RedisErrorType Redis错误类型
+type RedisErrorType int
+
+const (
+	RedisErrorAuth    RedisErrorType = iota // 认证错误 - 密码错误，不重试
+	RedisErrorNetwork                       // 网络错误 - 连接问题，可重试
+	RedisErrorUnknown                       // 未知错误
+)
+
+// RedisTestResult Redis凭据测试结果
+type RedisTestResult struct {
+	Conn      net.Conn
+	ErrorType RedisErrorType
+	Error     error
+}
+
+// RedisPlugin Redis数据库扫描和利用插件 - 包含文件写入利用功能
+type RedisPlugin struct {
+	plugins.BasePlugin
+}
+
+// NewRedisPlugin 创建Redis插件
+func NewRedisPlugin() *RedisPlugin {
+	return &RedisPlugin{
+		BasePlugin: plugins.NewBasePlugin("redis"),
+	}
+}
+
+// Scan 执行Redis扫描 - 未授权访问检测和弱密码检测
+func (p *RedisPlugin) Scan(ctx context.Context, info *common.HostInfo) *ScanResult {
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
+
+	// 如果禁用暴力破解，只做服务识别
+	if common.DisableBrute {
+		return p.identifyService(ctx, info)
+	}
+
+	// 首先检查未授权访问
+	if result := p.testUnauthorizedAccess(ctx, info); result != nil && result.Success {
+		common.LogSuccess(i18n.GetTextF("redis_unauth_success", target)) //nolint:govet
+		return result
+	}
+
+	// 生成测试凭据
+	credentials := GenerateCredentials("redis")
+
+	// 使用多线程并发测试凭据
+	return p.testCredentialsConcurrently(ctx, info, credentials)
+}
+
+// testUnauthorizedAccess 测试未授权访问
+func (p *RedisPlugin) testUnauthorizedAccess(ctx context.Context, info *common.HostInfo) *ScanResult {
+	// 尝试无密码连接
+	emptyCred := Credential{Username: "", Password: ""}
+
+	if result := p.testCredential(ctx, info, emptyCred); result.Conn != nil {
+		_ = result.Conn.Close()
+		return &ScanResult{
+			Success: true,
+			Service: "redis",
+			Banner:  "未授权访问",
+		}
+	}
+
+	return nil
+}
+
+// testCredential 测试单个凭据 - 返回RedisTestResult结构体
+func (p *RedisPlugin) testCredential(ctx context.Context, info *common.HostInfo, cred Credential) *RedisTestResult {
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
+	timeout := time.Duration(common.Timeout) * time.Second
+
+	// 使用Context控制超时的连接
+	type connResult struct {
+		conn net.Conn
+		err  error
+	}
+
+	connChan := make(chan connResult, 1)
+
+	go func() {
+		// WrapperTcpWithTimeout内部已包含发包限制检查
+		conn, err := common.WrapperTcpWithTimeout("tcp", target, timeout)
+		if err != nil {
+			connChan <- connResult{nil, err}
+			return
+		}
+
+		// 如果有密码，进行认证
+		if cred.Password != "" {
+			authCmd := fmt.Sprintf("AUTH %s\r\n", cred.Password)
+
+			_ = conn.SetWriteDeadline(time.Now().Add(timeout))
+			if _, writeErr := conn.Write([]byte(authCmd)); writeErr != nil {
+				_ = conn.Close()
+				connChan <- connResult{nil, writeErr}
+				return
+			}
+
+			_ = conn.SetReadDeadline(time.Now().Add(timeout))
+			response := make([]byte, 512)
+			n, readErr := conn.Read(response)
+			if readErr != nil {
+				_ = conn.Close()
+				connChan <- connResult{nil, readErr}
+				return
+			}
+
+			responseStr := string(response[:n])
+			if !strings.Contains(responseStr, "+OK") {
+				_ = conn.Close()
+				// 检查是否为认证错误
+				if strings.Contains(responseStr, "WRONGPASS") ||
+					strings.Contains(responseStr, "invalid password") ||
+					strings.Contains(responseStr, "ERR AUTH") ||
+					strings.Contains(responseStr, "NOAUTH") {
+					connChan <- connResult{nil, fmt.Errorf("Redis认证失败: %s", strings.TrimSpace(responseStr))}
+				} else {
+					connChan <- connResult{nil, fmt.Errorf("Redis认证响应异常: %s", strings.TrimSpace(responseStr))}
+				}
+				return
+			}
+		}
+
+		// 发送PING命令测试连接
+		pingCmd := "PING\r\n"
+		_ = conn.SetWriteDeadline(time.Now().Add(timeout))
+		if _, pingWriteErr := conn.Write([]byte(pingCmd)); pingWriteErr != nil {
+			_ = conn.Close()
+			connChan <- connResult{nil, pingWriteErr}
+			return
+		}
+
+		_ = conn.SetReadDeadline(time.Now().Add(timeout))
+		response := make([]byte, 512)
+		n, pingReadErr := conn.Read(response)
+		if pingReadErr != nil {
+			_ = conn.Close()
+			connChan <- connResult{nil, pingReadErr}
+			return
+		}
+
+		responseStr := string(response[:n])
+		if !strings.Contains(responseStr, "PONG") {
+			_ = conn.Close()
+			connChan <- connResult{nil, fmt.Errorf("Redis PING测试失败: %s", strings.TrimSpace(responseStr))}
+			return
+		}
+
+		connChan <- connResult{conn, nil}
+	}()
+
+	// 等待连接结果或超时
+	select {
+	case result := <-connChan:
+		if result.err != nil {
+			common.LogDebug(fmt.Sprintf("Redis连接失败: %s, 错误: %v", target, result.err))
+			// 分类错误类型
+			errorType := classifyRedisError(result.err)
+			return &RedisTestResult{
+				Conn:      nil,
+				ErrorType: errorType,
+				Error:     result.err,
+			}
+		}
+		common.LogDebug(fmt.Sprintf("Redis连接成功: %s", target))
+		return &RedisTestResult{
+			Conn:      result.conn,
+			ErrorType: RedisErrorUnknown, // 成功时错误类型无意义
+			Error:     nil,
+		}
+	case <-ctx.Done():
+		common.LogDebug(fmt.Sprintf("Redis连接超时: %s", target))
+		return &RedisTestResult{
+			Conn:      nil,
+			ErrorType: RedisErrorNetwork,
+			Error:     ctx.Err(),
+		}
+	}
+}
+
+// testCredentialsConcurrently 并发测试多个凭据
+func (p *RedisPlugin) testCredentialsConcurrently(ctx context.Context, info *common.HostInfo, credentials []Credential) *ScanResult {
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
+
+	// 使用ModuleThreadNum控制并发度
+	concurrency := common.ModuleThreadNum
+	if concurrency <= 0 {
+		concurrency = 20 // 默认并发度
+	}
+	if concurrency > len(credentials) {
+		concurrency = len(credentials)
+	}
+
+	common.LogDebug(fmt.Sprintf("Redis并发暴力破解开始: %s, 凭据数量: %d, 并发度: %d", target, len(credentials), concurrency))
+
+	// 创建工作协程池
+	credChan := make(chan Credential, len(credentials))
+	resultChan := make(chan *ScanResult, concurrency)
+
+	// 发送所有凭据到通道
+	for _, cred := range credentials {
+		credChan <- cred
+	}
+	close(credChan)
+
+	// 启动worker协程
+	for i := 0; i < concurrency; i++ {
+		go func() {
+			for cred := range credChan {
+				common.LogDebug(fmt.Sprintf("Redis测试凭据: %s %s:%s", target, cred.Username, cred.Password))
+
+				// 检查Context是否被取消
+				select {
+				case <-ctx.Done():
+					common.LogDebug(fmt.Sprintf("Redis上下文取消: %s", target))
+					resultChan <- &ScanResult{
+						Success: false,
+						Service: "redis",
+						Error:   ctx.Err(),
+					}
+					return
+				default:
+				}
+
+				// 带重试机制的凭据测试
+				maxRetries := 3
+				retryDelay := 1 * time.Second
+
+				for attempt := 0; attempt < maxRetries; attempt++ {
+					// 测试凭据
+					result := p.testCredential(ctx, info, cred)
+
+					if result.Conn != nil {
+						// Redis认证成功，关闭连接
+						_ = result.Conn.Close()
+
+						common.LogDebug(fmt.Sprintf("Redis认证成功: %s %s:%s", target, cred.Username, cred.Password))
+						// 记录成功发现弱密码
+						common.LogSuccess(i18n.GetTextF("redis_scan_success", target, cred.Password))  //nolint:govet
+
+						resultChan <- &ScanResult{
+							Success:  true,
+							Service:  "redis",
+							Username: cred.Username,
+							Password: cred.Password,
+						}
+						return
+					}
+
+					// 失败了，判断错误类型
+					if result.ErrorType == RedisErrorAuth {
+						// 认证错误，不重试
+						common.LogDebug(fmt.Sprintf("Redis认证失败(密码错误): %s %s:%s", target, cred.Username, cred.Password))
+						break
+					} else if result.ErrorType == RedisErrorNetwork {
+						// 网络错误，可以重试
+						if attempt < maxRetries-1 {
+							common.LogDebug(fmt.Sprintf("Redis网络错误(重试 %d/%d): %s %s:%s, 错误: %v", attempt+1, maxRetries, target, cred.Username, cred.Password, result.Error))
+
+							// 检查Context是否被取消
+							select {
+							case <-ctx.Done():
+								common.LogDebug(fmt.Sprintf("Redis上下文取消，停止重试: %s", target))
+								resultChan <- &ScanResult{
+									Success: false,
+									Service: "redis",
+									Error:   ctx.Err(),
+								}
+								return
+							case <-time.After(retryDelay):
+								// 继续下次重试
+							}
+						} else {
+							// 重试次数用完
+							common.LogDebug(fmt.Sprintf("Redis网络错误(重试失败): %s %s:%s, 错误: %v", target, cred.Username, cred.Password, result.Error))
+						}
+					} else {
+						// 未知错误，不重试
+						common.LogDebug(fmt.Sprintf("Redis未知错误: %s %s:%s, 错误: %v", target, cred.Username, cred.Password, result.Error))
+						break
+					}
+				}
+			}
+			// 该worker没有找到有效凭据
+			common.LogDebug(fmt.Sprintf("Redis worker完成: %s", target))
+			resultChan <- nil
+		}()
+	}
+
+	// 收集结果
+	successCount := 0
+	for i := 0; i < concurrency; i++ {
+		select {
+		case result := <-resultChan:
+			if result != nil {
+				if result.Success {
+					// 找到有效凭据，立即返回
+					return result
+				}
+				// 错误结果，继续等待其他结果
+			}
+			successCount++
+		case <-ctx.Done():
+			return &ScanResult{
+				Success: false,
+				Service: "redis",
+				Error:   ctx.Err(),
+			}
+		}
+	}
+
+	// 所有凭据都失败
+	common.LogDebug(fmt.Sprintf("Redis暴力破解完成，未发现弱密码: %s", target))
+	return &ScanResult{
+		Success: false,
+		Service: "redis",
+		Error:   fmt.Errorf("未发现弱密码或未授权访问"),
+	}
+}
+
+// identifyService 服务识别 - 检测Redis服务
+func (p *RedisPlugin) identifyService(ctx context.Context, info *common.HostInfo) *ScanResult {
+	target := fmt.Sprintf("%s:%d", info.Host, info.Port)
+
+	// 在 goroutine 中执行阻塞操作，以支持 ctx 取消
+	resultChan := make(chan *ScanResult, 1)
+
+	go func() {
+		timeout := time.Duration(common.Timeout) * time.Second
+
+		// WrapperTcpWithTimeout内部已包含发包限制检查
+		conn, err := common.WrapperTcpWithTimeout("tcp", target, timeout)
+		if err != nil {
+			resultChan <- &ScanResult{
+				Success: false,
+				Service: "redis",
+				Error:   err,
+			}
+			return
+		}
+		defer func() { _ = conn.Close() }()
+
+		// 发送PING命令识别
+		pingCmd := "PING\r\n"
+		_ = conn.SetWriteDeadline(time.Now().Add(timeout))
+		if _, writeErr := conn.Write([]byte(pingCmd)); writeErr != nil {
+			resultChan <- &ScanResult{
+				Success: false,
+				Service: "redis",
+				Error:   writeErr,
+			}
+			return
+		}
+
+		_ = conn.SetReadDeadline(time.Now().Add(timeout))
+		response := make([]byte, 512)
+		n, readErr := conn.Read(response)
+		if readErr != nil {
+			resultChan <- &ScanResult{
+				Success: false,
+				Service: "redis",
+				Error:   readErr,
+			}
+			return
+		}
+
+		responseStr := string(response[:n])
+		var banner string
+
+		if strings.Contains(responseStr, "PONG") {
+			banner = "Redis服务 (PONG响应)"
+		} else if strings.Contains(responseStr, "-NOAUTH") {
+			banner = "Redis服务 (需要认证)"
+		} else if strings.Contains(responseStr, "-ERR") {
+			banner = "Redis服务 (协议响应)"
+		} else {
+			banner = "Redis服务"
+		}
+
+		common.LogSuccess(i18n.GetTextF("redis_service_identified", target, banner)) //nolint:govet
+
+		resultChan <- &ScanResult{
+			Success: true,
+			Service: "redis",
+			Banner:  banner,
+		}
+	}()
+
+	// 等待结果或 ctx 取消
+	select {
+	case result := <-resultChan:
+		return result
+	case <-ctx.Done():
+		return &ScanResult{
+			Success: false,
+			Service: "redis",
+			Error:   ctx.Err(),
+		}
+	}
+}
+
+// isRedisAuthError 检查是否为Redis认证错误
+func isRedisAuthError(err error) bool {
+	if err == nil {
+		return false
+	}
+
+	errStr := strings.ToLower(err.Error())
+
+	// Redis认证错误特征
+	authErrors := []string{
+		"wrongpass",
+		"invalid password",
+		"err auth",
+		"noauth authentication required",
+		"err auth called without any password configured",
+		"认证失败",
+	}
+
+	for _, authErr := range authErrors {
+		if strings.Contains(errStr, authErr) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// isRedisNetworkError 检查是否为Redis网络错误
+func isRedisNetworkError(err error) bool {
+	if err == nil {
+		return false
+	}
+
+	errStr := strings.ToLower(err.Error())
+
+	// 网络连接错误特征
+	networkErrors := []string{
+		"connection refused",
+		"timeout",
+		"connection reset by peer",
+		"broken pipe",
+		"dial tcp",
+		"network is unreachable",
+		"no route to host",
+		"connection timed out",
+		"i/o timeout",
+	}
+
+	for _, netErr := range networkErrors {
+		if strings.Contains(errStr, netErr) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// classifyRedisError 分类Redis错误
+func classifyRedisError(err error) RedisErrorType {
+	if err == nil {
+		return RedisErrorUnknown
+	}
+
+	if isRedisAuthError(err) {
+		return RedisErrorAuth
+	}
+
+	if isRedisNetworkError(err) {
+		return RedisErrorNetwork
+	}
+
+	return RedisErrorUnknown
+}
+
+// init 自动注册插件
+func init() {
+	// 使用高效注册方式：直接传递端口信息，避免实例创建
+	RegisterPluginWithPorts("redis", func() Plugin {
+		return NewRedisPlugin()
+	}, []int{6379, 6380, 6381, 16379, 26379})
+}

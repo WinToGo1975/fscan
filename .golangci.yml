@@ -1,0 +1,139 @@
+# golangci-lint 配置
+# 文档: https://golangci-lint.run/usage/configuration/
+
+version: "2"
+
+run:
+  # 超时时间
+  timeout: 5m
+
+  # 测试文件也检查
+  tests: true
+
+# Linter 配置
+linters:
+  # 禁用所有默认linters
+  disable-all: true
+
+  # 启用指定的linters
+  enable:
+    # Go 官方工具
+    - govet         # Go官方检查工具
+
+    # 错误检查
+    - errcheck      # 检查未处理的错误
+
+    # 代码质量 - 死代码检测
+    - staticcheck   # 静态分析（包含死代码检测）
+    - unused        # 未使用的代码
+    # - unparam       # 未使用的函数参数（暂时禁用，接口要求的参数会误报）
+    - ineffassign   # 无效赋值
+
+    # 代码风格 - golint的继承者
+    - revive        # 代码风格检查（替代golint，支持Go 1.20）
+
+    # 代码复杂度
+    - gocyclo       # 圈复杂度
+    - gocognit      # 认知复杂度
+
+# Linter 特定配置
+linters-settings:
+  # govet 配置
+  govet:
+    # 启用所有检查
+    enable-all: true
+
+    # 禁用 printf 检查
+    # 原因: i18n.GetTextF 使用键名查找格式化字符串，静态分析无法识别
+    disable:
+      - printf
+
+  # errcheck 配置
+  errcheck:
+    # 检查类型断言
+    check-type-assertions: true
+    # 检查空白标识符
+    check-blank: false
+    # 排除清理函数的错误检查（defer 清理操作的错误通常无需检查）
+    exclude-functions:
+      - (net.Conn).Close
+      - (github.com/hirochachacha/go-smb2.Session).Logoff
+      - (github.com/hirochachacha/go-smb2.Share).Umount
+
+  # gocyclo 配置
+  gocyclo:
+    # 圈复杂度阈值
+    min-complexity: 35
+
+  # gocognit 配置
+  gocognit:
+    # 认知复杂度阈值
+    min-complexity: 80
+
+  # revive 配置
+  revive:
+    confidence: 0.8
+    rules:
+      # 启用基础规则
+      - name: blank-imports
+      - name: context-as-argument
+      - name: dot-imports
+      - name: error-return
+      - name: error-strings
+      - name: error-naming
+      - name: exported
+      - name: increment-decrement
+      - name: var-naming
+      - name: package-comments
+      - name: range
+      - name: receiver-naming
+      - name: indent-error-flow
+      - name: superfluous-else
+      - name: unreachable-code
+      - name: redefines-builtin-id
+
+  # misspell 配置
+  misspell:
+    locale: US
+
+# 问题配置
+issues:
+  # 限制问题输出（避免刷屏）
+  max-issues-per-linter: 50
+  max-same-issues: 3
+
+  # 新代码检查
+  new: false
+
+  # 排除目录
+  exclude-dirs:
+    - vendor
+    - testdocker
+    - image
+    - mylib/grdp  # 第三方 RDP 库，不检查
+
+  # 排除文件
+  exclude-files:
+    - ".*\\.pb\\.go$"
+
+  # 排除规则
+  exclude-rules:
+    # 排除测试文件的某些检查
+    - path: _test\.go
+      linters:
+        - gocyclo
+        - gocognit
+        - errcheck
+
+    # 排除 fieldalignment（结构体对齐优化，影响可读性）
+    - linters:
+        - govet
+      text: "fieldalignment:"
+
+    # 排除 revive 的包注释要求（太严格）
+    - linters:
+        - revive
+      text: "package-comments:"
+
+  # 不排除默认的问题
+  exclude-use-default: false
